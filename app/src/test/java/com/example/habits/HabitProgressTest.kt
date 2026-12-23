@@ -266,6 +266,22 @@ class HabitProgressTest {
             assertTrue("$color tick", contrast(color.light, Color.White) >= 4.5)
             assertTrue("$color dark", contrast(color.dark, Color(0xFF17130D)) >= 4.5)
         }
+        for (level in DayLevel.entries) {
+            assertTrue("$level light", contrast(level.light, Color(0xFFEEE1D1)) >= 3)
+            assertTrue("$level dark", contrast(level.dark, Color(0xFF342C22)) >= 3)
+        }
+        assertTrue(contrast(DayLevel.ALL.light, Color.White) >= 4.5)
+        assertTrue(contrast(DayLevel.ALL.dark, Color(0xFF17130D)) >= 4.5)
+    }
+
+    @Test
+    fun `only a day with everything done has the best level`() {
+        val levels = listOf(0, 1, 2, 5, 6, 8, 9, 11, 12).map { dayLevel(Share(it, 12)) }
+        assertEquals(
+            listOf(DayLevel.LOW, DayLevel.LOW, DayLevel.LOW, DayLevel.SOME, DayLevel.HALF, DayLevel.HALF, DayLevel.MOST, DayLevel.MOST, DayLevel.ALL),
+            levels,
+        )
+        assertEquals(DayLevel.MOST, dayLevel(Share(11, 12, 11.99))) // a glass short of all
     }
 
     @Test

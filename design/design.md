@@ -6,8 +6,9 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 
 - Colour style: Saffron, light and dark, instead of the phone's wallpaper colours.
 - Today screen layout from the mockup: a simple list, with the past week as dots.
-- Top of the Today screen: seven squares for the last 7 days (ending today), like GitHub's chart. Stronger colour = larger share of the scheduled habits done, grey = none done, hollow = nothing scheduled.
-- Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the seven squares, or the options menu.
+- Top of the Today screen: the last 7 days (ending today). First seven squares in shades of one colour, but the days looked alike, so the user asked for a redesign with clearly different colours (see "Week chart").
+- A short options menu: Statistics, Sort and show, Settings.
+- Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the week chart, or the options menu.
 - Four habit types, and categories with a colour each.
 - Settings: the first day of the week, with Saturday as a choice, and the Jalali calendar.
 
@@ -68,6 +69,12 @@ Each category has one of ten colours, listed in `HabitColor.kt`. It takes the pl
 
 The launcher icon is a white tick on #8F5200.
 
+## Week chart
+
+One column per day, filled from the bottom as far as the day went, with "8/11" above it and the weekday and date below. The day on screen has a filled date.
+The colour comes in five steps, in `DayLevel`: red below a quarter, orange below half, yellow below three quarters, light green, and green with a tick only when everything was done. A hollow column had nothing scheduled.
+Number, height and colour say the same, so the chart also works for colour-blind people. The statistics page uses the same chart; its grid of days keeps the shades of one colour.
+
 ## Today screen
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
@@ -76,7 +83,8 @@ The launcher icon is a white tick on #8F5200.
 - Streak counts scheduled days only, or weeks or months, with "2 of 3 this week" beside it. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.
 - Swiping a row towards the end toggles done, towards the start toggles skipped. A long press opens a menu with both, and edit, archive and reorder.
-- Tapping a square, or swiping the header, opens an earlier day. "Back to today" and the back button return.
+- "Sort and show" opens a sheet from the bottom with the order and what to show.
+- Tapping a day in the week chart, or swiping the header, opens an earlier day. "Back to today" and the back button return.
 - Screen readers: the button announces the habit and its state; the dots are read as one short summary.
 
 ## Screens

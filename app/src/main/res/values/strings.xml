@@ -87,7 +87,9 @@
     <string name="hide_finished">Hide finished</string>
     <string name="only_due">Only what is due</string>
     <string name="compact_rows">Compact rows</string>
-    <string name="show_squares">Seven squares</string>
+    <string name="show_week">Week chart</string>
+    <string name="sort_and_show">Sort and show</string>
+    <string name="change_order">Change my order</string>
     <string name="reorder">Reorder</string>
     <string name="reorder_help">Drag a habit by its handle.</string>
     <string name="move_habit">Move %1$s</string>
@@ -147,7 +149,7 @@
     <string name="statistics">Statistics</string>
     <string name="open_statistics">Open statistics</string>
     <string name="last_7_days">Last 7 days</string>
-    <string name="last_7_days_summary" tools:ignore="PluralsCandidate">Last 7 days: %1$d of %2$d done</string>
+    <string name="done_of" tools:ignore="PluralsCandidate">%1$d of %2$d done</string>
     <string name="date_range">%1$s – %2$s</string>
     <string name="day_share" tools:ignore="PluralsCandidate">%1$s: %2$d of %3$d done</string>
     <string name="day_nothing">%1$s: nothing scheduled</string>

@@ -67,7 +67,7 @@ fun StatisticsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SectionTitle(stringResource(R.string.last_7_days))
-                WeekSquares(lastDays, showCounts = true)
+                WeekChart(lastDays)
             } }
             item(key = "period") {
                 HorizontalDivider()

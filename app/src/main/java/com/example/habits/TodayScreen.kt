@@ -67,9 +67,11 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -109,6 +111,7 @@ fun TodayScreen(
     var showArchived by rememberSaveable { mutableStateOf(false) }
     /** The habit whose amount is being entered. */
     var enteringId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var optionsOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
@@ -182,11 +185,15 @@ fun TodayScreen(
                     onOpenDay = onOpenDay,
                     onAdd = onAdd,
                     menu = { close ->
-                        OptionsMenu(state, options, onOptions, onOpenDay, onOpenStatistics, onOpenSettings, actions.reorder, close)
+                        if (!state.isEmpty) {
+                            MenuItem(R.string.statistics) { close(); onOpenStatistics() }
+                            MenuItem(R.string.sort_and_show) { close(); optionsOpen = true }
+                        }
+                        MenuItem(R.string.settings) { close(); onOpenSettings() }
                     },
                 )
             }
-            if (!state.isEmpty && options.showSquares) item { Squares(state, onOpenDay, onOpenStatistics) }
+            if (!state.isEmpty && options.showSquares) item { Week(state, onOpenDay, onOpenStatistics) }
             if (categories.isNotEmpty()) {
                 item { CategoryFilter(categories, options.category) { onOptions(options.copy(category = it)) } }
             }
@@ -248,6 +255,15 @@ fun TodayScreen(
         }
     }
 
+    if (optionsOpen) {
+        OptionsSheet(
+            options,
+            onOptions,
+            onReorder = { optionsOpen = false; actions.reorder() },
+            onClose = { optionsOpen = false },
+        )
+    }
+
     val entering = state.scheduled.find { it.id == enteringId }
     if (entering != null) {
         AmountDialog(
@@ -290,7 +306,7 @@ private fun CategoryFilter(categories: Map<String, HabitColor>, selected: String
     }
 }
 
-/** Swiping it opens the day before or after. The menu can do the same. */
+/** Swiping it opens the day before or after. Screen readers have actions for that on the title. */
 @Composable
 private fun Header(
     state: DayState,
@@ -313,6 +329,8 @@ private fun Header(
         else -> stringResource(R.string.today_progress, state.doneCount, state.dueCount)
     }
     val date = formatter.format(state.date)
+    val previous = stringResource(R.string.previous_day)
+    val next = stringResource(R.string.next_day)
     var menuOpen by remember { mutableStateOf(false) }
 
     SwipeBox(
@@ -329,7 +347,13 @@ private fun Header(
                 Column(Modifier.weight(1f)) {
                     Text(
                         title,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.semantics {
+                            heading()
+                            customActions = listOfNotNull(
+                                CustomAccessibilityAction(previous) { onOpenDay(state.date.minusDays(1)); true }.takeIf { !state.isEmpty },
+                                CustomAccessibilityAction(next) { onOpenDay(state.date.plusDays(1)); true }.takeIf { !isToday },
+                            )
+                        },
                         style = MaterialTheme.typography.headlineMedium,
                     )
                     Text(
@@ -368,45 +392,6 @@ private fun Header(
     }
 }
 
-@Composable
-private fun OptionsMenu(
-    state: DayState,
-    options: HomeOptions,
-    onOptions: (HomeOptions) -> Unit,
-    onOpenDay: (LocalDate) -> Unit,
-    onOpenStatistics: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onReorder: () -> Unit,
-    close: () -> Unit,
-) {
-    if (state.isEmpty) {
-        MenuItem(R.string.settings) { close(); onOpenSettings() }
-        return
-    }
-    MenuItem(R.string.previous_day) { close(); onOpenDay(state.date.minusDays(1)) }
-    if (state.date != state.today) MenuItem(R.string.next_day) { close(); onOpenDay(state.date.plusDays(1)) }
-    MenuItem(R.string.statistics) { close(); onOpenStatistics() }
-    MenuItem(R.string.settings) { close(); onOpenSettings() }
-    HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    MenuHeading(R.string.sort_by)
-    for (order in HabitOrder.entries) {
-        val label = when (order) {
-            HabitOrder.OWN -> R.string.order_own
-            HabitOrder.NAME -> R.string.order_name
-            HabitOrder.UNFINISHED_FIRST -> R.string.order_unfinished
-        }
-        MenuItem(label, checked = order == options.order) { close(); onOptions(options.copy(order = order)) }
-    }
-    MenuItem(R.string.reorder) { close(); onReorder() }
-    HorizontalDivider(Modifier.padding(vertical = 4.dp))
-    MenuHeading(R.string.show)
-    // These stay open, because several are often changed together.
-    MenuItem(R.string.hide_finished, options.hideFinished) { onOptions(options.copy(hideFinished = !options.hideFinished)) }
-    MenuItem(R.string.only_due, options.onlyDue) { onOptions(options.copy(onlyDue = !options.onlyDue)) }
-    MenuItem(R.string.compact_rows, options.compact) { onOptions(options.copy(compact = !options.compact)) }
-    MenuItem(R.string.show_squares, options.showSquares) { onOptions(options.copy(showSquares = !options.showSquares)) }
-}
-
 /** Outlined, because it has the same colour as the screen behind it. */
 @Composable
 private fun HabitsMenu(open: Boolean, onClose: () -> Unit, offset: DpOffset = DpOffset.Zero, items: @Composable () -> Unit) {
@@ -418,16 +403,6 @@ private fun HabitsMenu(open: Boolean, onClose: () -> Unit, offset: DpOffset = Dp
     ) {
         items()
     }
-}
-
-@Composable
-private fun MenuHeading(@StringRes text: Int) {
-    Text(
-        stringResource(text),
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp).semantics { heading() },
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        style = MaterialTheme.typography.titleSmall,
-    )
 }
 
 /** With [checked] the item is an option that is on or off. */
@@ -443,11 +418,11 @@ private fun MenuItem(@StringRes text: Int, checked: Boolean? = null, onClick: ()
     )
 }
 
-/** The heading opens statistics, a square opens its day. */
+/** The heading opens statistics, a column opens its day. */
 @Composable
-private fun Squares(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStatistics: () -> Unit) {
+private fun Week(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStatistics: () -> Unit) {
     val days = state.squares
-    val summary = stringResource(R.string.last_7_days_summary, days.sumOf { it.share.done }, days.sumOf { it.share.due })
+    val total = stringResource(R.string.done_of, days.sumOf { it.share.done }, days.sumOf { it.share.due })
     val openLabel = stringResource(R.string.open_statistics)
     val title = if (days.last().date == state.today) {
         stringResource(R.string.last_7_days)
@@ -459,7 +434,7 @@ private fun Squares(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStati
         Row(
             Modifier
                 .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpenStatistics)
-                .semantics { if (days.last().date == state.today) contentDescription = summary }
+                .semantics(mergeDescendants = true) {}
                 .padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -469,13 +444,14 @@ private fun Squares(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStati
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.titleSmall,
             )
+            Text(total, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             Icon(
                 painterResource(R.drawable.ic_next),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        WeekSquares(days, Modifier.padding(horizontal = 24.dp), selected = state.date, onSelect = onOpenDay)
+        WeekChart(days, Modifier.padding(horizontal = 24.dp), selected = state.date, onSelect = onOpenDay)
     }
 }
 

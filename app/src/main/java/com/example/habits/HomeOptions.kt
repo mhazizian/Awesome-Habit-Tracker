@@ -16,6 +16,7 @@ data class HomeOptions(
     val hideFinished: Boolean = false,
     val onlyDue: Boolean = false,
     val compact: Boolean = false,
+    /** The week chart, which was seven squares once. The name is stored, also in exported files. */
     val showSquares: Boolean = true,
     /** Only this category, or null for all habits. */
     val category: String? = null,

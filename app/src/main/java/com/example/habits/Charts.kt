@@ -3,7 +3,6 @@ package com.example.habits
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,7 +28,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -39,17 +36,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.drawText
@@ -59,7 +52,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.time.format.TextStyle
 
 /** The darker (or, in dark mode, brighter), the more was done. Grey = nothing done. */
 private fun shareColor(share: Share, colors: ColorScheme): Color {
@@ -71,63 +63,6 @@ private fun shareColor(share: Share, colors: ColorScheme): Color {
         fraction <= 2 / 3.0 -> lerp(colors.primaryContainer, colors.primary, 0.45f)
         share.done < share.due -> lerp(colors.primaryContainer, colors.primary, 0.7f)
         else -> colors.primary
-    }
-}
-
-/** Seven squares, oldest first, in the colours of [shareColor]. Hollow = nothing scheduled. */
-@Composable
-fun WeekSquares(
-    days: List<DatedShare>,
-    modifier: Modifier = Modifier,
-    showCounts: Boolean = false,
-    selected: LocalDate = days.last().date,
-    onSelect: ((LocalDate) -> Unit)? = null,
-) {
-    val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
-    val shape = RoundedCornerShape(8.dp)
-    Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        days.forEach { (date, share) ->
-            val isSelected = date == selected
-            val description = describeDay(date, share)
-            val button = if (onSelect == null) Modifier else Modifier
-                .clip(shape)
-                .selectable(isSelected, role = Role.Button) { onSelect(date) }
-                .clearAndSetSemantics {
-                    contentDescription = description
-                    this.selected = isSelected
-                    role = Role.Button
-                    onClick { onSelect(date); true }
-                }
-            Column(Modifier.weight(1f).then(button), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .aspectRatio(1f)
-                        .background(shareColor(share, colors), shape)
-                        .then(
-                            when {
-                                isSelected && onSelect != null -> Modifier.border(2.dp, colors.onSurface, shape)
-                                share.due == 0 -> Modifier.border(1.dp, colors.outlineVariant, shape)
-                                else -> Modifier
-                            },
-                        ),
-                )
-                Text(
-                    date.dayOfWeek.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
-                    modifier = Modifier.padding(top = 4.dp),
-                    color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
-                    style = if (isSelected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
-                )
-                if (showCounts) {
-                    Text(
-                        if (share.due == 0) "–" else stringResource(R.string.share_short, share.done, share.due),
-                        color = colors.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -260,7 +195,7 @@ fun BarChart(
 }
 
 /**
- * One square per day, with weeks as columns, like GitHub. The squares use the colours of [WeekSquares].
+ * One square per day, with weeks as columns, like GitHub. The squares use the colours of [shareColor].
  * Tapping one selects its day; screen readers move through the days with actions.
  */
 @Composable
