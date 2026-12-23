@@ -76,8 +76,8 @@ fun HabitDetailsScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(bottom = 24.dp),
         ) {
             Row(

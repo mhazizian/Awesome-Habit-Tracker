@@ -5,8 +5,9 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Steps 1 and 2 of the build order in `design/design.md` are done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends and a statistics page are also built. Storage is Room.
-The phone holds the user's real habits.
+Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends and a statistics page are also built. Storage is Room.
+What comes next, in batches: `design/roadmap.md`. Update it when a batch is done.
+The phone holds the user's real habits in Habits, and sample data in Habits Demo.
 Update this section when that changes.
 
 ## Decisions
@@ -15,7 +16,7 @@ Update this section when that changes.
 - Data stays on the phone (Room 3, package `androidx.room3`, with KSP). Exported schemas in `app/schemas` are committed. No account, server, analytics or `INTERNET` permission in the first version.
 - Minimum Android 10 (API 29), target API 37, compiled against 37.1 because current Compose needs it.
 - Cloud backup is off, so losing the phone loses the history until an export feature exists. Direct phone-to-phone transfer is allowed.
-- Design, colours and proposed build order: `design/design.md`. Read it before any UI work.
+- Design and colours: `design/design.md`. Read it before any UI work.
 - Placeholder application ID `com.example.habits`. It must be replaced before any release, and is permanent after one.
 - Tested on a physical Samsung Galaxy A54 (Android 16). An emulator, `Medium_Phone`, runs Android 17 (API 37); there is none for Android 10 yet.
 
@@ -44,7 +45,8 @@ The SDK path is in `local.properties`, which is not committed.
 - Before calling work done, run the build, unit tests and lint, and say what was not checked on the phone.
 - Uninstalling the app or clearing its data erases habit history on the phone. Ask first. In Claude Code a hook (`.claude/hooks/protect-habit-data.ps1`) blocks the common commands; other agents have no such guard.
 - Never use an emulator while the phone is available (the user's rule).
-- When testing on the phone, change or delete only habits you added yourself, never the user's own.
+- Try features in Habits Demo (`com.example.habits.demo`, build type `demo`, code in `app/src/demo`), never in the real app. It is the same app with its own database, and refills itself with a year of sample data when it has no habits.
+- The user wants faster progress: build a whole roadmap batch, use its defaults instead of asking, and run the full checks once per batch.
 - Gradle's connected tests uninstall the app when they finish, so never run them on the phone. `phone-check` runs the same database tests there without uninstalling. Those tests must use their own database file, never `habits.db`.
 - Without a phone, run them on an emulator: `$env:ANDROID_SERIAL = 'emulator-5554'; .\gradlew.bat connectedDebugAndroidTest`.
 - Keep tests in proportion to this small app. Ask before following the `testing-setup` skill's defaults for Hilt, JaCoCo, Dropshots or multi-size screenshot tests.

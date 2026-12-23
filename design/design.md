@@ -8,7 +8,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Today screen layout from the mockup: a simple list, with the past week as dots.
 - Top of the Today screen: seven squares for the last 7 days (ending today), like GitHub's chart. Stronger colour = larger share of the scheduled habits done, grey = none done, hollow = nothing scheduled.
 - Trends both on each habit's details and on a statistics page for all habits, opened by tapping the seven squares.
-- Later, not built yet: four habit types, a colour per habit, and categories. See "Planned".
+- Later, not built yet: four habit types, a colour per habit, and categories. See the roadmap.
 
 ## Defaults the user has not objected to
 
@@ -55,31 +55,6 @@ The launcher icon is a white tick on #8F5200.
 
 Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (export and import). No bottom menu.
 
-## Build order
+## What comes next
 
-Steps 1 and 2 are built, and so are trends and statistics, added at the user's request. Steps 3 and 4 are proposed, not approved yet.
-
-1. Saffron theme and icon, and the Today screen with saved habits and check-off (Room). Includes adding a habit with a name and weekdays, and unit tests for streaks and dates.
-2. Habit details: calendar, correcting past days, edit, archive, delete.
-3. Export and import, before relying on the app for real history.
-4. One optional reminder per habit.
-
-## Planned (asked for by the user on 2026-12-23)
-
-Not built, and its place in the build order is not decided. Doing it before export (step 3) would avoid changing the export format later.
-
-Habit types:
-
-- Once a day: what exists now.
-- Many times a day: a target count, such as 8 glasses of water.
-- A specific amount a day: a number with a unit, such as 20 pages or 30 minutes.
-- Negative: something that should not happen. Each occurrence is a negative point.
-
-Each habit also gets a colour chosen by the user, and a category. The user called both important.
-
-To ask before building:
-
-- Negative habits: is there a total score, or only a count of occurrences? Is the streak the days without one?
-- Many times and amounts: does a partly finished day count for anything, and what does the check button do?
-- Categories: free names or a fixed list, and do they group or filter the Today screen?
-- Colours: a fixed palette that stays readable in light and dark, or any colour?
+The order of work, the planned habit types, colours and categories, and the defaults for open questions are in [roadmap.md](roadmap.md).

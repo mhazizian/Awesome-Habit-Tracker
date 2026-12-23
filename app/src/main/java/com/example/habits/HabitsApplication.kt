@@ -2,6 +2,6 @@ package com.example.habits
 
 import android.app.Application
 
-class HabitsApplication : Application() {
+open class HabitsApplication : Application() {
     val database by lazy { HabitDatabase.open(this) }
 }

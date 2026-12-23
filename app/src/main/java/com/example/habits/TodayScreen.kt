@@ -69,7 +69,7 @@ fun TodayScreen(
     var showArchived by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
-        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, contentPadding = innerPadding) {
+        LazyColumn(modifier = Modifier.fillMaxSize().padding(innerPadding), state = listState) {
             item { Header(state, onAdd) }
             if (!state.isEmpty) item { LastSevenDays(state.lastDays, onOpenStatistics) }
             if (state.isEmpty) {
