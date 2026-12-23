@@ -29,6 +29,14 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - The Jalali calendar is off at first. It changes how dates are shown and where months begin and end, also in statistics, but never what is stored. The app has its own date picker, because the one of the Material library is Gregorian only.
 - Habits not scheduled today are listed below the others, without a check button, and do not count in "2 of 4 done".
 - Each habit has a start date: today by default, never in the future, and editable. Days before it show as not scheduled and can still be marked done; unmarked days after it count as missed.
+- How often: days of the week, every few days, days of the month, or a number of times a week or month. Habits to avoid only have an end date.
+- An interval is counted from the start date, also after a miss; a changed interval from the day of the change. Days of the month keep the calendar they were chosen in, and in a shorter month later ones fall on its last day.
+- With a number of times a week or month, no single day is missed: undone days are dashes, and cannot be skipped. The habit is always listed, counts in "2 of 4 done" only when done, and is finished for the day once done or once the number is reached.
+- Its streak counts weeks or months that reached the number. The current one counts once it is reached and breaks nothing while open. One cut short by the start, the end, archiving or another schedule cannot be missed.
+- In percentages, the times a finished week or month lacked are counted on its last day. Squares, weekdays and perfect days leave them out, and one such habit shows counts per weekday and no "After a miss".
+- The end date is the last day, today or later. After it the habit is listed as not scheduled and keeps its streak.
+- An import replaces everything, asks first, and can be undone. The export is one readable JSON file; CSV has one row per habit and day, with Gregorian dates.
+- The weekly copy is off at first. It is made when the app is opened and the last one is at least 7 days old, because this needs no background work. Old copies are never deleted.
 - Changing a habit's days applies from today on. Earlier days keep the old schedule, so an edit never breaks a past streak.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
 - Statistics cover 4 weeks, 3 months (13 weeks), 1 year (52 weeks) or everything, 3 months at first. The switch applies to the whole page, except the last 7 days and the calendar. Changes are against the equal period before, in percentage points; "everything" has none.
@@ -64,8 +72,8 @@ The launcher icon is a white tick on #8F5200.
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
 - Row: habit name, seven dots, streak, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap.
-- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, small dot = skipped, thick ring in the error colour = something to avoid happened, outlined = the day on screen.
-- Streak counts scheduled days only. Today adds to it when done and does not break it while still open.
+- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, or not done when any day will do, small dot = skipped, thick ring in the error colour = something to avoid happened, outlined = the day on screen.
+- Streak counts scheduled days only, or weeks or months, with "2 of 3 this week" beside it. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.
 - Swiping a row towards the end toggles done, towards the start toggles skipped. A long press opens a menu with both, and edit, archive and reorder.
 - Tapping a square, or swiping the header, opens an earlier day. "Back to today" and the back button return.
@@ -73,7 +81,7 @@ The launcher icon is a white tick on #8F5200.
 
 ## Screens
 
-Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar; later export and import), opened from the options menu. No bottom menu.
+Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar, export, import and weekly copy), opened from the options menu. No bottom menu.
 
 ## What comes next
 

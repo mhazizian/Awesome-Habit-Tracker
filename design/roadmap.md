@@ -17,23 +17,13 @@ Batch 3, habit types, colours and categories (2026-12-23): once a day, several t
 
 Settings and category colours (2026-12-23) **[asked]**: a colour belongs to a category instead of a habit; a settings page with the first day of the week (Saturday at first) and the Jalali calendar for every date, month and calendar page. Database version 5.
 
-## Batch 4: keeping the data safe (next)
+Speed (2026-12-23) **[asked]**: the phone gets compiled builds that are not debuggable, long pages are drawn piece by piece, and statistics are calculated in the background.
 
-- Export everything to a file the user chooses, with category colours and settings, and import it again. The file has a version number, so later changes can still read old files.
-- CSV export for analysis in Stata, R or Python. Dates stay Gregorian (ISO) there.
-- An automatic weekly copy to a folder the user chooses.
+Batch 4, keeping the data safe (2026-12-23): export and import of everything in one file, with undo after an import; CSV for analysis; a weekly copy to a chosen folder.
 
-Until this exists, losing the phone loses the history.
+Batch 5, flexible schedules (2026-12-23): every few days, days of the month, a number of times a week or month with streaks in weeks or months, and an optional end date. Database version 6, backup format 2.
 
-## Batch 5: flexible schedules
-
-The largest gap found when comparing with HabitNow. Needs a database migration, so it comes after the export.
-
-- Every N days, and days of the month (in the chosen calendar).
-- A number of times a week or month, on any day. Streaks then count weeks or months that reached the number.
-- An optional end date, such as for a 30-day challenge.
-
-## Batch 6: reminders and widgets
+## Batch 6: reminders and widgets (next)
 
 - One or more optional reminder times per habit, on chosen days, with "Done" and "Skip" in the notification. No reminder once it is done.
 - An optional evening summary of what is left.
