@@ -273,6 +273,43 @@
     <string name="use_jalali">Use the Jalali calendar</string>
     <string name="use_jalali_help">Today is %1$s.</string>
 
+    <string name="your_data">Your data</string>
+    <string name="export">Export everything</string>
+    <string name="export_help">Saves all habits, their history and the settings in one file.</string>
+    <string name="import_file">Import from a file</string>
+    <string name="import_help">Replaces everything on this phone with an exported file. Asks first.</string>
+    <string name="undo_import">Undo the last import</string>
+    <string name="undo_import_help">Brings back what was on this phone before it.</string>
+    <string name="export_csv">Export as a table</string>
+    <string name="export_csv_help">A CSV file for Stata, R, Python or Excel, with one line per habit and day. It cannot be imported again.</string>
+    <string name="weekly_copy">Weekly copy</string>
+    <string name="weekly_help">Saves everything in a folder you choose, once a week when you open the app.</string>
+    <string name="weekly_folder">Folder: %1$s</string>
+    <string name="weekly_last">Last copy: %1$s</string>
+    <string name="weekly_problem">The last copy could not be saved. Turn this off and on to choose the folder again.</string>
+    <string name="weekly_failed">The copy could not be saved</string>
+    <string name="exported">Saved</string>
+    <string name="export_failed">The file could not be saved</string>
+    <string name="import_title">Replace everything?</string>
+    <string name="import_text">On this phone: %1$s.\nIn the file: %2$s with %3$s.\n\nYou can undo this afterwards in Settings.</string>
+    <string name="undo_import_title">Undo the import?</string>
+    <string name="undo_import_text">On this phone: %1$s.\nBefore the import: %2$s with %3$s.\n\nWhat you recorded since the import is replaced too.</string>
+    <string name="replace">Replace</string>
+    <string name="imported">Imported</string>
+    <string name="import_undone">The import was undone</string>
+    <string name="import_failed">The import failed</string>
+    <string name="import_unreadable">This is not a complete Habits file. Nothing was changed.</string>
+    <string name="import_newer">This file is from a newer version of the app. Nothing was changed.</string>
+    <string name="no_file_app">This phone has no app for choosing files</string>
+    <plurals name="habits">
+        <item quantity="one">%d habit</item>
+        <item quantity="other">%d habits</item>
+    </plurals>
+    <plurals name="recorded_days">
+        <item quantity="one">%d recorded day</item>
+        <item quantity="other">%d recorded days</item>
+    </plurals>
+
     <string name="ok">OK</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>

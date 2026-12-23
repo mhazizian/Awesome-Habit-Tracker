@@ -17,6 +17,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 data class AppSettings(
     /** Null follows the phone's regional setting. */
@@ -26,11 +29,14 @@ data class AppSettings(
 
 val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
 
-/** Remembers the settings on this phone. */
+/** Remembers the settings on this phone. There must be only one, so that everything sees a change. */
 class AppSettingsStore(context: Context) {
     private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
-    fun load(): AppSettings {
+    private val current = MutableStateFlow(load())
+    val state: StateFlow<AppSettings> = current.asStateFlow()
+
+    private fun load(): AppSettings {
         val default = AppSettings()
         val weekStart = preferences.getString("weekStart", null)
         return AppSettings(
@@ -39,9 +45,12 @@ class AppSettingsStore(context: Context) {
         )
     }
 
-    fun save(settings: AppSettings) = preferences.edit {
-        putString("weekStart", settings.weekStart?.name ?: PHONE)
-        putString("calendar", settings.calendar.name)
+    fun save(settings: AppSettings) {
+        current.value = settings
+        preferences.edit {
+            putString("weekStart", settings.weekStart?.name ?: PHONE)
+            putString("calendar", settings.calendar.name)
+        }
     }
 
     private companion object {

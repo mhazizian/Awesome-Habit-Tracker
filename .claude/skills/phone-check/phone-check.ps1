@@ -57,7 +57,7 @@ if ($crash) { $crash | Select-Object -First 1; Fail 'the app crashed' }
 if (-not (& $adb -s $Serial shell pidof $app)) { Fail 'the app is no longer running' }
 
 # Only capture the screen when Habits is in front, so nothing else on the phone is recorded.
-$front = "$(& $adb -s $Serial shell dumpsys activity activities | Select-String 'topResumedActivity' | Select-Object -First 1)"
+$front = "$(& $adb -s $Serial shell dumpsys activity activities | Select-String 'topResumedActivity|mResumedActivity' | Select-Object -First 1)"
 if ($front -notmatch [regex]::Escape($app)) { Fail 'Habits is not in front; is the phone locked?' }
 cmd /c "`"$adb`" -s $Serial exec-out screencap -p > `"$shot`""
 Write-Output "No crash. Screenshot: $shot"

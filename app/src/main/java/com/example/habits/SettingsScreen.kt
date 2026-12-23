@@ -19,9 +19,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -38,11 +42,27 @@ import java.time.format.TextStyle
 
 /** Every change applies at once. */
 @Composable
-fun SettingsScreen(settings: AppSettings, today: LocalDate, onChange: (AppSettings) -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(
+    settings: AppSettings,
+    today: LocalDate,
+    onChange: (AppSettings) -> Unit,
+    backup: BackupState,
+    backupActions: BackupActions,
+    onBack: () -> Unit,
+) {
     val locale = LocalConfiguration.current.locales[0]
     fun nameOf(day: DayOfWeek) = day.getDisplayName(TextStyle.FULL_STANDALONE, locale)
 
-    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
+    val snackbar = remember { SnackbarHostState() }
+    val message = backup.message?.let { stringResource(it) }
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbar.showSnackbar(message)
+            backupActions.messageShown()
+        }
+    }
+
+    Scaffold(contentWindowInsets = WindowInsets.safeDrawing, snackbarHost = { SnackbarHost(snackbar) }) { innerPadding ->
         Column(
             Modifier
                 .fillMaxSize()
@@ -101,6 +121,8 @@ fun SettingsScreen(settings: AppSettings, today: LocalDate, onChange: (AppSettin
                 Switch(checked = jalali, onCheckedChange = null)
             }
             HorizontalDivider()
+            BackupSection(backup, today, backupActions)
+            HorizontalDivider()
         }
     }
 }
@@ -108,5 +130,15 @@ fun SettingsScreen(settings: AppSettings, today: LocalDate, onChange: (AppSettin
 @PreviewLightDark
 @Composable
 private fun SettingsScreenPreview() {
-    HabitsTheme { SettingsScreen(AppSettings(), LocalDate.of(2026, 12, 23), onChange = {}, onBack = {}) }
+    val today = LocalDate.of(2026, 12, 23)
+    HabitsTheme {
+        SettingsScreen(
+            AppSettings(),
+            today,
+            onChange = {},
+            backup = BackupState(weekly = true, folderName = "Documents/Habits", lastCopy = today.minusDays(3)),
+            backupActions = BackupActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            onBack = {},
+        )
+    }
 }

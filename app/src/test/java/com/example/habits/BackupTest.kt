@@ -1,0 +1,104 @@
+package com.example.habits
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BackupTest {
+    private val day = LocalDate.of(2026, 12, 23)
+    private val everyDay = DayOfWeek.entries.toSet()
+    private val backup = Backup(
+        habits = listOf(
+            Habit(7, "نوشیدن \"آب\", 2\n", everyDay, day.minusDays(3), type = HabitType.AMOUNT, target = 1.5, unit = "l", category = "Health"),
+            Habit(3, "Walk", setOf(DayOfWeek.MONDAY), day.minusDays(9), archived = true, position = 1),
+        ),
+        completions = listOf(Completion(7, day.minusDays(2), 0.1, 1.5), Completion(7, day.minusDays(1), 2.0, 1.5)),
+        skips = listOf(Skip(7, day)),
+        pastSchedules = listOf(PastSchedule(3, day.minusDays(1), emptySet())),
+        categoryColors = listOf(CategoryColor("Health", HabitColor.TEAL)),
+        settings = AppSettings(weekStart = null, calendar = HabitCalendar.JALALI),
+        homeOptions = HomeOptions(HabitOrder.NAME, hideFinished = true, compact = true, showSquares = false),
+    )
+
+    @Test
+    fun `everything comes back from the file`() {
+        assertEquals(backup, parseBackup(backup.toJson(day)))
+        val monday = backup.copy(settings = AppSettings(DayOfWeek.MONDAY), homeOptions = null)
+        assertEquals(monday, parseBackup("\uFEFF" + monday.toJson(day)))
+    }
+
+    /** Never change this text: files like it exist outside the app. */
+    @Test
+    fun `files of format 1 can still be read`() {
+        val file = """{"app":"habits","format":1,"exportedOn":"2026-12-23",
+            "habits":[{"id":7,"name":"Read","weekdays":["MONDAY","FRIDAY"],"start":"2026-12-01","archived":false,"position":2,
+            "type":"COUNT","target":3,"unit":"pages","category":"Mind"}],
+            "completions":[{"habit":7,"date":"2026-12-21","amount":2,"target":3}],"skips":[{"habit":7,"date":"2026-12-18"}],
+            "pastSchedules":[{"habit":7,"until":"2026-12-10","weekdays":["SUNDAY"]}],"categories":[{"name":"Mind","color":"BLUE"}],
+            "settings":{"weekStart":"SATURDAY","calendar":"GREGORIAN"},
+            "home":{"order":"OWN","hideFinished":false,"onlyDue":true,"compact":false,"showSquares":true}}"""
+        assertEquals(
+            Backup(
+                listOf(
+                    Habit(
+                        7, "Read", setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY), LocalDate.of(2026, 12, 1), position = 2,
+                        type = HabitType.COUNT, target = 3.0, unit = "pages", category = "Mind",
+                    ),
+                ),
+                listOf(Completion(7, LocalDate.of(2026, 12, 21), 2.0, 3.0)),
+                listOf(Skip(7, LocalDate.of(2026, 12, 18))),
+                listOf(PastSchedule(7, LocalDate.of(2026, 12, 10), setOf(DayOfWeek.SUNDAY))),
+                listOf(CategoryColor("Mind", HabitColor.BLUE)),
+                AppSettings(),
+                HomeOptions(onlyDue = true),
+            ),
+            parseBackup(file),
+        )
+    }
+
+    @Test
+    fun `damaged files are refused`() {
+        val good = backup.toJson(day)
+        val bad = listOf(
+            "", "hello", "{}", "[]", good.dropLast(20),
+            good.replace("\"habits\",", "\"other\","),
+            good.replace("2026-12-22", "2026-13-22"),
+            good.replace("AMOUNT", "NEW"),
+            backup.copy(habits = backup.habits.take(1)).toJson(day), // a schedule without its habit
+            backup.copy(habits = backup.habits + backup.habits).toJson(day),
+            backup.copy(skips = listOf(Skip(7, day.minusDays(1)))).toJson(day), // done and skipped
+            backup.copy(completions = listOf(Completion(7, day.minusDays(1), 1.0, 0.0))).toJson(day),
+        )
+        for (text in bad) assertFalse(assertThrows(text, BackupException::class.java) { parseBackup(text) }.newer)
+        val newer = good.replace("\"format\":$BACKUP_FORMAT", "\"format\":${BACKUP_FORMAT + 1}")
+        assertTrue(assertThrows(BackupException::class.java) { parseBackup(newer) }.newer)
+    }
+
+    @Test
+    fun `the table has one line per habit and day`() {
+        val histories = with(backup) { habitsState(habits, completions, pastSchedules, skips, day).histories }
+        val start = "7,\"نوشیدن \"\"آب\"\", 2\n\",Health,amount,l,0,"
+        assertEquals(
+            "habit_id,habit,category,type,unit,archived,date,status,amount,target\n" +
+                start + "2026-12-20,missed,0,\n" +
+                start + "2026-12-21,missed,0.1,1.5\n" +
+                start + "2026-12-22,done,2,1.5\n" +
+                start + "2026-12-23,skipped,0,\n",
+            toCsv(histories.take(1), day),
+        )
+        assertEquals(1 + 10, toCsv(histories.drop(1), day).trim().lines().size)
+    }
+
+    @Test
+    fun `a copy is due after a week or when the clock was wrong`() {
+        assertTrue(copyIsDue(null, day))
+        assertFalse(copyIsDue(day, day))
+        assertFalse(copyIsDue(day.minusDays(6), day))
+        assertTrue(copyIsDue(day.minusDays(7), day))
+        assertTrue(copyIsDue(day.plusDays(1), day))
+    }
+}

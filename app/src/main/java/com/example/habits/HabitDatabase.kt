@@ -216,6 +216,62 @@ interface HabitDao {
     }
 }
 
+/** Reads and replaces everything at once, for export and import. */
+@Dao
+interface BackupDao {
+    @Query("SELECT * FROM habits ORDER BY position, id")
+    suspend fun habits(): List<Habit>
+
+    @Query("SELECT * FROM completions ORDER BY habitId, date")
+    suspend fun completions(): List<Completion>
+
+    @Query("SELECT * FROM skips ORDER BY habitId, date")
+    suspend fun skips(): List<Skip>
+
+    @Query("SELECT * FROM past_schedules ORDER BY habitId, until")
+    suspend fun pastSchedules(): List<PastSchedule>
+
+    @Query("SELECT * FROM category_colors ORDER BY category")
+    suspend fun categoryColors(): List<CategoryColor>
+
+    @Transaction
+    suspend fun read() = Backup(habits(), completions(), skips(), pastSchedules(), categoryColors())
+
+    /** Also deletes all completions, skips and past schedules. */
+    @Query("DELETE FROM habits")
+    suspend fun deleteHabits()
+
+    @Query("DELETE FROM category_colors")
+    suspend fun deleteCategoryColors()
+
+    @Insert
+    suspend fun addHabits(habits: List<Habit>)
+
+    @Insert
+    suspend fun addCompletions(completions: List<Completion>)
+
+    @Insert
+    suspend fun addSkips(skips: List<Skip>)
+
+    @Insert
+    suspend fun addPastSchedules(schedules: List<PastSchedule>)
+
+    @Insert
+    suspend fun addCategoryColors(colors: List<CategoryColor>)
+
+    /** Either everything is replaced or, when anything fails, nothing. */
+    @Transaction
+    suspend fun replaceAll(backup: Backup) {
+        deleteHabits()
+        deleteCategoryColors()
+        addHabits(backup.habits)
+        addCompletions(backup.completions)
+        addSkips(backup.skips)
+        addPastSchedules(backup.pastSchedules)
+        addCategoryColors(backup.categoryColors)
+    }
+}
+
 /** The stored forms are permanent: changing them needs a migration. */
 class Converters {
     /** ISO text, such as 2026-12-23. */
@@ -268,6 +324,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 @ColumnTypeConverters(Converters::class)
 abstract class HabitDatabase : RoomDatabase() {
     abstract fun habitDao(): HabitDao
+    abstract fun backupDao(): BackupDao
 
     companion object {
         fun open(context: Context, name: String = "habits.db"): HabitDatabase =

@@ -1,8 +1,12 @@
 package com.example.habits
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import java.text.Collator
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 enum class HabitOrder { OWN, NAME, UNFINISHED_FIRST }
 
@@ -27,11 +31,14 @@ data class HomeOptions(
     fun shows(row: HabitRow) = !hideFinished || !row.finished
 }
 
-/** Remembers the options on this phone. */
+/** Remembers the options on this phone. There must be only one, so that everything sees a change. */
 class HomeOptionsStore(context: Context) {
     private val preferences = context.getSharedPreferences("home", Context.MODE_PRIVATE)
 
-    fun load(): HomeOptions {
+    private val current = MutableStateFlow(load())
+    val state: StateFlow<HomeOptions> = current.asStateFlow()
+
+    private fun load(): HomeOptions {
         val default = HomeOptions()
         return HomeOptions(
             order = HabitOrder.entries.find { it.name == preferences.getString("order", null) } ?: default.order,
@@ -43,7 +50,12 @@ class HomeOptionsStore(context: Context) {
         )
     }
 
-    fun save(options: HomeOptions) = preferences.edit {
+    fun save(options: HomeOptions) {
+        current.value = options
+        preferences.edit { write(options) }
+    }
+
+    private fun SharedPreferences.Editor.write(options: HomeOptions) {
         putString("order", options.order.name)
         putBoolean("hideFinished", options.hideFinished)
         putBoolean("onlyDue", options.onlyDue)

@@ -34,18 +34,24 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val backupViewModel by viewModels<BackupViewModel> {
+        viewModelFactory { initializer { BackupViewModel(application as HabitsApplication) } }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        backupViewModel.copyIfDue()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
             HabitsTheme {
-                val store = remember { AppSettingsStore(this) }
-                var settings by remember { mutableStateOf(store.load()) }
+                val app = application as HabitsApplication
+                val settings by app.settings.state.collectAsStateWithLifecycle()
                 CompositionLocalProvider(LocalAppSettings provides settings) {
-                    HabitsApp(viewModel) {
-                        settings = it
-                        store.save(it)
-                    }
+                    HabitsApp(viewModel, backupViewModel, app.homeOptions, onSettings = app.settings::save)
                 }
             }
         }
@@ -53,7 +59,12 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun HabitsApp(viewModel: TodayViewModel, onSettings: (AppSettings) -> Unit) {
+private fun HabitsApp(
+    viewModel: TodayViewModel,
+    backupViewModel: BackupViewModel,
+    optionsStore: HomeOptionsStore,
+    onSettings: (AppSettings) -> Unit,
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var openHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showForm by rememberSaveable { mutableStateOf(false) }
@@ -63,9 +74,7 @@ private fun HabitsApp(viewModel: TodayViewModel, onSettings: (AppSettings) -> Un
     /** An earlier day opened on the Today screen, or null for today. */
     var earlierDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var period by rememberSaveable { mutableStateOf(Period.MONTHS_3) }
-    val context = LocalContext.current
-    val optionsStore = remember { HomeOptionsStore(context) }
-    var options by remember { mutableStateOf(optionsStore.load()) }
+    val options by optionsStore.state.collectAsStateWithLifecycle()
     var showStatistics by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val todayListState = rememberLazyListState()
@@ -80,10 +89,6 @@ private fun HabitsApp(viewModel: TodayViewModel, onSettings: (AppSettings) -> Un
     fun edit(habitId: Long?) {
         formHabitId = habitId
         showForm = true
-    }
-    fun setOptions(new: HomeOptions) {
-        options = new
-        optionsStore.save(new)
     }
 
     if (showForm) {
@@ -139,7 +144,20 @@ private fun HabitsApp(viewModel: TodayViewModel, onSettings: (AppSettings) -> Un
         )
     } else if (showSettings) {
         BackHandler { showSettings = false }
-        SettingsScreen(LocalAppSettings.current, loaded.date, onSettings, onBack = { showSettings = false })
+        val backup by backupViewModel.state.collectAsStateWithLifecycle()
+        SettingsScreen(
+            LocalAppSettings.current,
+            loaded.date,
+            onSettings,
+            backup,
+            with(backupViewModel) {
+                BackupActions(
+                    ::export, ::exportCsv, ::openImport, ::openUndo, ::confirmImport, ::cancelImport,
+                    ::startWeekly, ::stopWeekly, ::messageShown, ::noPicker,
+                )
+            },
+            onBack = { showSettings = false },
+        )
     } else if (showStatistics) {
         BackHandler { showStatistics = false }
         StatisticsScreen(
@@ -170,11 +188,11 @@ private fun HabitsApp(viewModel: TodayViewModel, onSettings: (AppSettings) -> Un
                 setArchived = { id, archived -> find(id)?.let { viewModel.setArchived(it.habit, archived) } },
                 reorder = {
                     // The order made there would otherwise not be visible.
-                    setOptions(options.copy(order = HabitOrder.OWN))
+                    optionsStore.save(options.copy(order = HabitOrder.OWN))
                     showReorder = true
                 },
             ),
-            onOptions = ::setOptions,
+            onOptions = optionsStore::save,
             onOpenDay = { earlierDay = it.takeIf { it < loaded.date } },
             onOpenStatistics = { showStatistics = true },
             onOpenSettings = { showSettings = true },

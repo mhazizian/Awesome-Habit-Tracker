@@ -189,7 +189,7 @@ fun HabitFormScreen(
 private val Habit.hasTarget get() = type == HabitType.COUNT || type == HabitType.AMOUNT
 
 @Composable
-private fun Help(text: String) =
+fun Help(text: String) =
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 @Composable

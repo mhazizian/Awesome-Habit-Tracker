@@ -1,0 +1,181 @@
+package com.example.habits
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import org.json.JSONArray
+import org.json.JSONException
+import org.json.JSONObject
+
+/** Everything that is stored. The settings are null when a file has none. */
+data class Backup(
+    val habits: List<Habit>,
+    val completions: List<Completion>,
+    val skips: List<Skip>,
+    val pastSchedules: List<PastSchedule>,
+    val categoryColors: List<CategoryColor>,
+    val settings: AppSettings? = null,
+    val homeOptions: HomeOptions? = null,
+)
+
+/** @param newer the file was written by a newer version of the app, so that nothing can be said about its content */
+class BackupException(val newer: Boolean, cause: Throwable? = null) : Exception(cause)
+
+/** Raise it whenever a file of the new form would be misread by an older app, and keep reading all older ones. */
+const val BACKUP_FORMAT = 1
+
+private const val PHONE_WEEK_START = "PHONE"
+
+fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
+    .put("app", "habits")
+    .put("format", BACKUP_FORMAT)
+    .put("exportedOn", exportedOn.toString())
+    .put("habits", array(habits) {
+        JSONObject()
+            .put("id", it.id)
+            .put("name", it.name)
+            .put("weekdays", weekdayNames(it.weekdays))
+            .put("start", it.createdOn.toString())
+            .put("archived", it.archived)
+            .put("position", it.position)
+            .put("type", it.type.name)
+            .put("target", it.target)
+            .put("unit", it.unit)
+            .put("category", it.category)
+    })
+    .put("completions", array(completions) {
+        JSONObject().put("habit", it.habitId).put("date", it.date.toString()).put("amount", it.amount).put("target", it.target)
+    })
+    .put("skips", array(skips) { JSONObject().put("habit", it.habitId).put("date", it.date.toString()) })
+    .put("pastSchedules", array(pastSchedules) {
+        JSONObject().put("habit", it.habitId).put("until", it.until.toString()).put("weekdays", weekdayNames(it.weekdays))
+    })
+    .put("categories", array(categoryColors) { JSONObject().put("name", it.category).put("color", it.color.name) })
+    .apply {
+        settings?.let {
+            put("settings", JSONObject().put("weekStart", it.weekStart?.name ?: PHONE_WEEK_START).put("calendar", it.calendar.name))
+        }
+        homeOptions?.let {
+            put(
+                "home",
+                JSONObject().put("order", it.order.name).put("hideFinished", it.hideFinished).put("onlyDue", it.onlyDue)
+                    .put("compact", it.compact).put("showSquares", it.showSquares),
+            )
+        }
+    }
+    .toString()
+
+/** Reads and checks the whole file, so that a damaged one is found before anything is replaced. */
+@Throws(BackupException::class)
+fun parseBackup(text: String): Backup = try {
+    val root = JSONObject(text.removePrefix("\uFEFF"))
+    require(root.getString("app") == "habits")
+    val format = root.getInt("format")
+    require(format >= 1)
+    if (format > BACKUP_FORMAT) throw BackupException(newer = true)
+    Backup(
+        habits = root.list("habits") {
+            Habit(
+                id = getLong("id"),
+                name = getString("name"),
+                weekdays = weekdays("weekdays"),
+                createdOn = date("start"),
+                archived = getBoolean("archived"),
+                position = getInt("position"),
+                type = HabitType.valueOf(getString("type")),
+                target = positive("target"),
+                unit = getString("unit"),
+                category = getString("category"),
+            )
+        },
+        completions = root.list("completions") { Completion(getLong("habit"), date("date"), positive("amount"), positive("target")) },
+        skips = root.list("skips") { Skip(getLong("habit"), date("date")) },
+        pastSchedules = root.list("pastSchedules") { PastSchedule(getLong("habit"), date("until"), weekdays("weekdays")) },
+        categoryColors = root.list("categories") { CategoryColor(getString("name"), HabitColor.valueOf(getString("color"))) },
+        settings = root.optJSONObject("settings")?.run {
+            val weekStart = getString("weekStart")
+            AppSettings(
+                weekStart = if (weekStart == PHONE_WEEK_START) null else DayOfWeek.valueOf(weekStart),
+                calendar = HabitCalendar.valueOf(getString("calendar")),
+            )
+        },
+        homeOptions = root.optJSONObject("home")?.run {
+            HomeOptions(
+                order = HabitOrder.valueOf(getString("order")),
+                hideFinished = getBoolean("hideFinished"),
+                onlyDue = getBoolean("onlyDue"),
+                compact = getBoolean("compact"),
+                showSquares = getBoolean("showSquares"),
+            )
+        },
+    ).also(::check)
+} catch (e: JSONException) {
+    throw BackupException(newer = false, e)
+} catch (e: IllegalArgumentException) {
+    throw BackupException(newer = false, e)
+} catch (e: java.time.DateTimeException) {
+    throw BackupException(newer = false, e)
+}
+
+/** What the database would refuse, or show wrongly. */
+private fun check(backup: Backup) {
+    val ids = backup.habits.map { it.id }.toSet()
+    require(ids.size == backup.habits.size && ids.all { it > 0 })
+    fun <T> unique(keys: List<T>) = require(keys.toSet().size == keys.size)
+    unique(backup.completions.map { it.habitId to it.date })
+    unique(backup.skips.map { it.habitId to it.date })
+    unique(backup.pastSchedules.map { it.habitId to it.until })
+    unique(backup.categoryColors.map { it.category })
+    // A day is never both done and skipped.
+    unique(backup.completions.map { it.habitId to it.date } + backup.skips.map { it.habitId to it.date })
+    require((backup.completions.map { it.habitId } + backup.skips.map { it.habitId } + backup.pastSchedules.map { it.habitId }).all { it in ids })
+}
+
+private fun <T> array(items: List<T>, write: (T) -> JSONObject) = JSONArray().apply { items.forEach { put(write(it)) } }
+
+private fun <T> JSONObject.list(name: String, read: JSONObject.() -> T): List<T> =
+    getJSONArray(name).let { array -> List(array.length()) { array.getJSONObject(it).read() } }
+
+private fun weekdayNames(days: Set<DayOfWeek>) = JSONArray().apply { days.sorted().forEach { put(it.name) } }
+
+private fun JSONObject.weekdays(name: String): Set<DayOfWeek> =
+    getJSONArray(name).let { array -> List(array.length()) { DayOfWeek.valueOf(array.getString(it)) }.toSet() }
+
+private fun JSONObject.date(name: String): LocalDate = LocalDate.parse(getString(name))
+
+private fun JSONObject.positive(name: String): Double = getDouble(name).also { require(it.isFinite() && it > 0) }
+
+/**
+ * One line per habit and day, from the habit's first day to [today], for Stata, R or Python. Dates are ISO and
+ * decimals have a point, whatever the phone's language. Without a byte order mark, which R would read as a letter.
+ */
+fun toCsv(histories: List<HabitHistory>, today: LocalDate): String = buildString {
+    append("habit_id,habit,category,type,unit,archived,date,status,amount,target\n")
+    for (history in histories) {
+        val habit = history.habit
+        val first = listOfNotNull(habit.createdOn, history.amounts.keys.minOrNull(), history.skipped.minOrNull()).min()
+        val start = listOf(habit.id.toString(), quoted(habit.name), quoted(habit.category), habit.type.name.lowercase(), quoted(habit.unit), if (habit.archived) "1" else "0")
+            .joinToString(",")
+        for (date in dates(first, today)) {
+            val entry = history.amounts[date]
+            // The target of a day without an entry is not known: it may have been changed since.
+            val target = if (history.avoid) "" else entry?.let { plainNumber(it.target) }.orEmpty()
+            append(start).append(',').append(date).append(',').append(csvStatus(history.mark(date), date == today)).append(',')
+                .append(plainNumber(entry?.amount ?: 0.0)).append(',').append(target).append('\n')
+        }
+    }
+}
+
+/** Permanent, because the user's own scripts depend on them. */
+private fun csvStatus(mark: DayMark, isToday: Boolean): String = when (mark) {
+    DayMark.DONE -> "done"
+    DayMark.OPEN -> if (isToday) "open" else "missed"
+    DayMark.SKIPPED -> "skipped"
+    DayMark.NOT_SCHEDULED -> "not_scheduled"
+    DayMark.CLEAN -> "without"
+    DayMark.OCCURRED -> "occurred"
+}
+
+private fun plainNumber(value: Double): String = value.toBigDecimal().stripTrailingZeros().toPlainString()
+
+private fun quoted(text: String): String =
+    if (text.any { it in ",\"\n\r" }) "\"" + text.replace("\"", "\"\"") + "\"" else text

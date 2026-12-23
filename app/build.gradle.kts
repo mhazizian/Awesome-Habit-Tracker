@@ -71,6 +71,8 @@ dependencies {
     }
 
     testImplementation(libs.junit)
+    // Part of Android itself, but only as empty stubs in unit tests.
+    testImplementation(libs.json)
     testImplementation(libs.kotlinx.coroutines.test)
     androidTestImplementation(libs.androidx.room.testing)
     androidTestImplementation(libs.androidx.test.junit)

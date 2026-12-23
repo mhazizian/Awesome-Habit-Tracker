@@ -87,6 +87,37 @@ class HabitDatabaseTest {
     }
 
     @Test
+    fun importReplacesEverythingOrNothing() = runTest {
+        val database = HabitDatabase.open(context, name)
+        val dao = database.backupDao()
+        val everyDay = DayOfWeek.entries.toSet()
+        val old = Backup(
+            listOf(Habit(1, "Old", everyDay, date)),
+            listOf(Completion(1, date)),
+            emptyList(),
+            emptyList(),
+            listOf(CategoryColor("Gone", HabitColor.RED)),
+        )
+        dao.replaceAll(old)
+        assertEquals(old, dao.read())
+        val new = Backup(
+            listOf(Habit(1, "New", everyDay, date), Habit(5, "نو", setOf(DayOfWeek.MONDAY), date, archived = true, position = 1, target = 2.5)),
+            listOf(Completion(5, date, 1.25, 2.5)),
+            listOf(Skip(1, date)),
+            listOf(PastSchedule(5, date.minusDays(1), everyDay)),
+            listOf(CategoryColor("Mind", HabitColor.BLUE)),
+        )
+        // Through the file, because Android has its own JSON library.
+        dao.replaceAll(parseBackup(new.toJson(date)))
+        assertEquals(new, dao.read())
+        // A day of a habit that does not exist: nothing may change.
+        val broken = runCatching { dao.replaceAll(old.copy(completions = listOf(Completion(99, date)))) }
+        assertEquals(true, broken.isFailure)
+        assertEquals(new, dao.read())
+        database.close()
+    }
+
+    @Test
     fun version1KeepsHabitsAndCompletions() = runTest {
         val old = helper.createDatabase(1)
         old.execSQL("INSERT INTO habits (id, name, weekdays, createdOn) VALUES (7, 'Read', 127, '2026-12-01')")
