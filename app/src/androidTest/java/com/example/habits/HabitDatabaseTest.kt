@@ -108,6 +108,8 @@ class HabitDatabaseTest {
             listOf(PastSchedule(5, date.minusDays(1), everyDay, Pattern(Rhythm.PER_WEEK, 3, endsOn = date))),
             listOf(CategoryColor("Mind", HabitColor.BLUE)),
             listOf(Reminder(1, LocalTime.of(8, 0)), Reminder(1, LocalTime.of(21, 30), setOf(DayOfWeek.FRIDAY))),
+            listOf(Note(1, date, "یک \"note\"")),
+            listOf(Pause(date, date.plusDays(3)), Pause(date.plusDays(9))),
         )
         // Through the file, because Android has its own JSON library.
         dao.replaceAll(parseBackup(new.toJson(date)))
@@ -311,6 +313,54 @@ class HabitDatabaseTest {
         assertEquals(listOf(evening), dao.reminders().first())
         dao.delete(7)
         assertEquals(emptyList<Reminder>(), dao.reminders().first())
+        database.close()
+    }
+
+    @Test
+    fun version7KeepsEverythingAndTakesStepsNotesAndPauses() = runTest {
+        val old = helper.createDatabase(7)
+        old.execSQL("INSERT INTO habits (id, name, weekdays, createdOn, type, target) VALUES (7, 'Read', 127, '2026-12-01', 'COUNT', 3)")
+        old.execSQL("INSERT INTO completions (habitId, date, amount, target) VALUES (7, '2026-12-22', 2, 3)")
+        old.execSQL("INSERT INTO skips (habitId, date) VALUES (7, '2026-12-21')")
+        old.execSQL("INSERT INTO reminders (habitId, time, weekdays) VALUES (7, '08:30', 127)")
+        old.close()
+        helper.runMigrationsAndValidate(8, emptyList()).close()
+
+        val database = HabitDatabase.open(context, name)
+        val dao = database.habitDao()
+        val read = Habit(7, "Read", DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 1), type = HabitType.COUNT, target = 3.0)
+        assertEquals(
+            Backup(
+                listOf(read), listOf(Completion(7, date.minusDays(1), 2.0, 3.0)), listOf(Skip(7, date.minusDays(2))),
+                emptyList(), emptyList(), listOf(Reminder(7, LocalTime.of(8, 30))),
+            ),
+            database.backupDao().read(),
+        )
+        val list = Habit(name = "Morning", weekdays = DayOfWeek.entries.toSet(), createdOn = date, type = HabitType.CHECKLIST, target = 2.0, steps = listOf(Step(40, "چای"), Step(2, "b, \"c\"")), goal = 12.5, goalPeriod = GoalPeriod.WEEK)
+        val id = dao.addLast(list)
+        assertEquals(list.copy(id = id, position = 1), dao.habits().first().last())
+        val all = setOf(40L, 2L)
+        dao.setEntry(id, date, DayEntry.Skipped)
+        dao.toggleStep(id, date, 40, all)
+        dao.toggleStep(id, date, 2, all)
+        assertEquals(Completion(id, date, 2.0, 2.0, all), dao.completion(id, date))
+        assertEquals(1, dao.skips().first().size)
+        dao.changeSteps(id, date, setOf(2, 41))
+        assertEquals(Completion(id, date, 1.0, 2.0, setOf(2)), dao.completion(id, date))
+        dao.toggleStep(id, date, 2, setOf(2, 41))
+        assertEquals(null, dao.completion(id, date))
+        dao.addAmount(7, date.minusDays(1), 0.5, 3.0)
+        assertEquals(2.5, dao.completion(7, date.minusDays(1))?.amount)
+        dao.setNote(Note(id, date, "a"))
+        dao.setNote(Note(id, date, "b"))
+        assertEquals(listOf(Note(id, date, "b")), dao.notes().first())
+        dao.setPause(Pause(date))
+        dao.setPause(Pause(date, date.plusDays(1)))
+        assertEquals(listOf(Pause(date, date.plusDays(1))), dao.pauses().first())
+        dao.deletePause(date)
+        dao.delete(id)
+        assertEquals(emptyList<Note>(), dao.notes().first())
+        assertEquals(emptyList<Pause>(), dao.pauses().first())
         database.close()
     }
 }

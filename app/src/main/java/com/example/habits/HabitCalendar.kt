@@ -7,24 +7,35 @@ import java.time.temporal.ChronoUnit
 /** How days are grouped into months. Everything is stored as a [LocalDate], so switching changes no data. */
 enum class HabitCalendar {
     GREGORIAN {
+        override fun yearStart(date: LocalDate): LocalDate = date.withDayOfYear(1)
+
         override fun monthStart(date: LocalDate): LocalDate = date.withDayOfMonth(1)
     },
 
     /** The Solar Hijri calendar of Iran. */
     JALALI {
-        override fun monthStart(date: LocalDate): LocalDate {
+        override fun yearStart(date: LocalDate): LocalDate {
             val guess = date.year - 621
-            val newYear = jalaliNewYear(guess).takeIf { it <= date } ?: jalaliNewYear(guess - 1)
+            return jalaliNewYear(guess).takeIf { it <= date } ?: jalaliNewYear(guess - 1)
+        }
+
+        override fun monthStart(date: LocalDate): LocalDate {
+            val newYear = yearStart(date)
             val day = ChronoUnit.DAYS.between(newYear, date)
             // Six months of 31 days, then months of 30.
             return newYear.plusDays(if (day < 186) day / 31 * 31 else 186 + (day - 186) / 30 * 30)
         }
     }, ;
 
+    /** The first day of the year that [date] is in. */
+    abstract fun yearStart(date: LocalDate): LocalDate
+
     /** The first day of the month that [date] is in. */
     abstract fun monthStart(date: LocalDate): LocalDate
 
     fun nextMonth(date: LocalDate): LocalDate = monthStart(monthStart(date).plusDays(31))
+
+    fun nextYear(date: LocalDate): LocalDate = yearStart(yearStart(date).plusDays(370))
 
     fun previousMonth(date: LocalDate): LocalDate = monthStart(monthStart(date).minusDays(1))
 

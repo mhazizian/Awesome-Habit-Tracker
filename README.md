@@ -2,9 +2,15 @@
 
 A native Android habit tracker that works offline and keeps its data on the phone.
 
-Status: you can add, edit, archive and delete habits, check them off, see streaks and trends, and correct past days in a calendar. Habits can have flexible schedules, categories and reminders, and there are two home screen widgets. Everything can be exported to a file and imported again.
+Status: you can add, edit, archive and delete habits, check them off, see streaks and trends, and correct past days in a calendar. Habits can have several times a day, amounts, checklists, flexible schedules, goals, categories, notes and reminders, and there are two home screen widgets. A timer fills in habits measured in time, and a pause protects streaks during a holiday. The app is in English and Persian, with the Gregorian or the Jalali calendar. Everything can be exported to a file and imported again.
 
-## Requirements
+## Install
+
+Download the APK from the [releases](https://github.com/mhazizian/Awesome-Habit-Tracker/releases) on a phone with Android 10 or later, and open it. Android asks once whether to allow installing from there.
+
+There is no account and no server, so the data is only on the phone. Export it now and then in Settings, or turn on the weekly copy.
+
+## Requirements for building
 
 - Android Studio (includes the JDK and installs the Android SDK)
 - An Android phone with USB debugging turned on

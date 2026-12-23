@@ -158,7 +158,7 @@ private fun ReorderRow(
         HorizontalDivider()
         Row(Modifier.fillMaxWidth().padding(end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                name,
+                name.isolated(),
                 modifier = Modifier.weight(1f).padding(start = 24.dp, end = 12.dp, top = 14.dp, bottom = 14.dp),
                 style = MaterialTheme.typography.bodyLarge,
             )

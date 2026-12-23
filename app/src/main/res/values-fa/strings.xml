@@ -1,0 +1,501 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="today_title">امروز</string>
+    <string name="yesterday_title">دیروز</string>
+    <string name="back_to_today">بازگشت به امروز</string>
+    <string name="today_subtitle">%1$s · %2$s</string>
+    <string name="today_progress" tools:ignore="PluralsCandidate">%1$d از %2$d انجام شد</string>
+    <string name="today_all_done">همه انجام شد</string>
+    <string name="today_nothing_scheduled">برنامه‌ای نیست</string>
+    <string name="today_all_skipped">همه رد شد</string>
+    <string name="today_empty">هنوز عادتی ندارید. برای افزودن اولین عادت، + را بزنید.</string>
+    <string name="not_scheduled_today">بیرون از برنامهٔ امروز</string>
+    <string name="not_scheduled_then">بیرون از برنامهٔ این روز</string>
+    <plurals name="show_finished">
+        <item quantity="one">نمایش %d عادت تمام‌شده</item>
+        <item quantity="other">نمایش %d عادت تمام‌شده</item>
+    </plurals>
+    <string name="show_archived">نمایش بایگانی (%1$d)</string>
+    <string name="hide_archived">پنهان کردن بایگانی (%1$d)</string>
+    <string name="open_details">باز کردن جزئیات</string>
+    <string name="streak_none">هنوز زنجیره‌ای نیست</string>
+    <plurals name="streak_days">
+        <item quantity="one">زنجیرهٔ %d روزه</item>
+        <item quantity="other">زنجیرهٔ %d روزه</item>
+    </plurals>
+    <plurals name="streak_weeks">
+        <item quantity="one">زنجیرهٔ %d هفته‌ای</item>
+        <item quantity="other">زنجیرهٔ %d هفته‌ای</item>
+    </plurals>
+    <plurals name="streak_months">
+        <item quantity="one">زنجیرهٔ %d ماهه</item>
+        <item quantity="other">زنجیرهٔ %d ماهه</item>
+    </plurals>
+    <string name="goal_week" tools:ignore="PluralsCandidate">%1$d از %2$d در این هفته</string>
+    <string name="goal_month" tools:ignore="PluralsCandidate">%1$d از %2$d در این ماه</string>
+    <string name="week_summary" tools:ignore="PluralsCandidate">۶ روز پیش از این: %1$d انجام‌شده، %2$d ازدست‌رفته</string>
+    <string name="state_done">انجام شد</string>
+    <string name="state_not_done">انجام نشده</string>
+
+    <string name="state_skipped">رد شد</string>
+    <string name="mark_done">انجام شد</string>
+    <string name="mark_open">انجام نشد</string>
+    <string name="skip">رد کردن</string>
+    <string name="unskip">رد نکردن</string>
+    <string name="marked_done">%1$s: انجام شد</string>
+    <string name="marked_open">%1$s: انجام نشد</string>
+    <string name="marked_skipped">%1$s: رد شد</string>
+    <string name="marked_archived">%1$s: بایگانی شد</string>
+    <string name="marked_restored">%1$s: بازگردانده شد</string>
+    <string name="undo">برگرداندن</string>
+    <string name="occurred_once">%1$s: یک بار دیگر</string>
+    <string name="add_occurrence">پیش آمد</string>
+    <string name="add_one">یکی بیشتر</string>
+    <string name="enter_number">وارد کردن عدد</string>
+    <string name="amount">مقدار</string>
+    <string name="how_many_times">چند بار</string>
+    <string name="not_a_number">عدد درستی نیست</string>
+    <string name="amount_of">%1$s از %2$s</string>
+    <string name="amount_of_unit">%1$s از %2$s %3$s</string>
+    <string name="with_unit">%1$s %2$s</string>
+    <string name="per_day">%1$s در روز</string>
+    <string name="per_day_unit">%1$s %2$s در روز</string>
+    <plurals name="times">
+        <item quantity="one">%d بار</item>
+        <item quantity="other">%d بار</item>
+    </plurals>
+    <plurals name="days_without">
+        <item quantity="one">%d روز بدون آن</item>
+        <item quantity="other">%d روز بدون آن</item>
+    </plurals>
+    <string name="week_summary_avoid" tools:ignore="PluralsCandidate">۶ روز پیش از این: %1$d روز بدون آن، %2$d روز با آن</string>
+    <string name="state_clean">بدون آن</string>
+    <string name="state_occurred">پیش آمد</string>
+    <string name="all_categories">همه</string>
+    <string name="more_actions">کارهای بیشتر</string>
+
+    <string name="options">گزینه‌ها</string>
+    <string name="previous_day">روز قبل</string>
+    <string name="next_day">روز بعد</string>
+    <string name="sort_by">ترتیب</string>
+    <string name="order_own">ترتیب خودم</string>
+    <string name="order_name">نام</string>
+    <string name="order_unfinished">اول انجام‌نشده‌ها</string>
+    <string name="show">نمایش</string>
+    <string name="hide_finished">پنهان کردن تمام‌شده‌ها</string>
+    <string name="only_due">فقط برنامهٔ همان روز</string>
+    <string name="compact_rows">ردیف‌های فشرده</string>
+    <string name="show_week">نمودار هفته</string>
+    <string name="sort_and_show">ترتیب و نمایش</string>
+    <string name="change_order">تغییر ترتیب خودم</string>
+    <string name="reorder">تغییر ترتیب</string>
+    <string name="reorder_help">عادت را از دستگیره‌اش بکشید.</string>
+    <string name="move_habit">جابه‌جا کردن %1$s</string>
+    <string name="move_up">بالا بردن</string>
+    <string name="move_down">پایین بردن</string>
+    <string name="next_habit">عادت بعدی</string>
+    <string name="previous_habit">عادت قبلی</string>
+
+    <string name="state_missed">از دست رفت</string>
+    <string name="state_not_scheduled">بیرون از برنامه</string>
+
+    <string name="back">بازگشت</string>
+    <string name="edit">ویرایش</string>
+    <string name="since">از %1$s</string>
+    <string name="every_day">هر روز</string>
+    <plurals name="every_days">
+        <item quantity="one">هر %d روز</item>
+        <item quantity="other">هر %d روز</item>
+    </plurals>
+    <plurals name="on_month_days">
+        <item quantity="one">روز %1$s ماه</item>
+        <item quantity="other">روزهای %1$s ماه</item>
+    </plurals>
+    <string name="in_calendar">%1$s (%2$s)</string>
+    <string name="calendar_gregorian">میلادی</string>
+    <string name="calendar_jalali">شمسی</string>
+    <plurals name="times_a_week">
+        <item quantity="one">%d بار در هفته</item>
+        <item quantity="other">%d بار در هفته</item>
+    </plurals>
+    <plurals name="times_a_month">
+        <item quantity="one">%d بار در ماه</item>
+        <item quantity="other">%d بار در ماه</item>
+    </plurals>
+    <string name="archived">بایگانی‌شده</string>
+    <string name="current_streak">زنجیرهٔ کنونی</string>
+    <string name="longest_streak">بلندترین زنجیره</string>
+    <string name="current_streak_weeks">هفتهٔ پیاپی</string>
+    <string name="longest_streak_weeks">بیشترین هفتهٔ پیاپی</string>
+    <string name="current_streak_months">ماه پیاپی</string>
+    <string name="longest_streak_months">بیشترین ماه پیاپی</string>
+    <string name="days_done">روز انجام‌شده</string>
+    <string name="calendar_help">برای اصلاح، روی روز بزنید. روزهای خاکستری رد شده‌اند.</string>
+    <string name="calendar_help_amount">برای وارد کردن عدد، روی روز بزنید. روزهای کم‌رنگ تا حدی انجام شده‌اند و خاکستری‌ها رد شده‌اند.</string>
+    <string name="calendar_help_avoid">برای ثبت تعداد دفعات، روی روز بزنید. روزهای پررنگ بدون آن گذشته‌اند.</string>
+    <string name="current_without">روز بدون آن</string>
+    <string name="longest_without">بلندترین دورهٔ بدون آن</string>
+    <string name="times_in_total">بار در مجموع</string>
+    <string name="previous_month">ماه قبل</string>
+    <string name="next_month">ماه بعد</string>
+    <string name="archive">بایگانی</string>
+    <string name="restore">بازگرداندن</string>
+    <string name="delete">حذف</string>
+    <string name="delete_title">«%1$s» حذف شود؟</string>
+    <string name="delete_text">عادت و همهٔ سابقه‌اش پاک می‌شود و برگشتی ندارد. بایگانی، عادت را پنهان می‌کند و سابقه را نگه می‌دارد.</string>
+
+    <string name="statistics">آمار</string>
+    <string name="open_statistics">باز کردن آمار</string>
+    <string name="last_7_days">۷ روز اخیر</string>
+    <string name="done_of" tools:ignore="PluralsCandidate">%1$d از %2$d انجام شد</string>
+    <string name="date_range">%1$s تا %2$s</string>
+    <string name="day_share" tools:ignore="PluralsCandidate">%1$s: %2$d از %3$d انجام شد</string>
+    <string name="day_nothing">%1$s: برنامه‌ای نبود</string>
+    <string name="share_short">%1$d/%2$d</string>
+    <string name="percent">%1$d٪</string>
+    <string name="trend">روند</string>
+    <string name="period_4_weeks">۴ هفته</string>
+    <string name="period_3_months">۳ ماه</string>
+    <string name="period_year">۱ سال</string>
+    <string name="period_all">همه</string>
+    <string name="labelled">%1$s: %2$s</string>
+    <string name="share_nothing">چیزی برای شمردن نیست</string>
+    <string name="nothing_to_count">هنوز چیزی برای شمردن نیست</string>
+    <string name="share_percent" tools:ignore="PluralsCandidate">%1$d از %2$d انجام شد (%3$d٪)</string>
+    <string name="share_parts" tools:ignore="PluralsCandidate">%1$d از %2$d انجام شد، %3$d٪ با احتساب نیمه‌کاره‌ها</string>
+    <string name="share_few_days" tools:ignore="PluralsCandidate">%1$d از %2$d انجام شد، برای درصد کم است</string>
+    <plurals name="change_up">
+        <item quantity="one">%d واحد بیشتر از دورهٔ قبل</item>
+        <item quantity="other">%d واحد بیشتر از دورهٔ قبل</item>
+    </plurals>
+    <plurals name="change_down">
+        <item quantity="one">%d واحد کمتر از دورهٔ قبل</item>
+        <item quantity="other">%d واحد کمتر از دورهٔ قبل</item>
+    </plurals>
+    <string name="change_none">برابر با دورهٔ قبل</string>
+    <string name="change_unknown">روزها برای مقایسه با دورهٔ قبل کم است</string>
+    <string name="week_of">هفتهٔ %1$s: %2$s</string>
+    <string name="this_week">این هفته</string>
+    <string name="this_month">این ماه</string>
+    <string name="pale_bars" tools:ignore="PluralsCandidate">ستون‌های کم‌رنگ کمتر از %1$d روز برنامه‌ریزی‌شده دارند.</string>
+    <string name="amounts">مقدارها</string>
+    <string name="amount_total">مجموع: %1$s</string>
+    <string name="amount_average">میانگین هر روز برنامه‌ریزی‌شده: %1$s</string>
+    <string name="amount_average_flexible">میانگین روزهای ثبت‌شده: %1$s</string>
+    <string name="average_unknown">روزها برای میانگین کم است</string>
+    <string name="amount_best">بیشترین در یک روز: %1$s (%2$s)</string>
+    <plurals name="more_than_before">
+        <item quantity="one">%d بار بیشتر از دورهٔ قبل</item>
+        <item quantity="other">%d بار بیشتر از دورهٔ قبل</item>
+    </plurals>
+    <plurals name="fewer_than_before">
+        <item quantity="one">%d بار کمتر از دورهٔ قبل</item>
+        <item quantity="other">%d بار کمتر از دورهٔ قبل</item>
+    </plurals>
+    <string name="last_time_never">هرگز ثبت نشده</string>
+    <string name="last_time_today">آخرین بار: امروز</string>
+    <plurals name="last_time">
+        <item quantity="one">آخرین بار: %d روز پیش</item>
+        <item quantity="other">آخرین بار: %d روز پیش</item>
+    </plurals>
+    <string name="times_without">بلندترین دوره‌های بدون آن</string>
+    <plurals name="without_average">
+        <item quantity="one">%1$d دوره، %2$s روز</item>
+        <item quantity="other">%1$d دوره، به‌طور میانگین %2$s روز</item>
+    </plurals>
+    <string name="by_category">به تفکیک دسته</string>
+    <string name="no_category">بدون دسته</string>
+    <string name="to_avoid">برای پرهیز</string>
+    <string name="day_by_day">روز به روز</string>
+    <string name="open_day">باز کردن این روز</string>
+    <string name="weekdays">روزهای هفته</string>
+    <string name="weekdays_extremes">بهترین: %1$s، ضعیف‌ترین: %2$s</string>
+    <string name="weekdays_even">همهٔ روزها تقریباً یکسان‌اند</string>
+    <string name="weekdays_unknown">روزها برای مقایسهٔ روزهای هفته کم است</string>
+    <string name="months">ماه‌ها</string>
+    <plurals name="month_up">
+        <item quantity="one">این ماه %d واحد بالاتر از ماه قبل است</item>
+        <item quantity="other">این ماه %d واحد بالاتر از ماه قبل است</item>
+    </plurals>
+    <plurals name="month_down">
+        <item quantity="one">این ماه %d واحد پایین‌تر از ماه قبل است</item>
+        <item quantity="other">این ماه %d واحد پایین‌تر از ماه قبل است</item>
+    </plurals>
+    <string name="month_same">این ماه با ماه قبل برابر است</string>
+    <string name="month_unknown">روزها برای مقایسهٔ این ماه با ماه قبل کم است</string>
+    <string name="streak_history">سابقهٔ زنجیره‌ها</string>
+    <string name="streak_history_none">در این دوره زنجیره‌ای نیست</string>
+    <plurals name="streak_average">
+        <item quantity="one">%1$d زنجیره، %2$s روز</item>
+        <item quantity="other">%1$d زنجیره، به‌طور میانگین %2$s روز</item>
+    </plurals>
+    <plurals name="streak_average_weeks">
+        <item quantity="one">%1$d زنجیره، %2$s هفته</item>
+        <item quantity="other">%1$d زنجیره، به‌طور میانگین %2$s هفته</item>
+    </plurals>
+    <plurals name="streak_average_months">
+        <item quantity="one">%1$d زنجیره، %2$s ماه</item>
+        <item quantity="other">%1$d زنجیره، به‌طور میانگین %2$s ماه</item>
+    </plurals>
+    <plurals name="weeks">
+        <item quantity="one">%d هفته</item>
+        <item quantity="other">%d هفته</item>
+    </plurals>
+    <plurals name="months_long">
+        <item quantity="one">%d ماه</item>
+        <item quantity="other">%d ماه</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%d روز</item>
+        <item quantity="other">%d روز</item>
+    </plurals>
+    <string name="date_since">از %1$s</string>
+    <string name="perfect_days">روزهای کامل</string>
+    <string name="perfect_share" tools:ignore="PluralsCandidate">%1$d از %2$d روز (%3$d٪)</string>
+    <plurals name="perfect_count">
+        <item quantity="one">%1$d از %2$d روز</item>
+        <item quantity="other">%1$d از %2$d روز</item>
+    </plurals>
+    <string name="perfect_days_help">روزهایی که همهٔ برنامه انجام شد.</string>
+    <string name="perfect_run">بلندترین دورهٔ پیاپی: %1$s (%2$s)</string>
+    <string name="recovery">پس از ازدست‌دادن</string>
+    <string name="recovery_none">در این دوره چیزی از دست نرفت</string>
+    <plurals name="recovery_next">
+        <item quantity="one">انجام دوباره در نوبت بعدی: %1$d از %2$d بار</item>
+        <item quantity="other">انجام دوباره در نوبت بعدی: %1$d از %2$d بار</item>
+    </plurals>
+    <string name="recovery_average">به‌طور میانگین %1$s روز برنامه‌ریزی‌شده پشت سر هم از دست می‌رود.</string>
+    <string name="recovery_few">تعداد برای میانگین کم است.</string>
+    <string name="changes">چه چیزی تغییر کرد</string>
+    <string name="changes_all">برای مقایسه با دورهٔ قبل، دورهٔ کوتاه‌تری انتخاب کنید.</string>
+    <string name="changes_unknown">روزها برای مقایسه با دورهٔ قبل کم است</string>
+    <string name="changes_none">هیچ عادتی تغییر نکرد</string>
+    <string name="improved">بیشترین پیشرفت</string>
+    <string name="worsened">بیشترین افت</string>
+    <string name="from_to">از %1$d٪ به %2$d٪</string>
+    <string name="by_habit">به تفکیک عادت</string>
+    <string name="by_habit_help">سهم روزهای برنامه‌ریزی‌شده که در این دوره انجام شد.</string>
+
+    <string name="add_habit">عادت تازه</string>
+    <string name="edit_habit">ویرایش عادت</string>
+    <string name="habit_name">نام</string>
+    <string name="habit_type">نوع</string>
+    <string name="type_locked">پس از اولین ثبت، نوع دیگر تغییر نمی‌کند.</string>
+    <string name="type_once">یک بار در روز</string>
+    <string name="type_once_help">انجام شد یا نشد.</string>
+    <string name="type_count">چند بار در روز</string>
+    <string name="type_count_help">هر ضربه یکی اضافه می‌کند، مانند لیوان آب.</string>
+    <string name="type_amount">یک مقدار</string>
+    <string name="type_amount_help">عددی وارد می‌کنید، مانند صفحه یا دقیقه.</string>
+    <string name="type_avoid">چیزی برای پرهیز</string>
+    <string name="type_avoid_help">دفعات پیش آمدن و روزهای بدون آن را می‌شمارد.</string>
+    <string name="target">هدف روزانه</string>
+    <string name="unit_count">از چه چیزی (اختیاری)</string>
+    <string name="unit_amount">واحد (اختیاری)</string>
+    <string name="target_help">با رسیدن به هدف، عادت انجام‌شده به حساب می‌آید.</string>
+    <string name="target_from_today">هدف تازه از امروز به کار می‌رود. روزهای پیش هدف قبلی را نگه می‌دارند.</string>
+    <string name="category_help">عادت‌های یک دسته رنگ مشترک دارند.</string>
+    <string name="category_color">رنگ %1$s</string>
+    <string name="category_color_help">برای همهٔ عادت‌های این دسته به کار می‌رود.</string>
+    <string name="color_saffron">زعفرانی</string>
+    <string name="color_red">قرمز</string>
+    <string name="color_pink">صورتی</string>
+    <string name="color_purple">بنفش</string>
+    <string name="color_indigo">نیلی</string>
+    <string name="color_blue">آبی</string>
+    <string name="color_teal">سبزآبی</string>
+    <string name="color_green">سبز</string>
+    <string name="color_olive">زیتونی</string>
+    <string name="color_grey">خاکستری</string>
+    <string name="category_optional">دسته (اختیاری)</string>
+    <string name="start_date_help_avoid">روزهای پس از این تاریخ، بدون آن به حساب می‌آیند، مگر آنکه خلافش را ثبت کنید.</string>
+    <string name="habit_days">روزها</string>
+    <string name="habit_days_required">دست‌کم یک روز انتخاب کنید</string>
+    <string name="habit_days_from_today">روزهای تازه از امروز به کار می‌روند. روزهای پیش تغییری نمی‌کنند.</string>
+    <string name="how_often">هر چند وقت</string>
+    <string name="rhythm_weekdays">روزهای هفته</string>
+    <string name="rhythm_interval">هر چند روز</string>
+    <string name="rhythm_month_days">روزهای ماه</string>
+    <string name="rhythm_per_week">چند بار در هفته</string>
+    <string name="rhythm_per_month">چند بار در ماه</string>
+    <string name="interval_days">هر چند روز یک بار</string>
+    <string name="interval_help">از تاریخ شروع شمرده می‌شود. اگر عدد را تغییر دهید، از امروز.</string>
+    <string name="per_week_help">در هر روزی. زنجیره، هفته‌هایی را می‌شمارد که به این تعداد رسیده‌اند.</string>
+    <string name="per_month_help">در هر روزی. زنجیره، ماه‌هایی را می‌شمارد که به این تعداد رسیده‌اند.</string>
+    <plurals name="number_up_to">
+        <item quantity="one">عددی درست تا %d</item>
+        <item quantity="other">عددی درست از ۱ تا %d</item>
+    </plurals>
+    <string name="month_days">روزهای ماه (%1$s)</string>
+    <string name="month_days_help">در ماه‌های کوتاه‌تر، روزهای آخر به آخرین روز ماه می‌افتند.</string>
+    <string name="end_date">تاریخ پایان (اختیاری)</string>
+    <string name="no_end">بدون پایان</string>
+    <string name="for_30_days">برای ۳۰ روز</string>
+    <string name="remove_end">برداشتن</string>
+    <string name="end_date_help">این آخرین روز است. عادت و سابقه‌اش می‌ماند.</string>
+    <string name="end_before_start">پایان پیش از شروع است</string>
+    <string name="start_date">تاریخ شروع</string>
+    <string name="start_date_help">روزهای برنامه‌ریزی‌شده از این تاریخ به بعد، اگر انجام‌شده ثبت نشوند، ازدست‌رفته به حساب می‌آیند.</string>
+    <string name="year_earlier">یک سال قبل</string>
+    <string name="year_later">یک سال بعد</string>
+
+    <string name="settings">تنظیمات</string>
+    <string name="week_start">اولین روز هفته</string>
+    <string name="week_start_phone">مانند گوشی (%1$s)</string>
+    <string name="use_jalali">استفاده از تقویم شمسی</string>
+    <string name="use_jalali_help">امروز %1$s است.</string>
+
+    <string name="your_data">داده‌های شما</string>
+    <string name="export">خروجی گرفتن از همه چیز</string>
+    <string name="export_help">همهٔ عادت‌ها، سابقه و تنظیمات را در یک فایل ذخیره می‌کند.</string>
+    <string name="import_file">وارد کردن از فایل</string>
+    <string name="import_help">همه چیز روی این گوشی را با فایل خروجی جایگزین می‌کند. اول می‌پرسد.</string>
+    <string name="undo_import">برگرداندن آخرین ورود</string>
+    <string name="undo_import_help">آنچه را پیش از آن روی گوشی بود برمی‌گرداند.</string>
+    <string name="export_csv">خروجی جدولی</string>
+    <string name="export_csv_help">فایل CSV برای Stata، R، Python یا Excel، با یک سطر برای هر عادت و روز. نمی‌توان آن را دوباره وارد کرد.</string>
+    <string name="weekly_copy">نسخهٔ هفتگی</string>
+    <string name="weekly_help">هفته‌ای یک بار، هنگام باز کردن برنامه، همه چیز را در پوشه‌ای که انتخاب می‌کنید ذخیره می‌کند.</string>
+    <string name="weekly_folder">پوشه: %1$s</string>
+    <string name="weekly_last">آخرین نسخه: %1$s</string>
+    <string name="weekly_problem">آخرین نسخه ذخیره نشد. برای انتخاب دوبارهٔ پوشه، این گزینه را خاموش و روشن کنید.</string>
+    <string name="weekly_failed">نسخه ذخیره نشد</string>
+    <string name="exported">ذخیره شد</string>
+    <string name="export_failed">فایل ذخیره نشد</string>
+    <string name="import_title">همه چیز جایگزین شود؟</string>
+    <string name="import_text">روی این گوشی: %1$s.\nدر فایل: %2$s با %3$s.\n\nبعداً می‌توانید در تنظیمات آن را برگردانید.</string>
+    <string name="undo_import_title">ورود برگردانده شود؟</string>
+    <string name="undo_import_text">روی این گوشی: %1$s.\nپیش از ورود: %2$s با %3$s.\n\nآنچه پس از ورود ثبت کرده‌اید نیز جایگزین می‌شود.</string>
+    <string name="replace">جایگزین کردن</string>
+    <string name="imported">وارد شد</string>
+    <string name="import_undone">ورود برگردانده شد</string>
+    <string name="import_failed">ورود انجام نشد</string>
+    <string name="import_unreadable">این فایل، فایل کامل Habits نیست. چیزی تغییر نکرد.</string>
+    <string name="import_newer">این فایل از نسخهٔ تازه‌تر برنامه است. چیزی تغییر نکرد.</string>
+    <string name="no_file_app">این گوشی برنامه‌ای برای انتخاب فایل ندارد</string>
+    <plurals name="habits">
+        <item quantity="one">%d عادت</item>
+        <item quantity="other">%d عادت</item>
+    </plurals>
+    <plurals name="recorded_days">
+        <item quantity="one">%d روز ثبت‌شده</item>
+        <item quantity="other">%d روز ثبت‌شده</item>
+    </plurals>
+
+    <string name="reminders">یادآورها</string>
+    <string name="reminder">یادآور</string>
+    <string name="reminders_optional">یادآورها (اختیاری)</string>
+    <string name="add_reminder">افزودن یادآور</string>
+    <string name="reminder_help">فقط در روزهایی که عادت در برنامه است و هنوز انجام نشده.</string>
+    <string name="reminder_at">یادآور: %1$s</string>
+    <string name="evening_summary">خلاصهٔ شب</string>
+    <string name="evening_summary_help">اعلانی از آنچه از روز مانده است. اگر همه چیز انجام شده باشد، نمی‌آید.</string>
+    <plurals name="left_today">
+        <item quantity="one">%d عادت برای امروز مانده</item>
+        <item quantity="other">%d عادت برای امروز مانده</item>
+    </plurals>
+    <string name="notifications_off">اعلان‌های این برنامه خاموش است، پس چیزی نمایش داده نمی‌شود.</string>
+    <string name="open_phone_settings">باز کردن تنظیمات گوشی</string>
+    <string name="reminders_late">اندروید ممکن است یادآورها را تا یک ساعت دیرتر نشان دهد.</string>
+    <string name="allow_on_time">اجازهٔ نمایش سر وقت</string>
+
+    <string name="widget_today">عادت‌های امروز</string>
+    <string name="widget_today_help">عادت‌های امروز با دکمهٔ انجام</string>
+    <string name="widget_week_help">۷ روز اخیر چگونه گذشت</string>
+    <string name="widget_nothing">امروز برنامه‌ای نیست</string>
+    <string name="widget_all_done">همه چیز انجام شد</string>
+    <string name="widget_check">%1$s: %2$s</string>
+
+    <string name="type_checklist">فهرست کارها</string>
+    <string name="type_checklist_help">چند گام با نام، مانند برنامهٔ صبحگاهی.</string>
+    <string name="steps">گام‌ها</string>
+    <string name="step_number">گام %1$d</string>
+    <string name="add_step">افزودن گام</string>
+    <string name="move_step_up">بالا بردن گام %1$d</string>
+    <string name="remove_step">برداشتن گام %1$d</string>
+    <string name="steps_help">وقتی همهٔ گام‌ها تیک بخورند، عادت انجام شده است.</string>
+    <string name="steps_from_today">گام‌های تازه از امروز به کار می‌روند. نتیجهٔ روزهای پیش می‌ماند.</string>
+    <string name="open_checklist">باز کردن فهرست</string>
+    <plurals name="steps_of">
+        <item quantity="one">%1$s از %2$s گام</item>
+        <item quantity="other">%1$s از %2$s گام</item>
+    </plurals>
+    <plurals name="steps_count">
+        <item quantity="one">%d گام</item>
+        <item quantity="other">%d گام</item>
+    </plurals>
+    <string name="calendar_help_checklist">برای باز کردن فهرست، روی روز بزنید. روزهای کم‌رنگ تا حدی انجام شده‌اند و خاکستری‌ها رد شده‌اند.</string>
+
+    <string name="note">یادداشت</string>
+    <string name="notes">یادداشت‌ها</string>
+    <string name="add_note">یادداشت برای امروز</string>
+    <string name="show_all_notes">نمایش همه (%1$d)</string>
+    <string name="calendar_help_note">برای نوشتن یادداشت، روز را نگه دارید.</string>
+    <string name="state_with_note">%1$s. یادداشت: %2$s</string>
+
+    <string name="goal">هدف</string>
+    <string name="goal_optional">هدف دوره‌ای (اختیاری)</string>
+    <string name="no_goal">ندارد</string>
+    <string name="goal_per_week">هر هفته</string>
+    <string name="goal_per_month">هر ماه</string>
+    <string name="goal_per_year">هر سال</string>
+    <string name="goal_days">در چند روز</string>
+    <string name="goal_total">در مجموع چقدر</string>
+    <string name="goal_help">فقط نشان می‌دهد چقدر پیش رفته‌اید. زنجیره و درصد را تغییر نمی‌دهد.</string>
+    <string name="goal_help_unit">بر حسب %1$s. فقط نشان می‌دهد چقدر پیش رفته‌اید. زنجیره و درصد را تغییر نمی‌دهد.</string>
+    <string name="in_this_week">%1$s در این هفته</string>
+    <string name="in_this_month">%1$s در این ماه</string>
+    <string name="in_this_year">%1$s در این سال</string>
+    <plurals name="days_of">
+        <item quantity="one">%1$s از %2$s روز</item>
+        <item quantity="other">%1$s از %2$s روز</item>
+    </plurals>
+    <string name="goal_reached">به هدف رسیدید</string>
+    <plurals name="goal_left">
+        <item quantity="one">%1$s مانده، با امروز و %2$d روز دیگر</item>
+        <item quantity="other">%1$s مانده، با امروز و %2$d روز دیگر</item>
+    </plurals>
+
+    <string name="pause_everything">توقف همه چیز</string>
+    <string name="pause_help">برای سفر یا بیماری. برنامه‌ای نیست، زنجیره‌ای نمی‌شکند و یادآوری نمی‌آید. عادت‌های پرهیز ادامه دارند.</string>
+    <string name="add_pause">افزودن توقف</string>
+    <string name="end_pause">پایان توقف</string>
+    <string name="first_day">روز اول</string>
+    <string name="last_day">روز آخر</string>
+    <string name="until_i_end_it">تا وقتی خودم تمامش کنم</string>
+    <string name="paused">متوقف</string>
+    <string name="paused_until">متوقف تا %1$s</string>
+    <string name="today_paused">متوقف</string>
+
+    <string name="timer">زمان‌سنج</string>
+    <string name="use_timer">استفاده از زمان‌سنج</string>
+    <string name="open_timer">باز کردن زمان‌سنج</string>
+    <string name="timer_help">اگر واحد دقیقه، ساعت یا ثانیه باشد، زمان‌سنج می‌تواند مقدار را پر کند.</string>
+    <string name="unit_minutes">دقیقه</string>
+    <string name="unit_hours">ساعت</string>
+    <string name="stopwatch">کرنومتر</string>
+    <string name="countdown">شمارش معکوس</string>
+    <string name="stopwatch_help">زمان را می‌شمارد تا آن را به عادت اضافه کنید.</string>
+    <string name="minutes">دقیقه</string>
+    <string name="countdown_help">در پایان، زمان خودبه‌خود به عادت اضافه می‌شود.</string>
+    <string name="countdown_limits">تعداد دقیقه، حداکثر یک شبانه‌روز</string>
+    <string name="start">شروع</string>
+    <string name="take_break">استراحت</string>
+    <string name="go_on">ادامه</string>
+    <string name="discard">دور انداختن</string>
+    <string name="timer_stopped">ایستاده</string>
+    <string name="add_time">افزودن %1$s</string>
+    <string name="timer_goes_on">با ترک این صفحه یا بستن برنامه هم ادامه دارد.</string>
+    <string name="time_is_up">%1$s: زمان تمام شد</string>
+    <string name="time_added">%1$s اضافه شد</string>
+    <string name="timer_running">زمان‌سنج در حال کار</string>
+    <string name="countdown_over">پایان شمارش معکوس</string>
+
+    <string name="language">زبان</string>
+    <string name="language_phone">مانند گوشی</string>
+
+    <string name="ok">تأیید</string>
+    <string name="close">بستن</string>
+    <string name="save">ذخیره</string>
+    <string name="cancel">انصراف</string>
+</resources>

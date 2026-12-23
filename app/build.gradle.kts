@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -5,32 +7,51 @@ plugins {
     alias(libs.plugins.androidx.room)
 }
 
+// The key for the released app. It is kept outside the repository, and without it the release build is not signed.
+val signingFolder = file("${System.getProperty("user.home")}/Habits signing")
+val signing: Properties? = providers.fileContents(layout.projectDirectory.file("$signingFolder/keystore.properties")).asText.orNull
+    ?.let { text -> Properties().apply { load(text.reader()) } }
+
 android {
+    // Only the package of the code. The app is known by its application ID.
     namespace = "com.example.habits"
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        // Placeholder: replace before any release, permanent afterwards.
-        applicationId = "com.example.habits"
+        // Permanent: Android takes another one for another app.
+        applicationId = "io.github.mhazizian.habits"
         minSdk = 29
         targetSdk = 37
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (signing != null) create("release") {
+            storeFile = signingFolder.resolve(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("password")
+            keyAlias = signing.getProperty("keyAlias")
+            keyPassword = signing.getProperty("password")
+        }
+    }
+
     buildTypes {
-        // What is installed on the phone. Android runs debuggable apps without compiled code, which makes Compose very slow.
-        create("daily") {
-            initWith(getByName("debug"))
-            isDebuggable = false
-            matchingFallbacks += "debug"
+        // The real app, on the phone and for others.
+        getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
+        }
+        // "Habits Debug": only for the tests on a device, so that they never touch the real app.
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
         }
         // "Habits Demo": installed beside the real app, with its own database full of sample data.
         create("demo") {
-            initWith(getByName("daily"))
+            initWith(getByName("debug"))
+            // Android runs debuggable apps without compiled code, which makes Compose very slow.
+            isDebuggable = false
             applicationIdSuffix = ".demo"
             matchingFallbacks += "debug"
         }
@@ -43,6 +64,16 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    // The language can be chosen in the app, so every download needs all of them.
+    bundle {
+        language { enableSplit = false }
+    }
+
+    // Data about the libraries that only Google Play can read.
+    dependenciesInfo {
+        includeInApk = false
     }
 }
 

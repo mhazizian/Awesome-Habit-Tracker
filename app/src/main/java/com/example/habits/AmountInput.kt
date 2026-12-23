@@ -1,5 +1,6 @@
 package com.example.habits
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
@@ -50,10 +51,11 @@ fun parseAmount(text: String, wholeOnly: Boolean): Double? {
 @Composable
 fun amountText(amount: Double): String = formatAmount(amount, LocalConfiguration.current.locales[0])
 
-/** Such as "3 of 8 glasses", or "2 times" for a habit to avoid. */
+/** Such as "3 of 8 glasses", "2 of 5 steps", or "2 times" for a habit to avoid. */
 @Composable
 fun progressText(type: HabitType, amount: Double, target: Double, unit: String): String = when {
     type == HabitType.AVOID -> timesText(amount.toInt())
+    type == HabitType.CHECKLIST -> pluralStringResource(R.plurals.steps_of, target.toInt(), amountText(amount), amountText(target))
     unit.isEmpty() -> stringResource(R.string.amount_of, amountText(amount), amountText(target))
     else -> stringResource(R.string.amount_of_unit, amountText(amount), amountText(target), unit)
 }
@@ -61,7 +63,7 @@ fun progressText(type: HabitType, amount: Double, target: Double, unit: String):
 @Composable
 fun timesText(count: Int): String = pluralStringResource(R.plurals.times, count, count)
 
-/** Asks for the whole amount of one day. Zero clears the day. */
+/** Asks for the whole amount of one day. Zero clears the day. With [onTimer], the time can be measured instead. */
 @Composable
 fun AmountDialog(
     title: String,
@@ -70,6 +72,7 @@ fun AmountDialog(
     amount: Double,
     onSave: (Double) -> Unit,
     onDismiss: () -> Unit,
+    onTimer: (() -> Unit)? = null,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     // Selected, so that typing replaces it.
@@ -84,8 +87,8 @@ fun AmountDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
+        title = { Text(title.isolated()) },
+        text = { Column {
             OutlinedTextField(
                 value = text,
                 onValueChange = { text = it },
@@ -100,7 +103,8 @@ fun AmountDialog(
                 keyboardActions = KeyboardActions(onDone = { value?.let(onSave) }),
                 singleLine = true,
             )
-        },
+            if (onTimer != null) TextButton(onClick = onTimer) { Text(stringResource(R.string.use_timer)) }
+        } },
         confirmButton = {
             TextButton(onClick = { value?.let(onSave) }, enabled = value != null) { Text(stringResource(R.string.save)) }
         },

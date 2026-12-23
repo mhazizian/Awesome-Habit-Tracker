@@ -10,12 +10,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.edit
 import androidx.core.text.util.LocalePreferences
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -65,7 +67,7 @@ class AppSettingsStore(context: Context) {
 
 @Composable
 fun firstDayOfWeek(): DayOfWeek =
-    LocalAppSettings.current.weekStart ?: phoneFirstDayOfWeek(LocalConfiguration.current.locales[0])
+    LocalAppSettings.current.weekStart ?: phoneFirstDayOfWeek(LocalContext.current.phoneLocale())
 
 /** The library names days "mon", "tue" and so on. */
 fun phoneFirstDayOfWeek(locale: Locale): DayOfWeek {
@@ -101,7 +103,7 @@ fun rememberFormatter(skeleton: String): DateText {
 private fun dateText(locale: Locale, calendar: HabitCalendar, skeleton: String): DateText {
     val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
     return when (calendar) {
-        HabitCalendar.GREGORIAN -> DateTimeFormatter.ofPattern(pattern, locale).let { DateText(it::format) }
+        HabitCalendar.GREGORIAN -> DateTimeFormatter.ofPattern(pattern, locale).withDecimalStyle(DecimalStyle.of(locale)).let { DateText(it::format) }
         HabitCalendar.JALALI -> {
             val format = SimpleDateFormat(pattern, ULocale.forLocale(locale).setKeywordValue("calendar", "persian"))
             // Midnight UTC stands for the date, whatever the phone's time zone.

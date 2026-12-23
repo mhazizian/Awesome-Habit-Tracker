@@ -113,7 +113,7 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
         val today = LocalDate.now()
         val data = read()
         val csv = withContext(Dispatchers.Default) {
-            val state = habitsState(data.habits, data.completions, data.pastSchedules, data.skips, today)
+            val state = habitsState(data.habits, data.completions, data.pastSchedules, data.skips, today, notes = data.notes, pauses = data.pauses)
             toCsv(state.histories, today)
         }
         write(file, csv)
@@ -158,6 +158,8 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
         val pending = current.value.pending ?: return
         current.update { it.copy(pending = null) }
         run(R.string.import_failed) {
+            // Its habit may be another one afterwards, or none.
+            app.timer.discard()
             val replaced = json()
             withContext(Dispatchers.IO) {
                 val new = File(app.filesDir, "before-import.new")

@@ -18,29 +18,41 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** Everything that is stored, worked out anew after every change. */
-fun habitsStates(dao: HabitDao, settings: Flow<AppSettings>, today: Flow<LocalDate>): Flow<HabitsState> = combine(
-    combine(dao.habits(), dao.categoryColors(), dao.reminders(), ::Triple),
+fun habitsStates(dao: HabitDao, settings: Flow<AppSettings>, today: Flow<LocalDate>, phoneLocale: () -> Locale): Flow<HabitsState> = combine(
+    combine(dao.habits(), dao.categoryColors(), dao.reminders(), dao.notes(), dao.pauses(), ::Stored),
     dao.completions(),
     dao.pastSchedules(),
     dao.skips(),
     today.combine(settings, ::Pair),
-) { (habits, colors, reminders), completions, pastSchedules, skips, (today, settings) ->
-    val weekStart = settings.weekStart ?: phoneFirstDayOfWeek(Locale.getDefault())
-    habitsState(habits, completions, pastSchedules, skips, today, colors, weekStart, settings.calendar, reminders)
+) { stored, completions, pastSchedules, skips, (today, settings) ->
+    val weekStart = settings.weekStart ?: phoneFirstDayOfWeek(phoneLocale())
+    with(stored) {
+        habitsState(habits, completions, pastSchedules, skips, today, colors, weekStart, settings.calendar, reminders, notes, pauses)
+    }
 }
+
+/** Flows can only be combined five at a time. */
+private class Stored(
+    val habits: List<Habit>,
+    val colors: List<CategoryColor>,
+    val reminders: List<Reminder>,
+    val notes: List<Note>,
+    val pauses: List<Pause>,
+)
 
 class TodayViewModel(
     private val dao: HabitDao,
     /** The streaks of all habits are worked out here, and not on the thread that draws the screen. */
     private val background: CoroutineDispatcher = Dispatchers.Default,
     settings: Flow<AppSettings> = flowOf(AppSettings()),
+    phoneLocale: () -> Locale = Locale::getDefault,
     private val currentDate: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
     private val today = MutableStateFlow(currentDate())
 
     /** Null until the saved habits have been read. */
     val state: StateFlow<HabitsState?> =
-        habitsStates(dao, settings, today).onEach { it.prepare() }.flowOn(background).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        habitsStates(dao, settings, today, phoneLocale).onEach { it.prepare() }.flowOn(background).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Call when the date may have changed: midnight, a new time zone, or returning to the app. */
     fun refreshDate() {
@@ -54,6 +66,29 @@ class TodayViewModel(
 
     fun addOne(habitId: Long, date: LocalDate, target: Double) {
         viewModelScope.launch { dao.addOne(habitId, date, target) }
+    }
+
+    fun toggleStep(habitId: Long, date: LocalDate, step: Long, all: Set<Long>) {
+        viewModelScope.launch { dao.toggleStep(habitId, date, step, all) }
+    }
+
+    /** Blank text removes the note. */
+    fun setNote(habitId: Long, date: LocalDate, text: String) {
+        viewModelScope.launch { if (text.isBlank()) dao.deleteNote(habitId, date) else dao.setNote(Note(habitId, date, text.trim())) }
+    }
+
+    fun setPause(pause: Pause) {
+        viewModelScope.launch { dao.setPause(pause) }
+    }
+
+    fun deletePause(pause: Pause) {
+        viewModelScope.launch { dao.deletePause(pause.start) }
+    }
+
+    /** Today counts again. A pause that only began today leaves nothing behind. */
+    fun endPause(pause: Pause) {
+        val yesterday = currentDate().minusDays(1)
+        if (pause.start > yesterday) deletePause(pause) else setPause(pause.copy(end = yesterday))
     }
 
     fun reorder(habitIds: List<Long>) {
@@ -101,6 +136,11 @@ class TodayViewModel(
         } else {
             dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), replaced.weekdays, replaced.pattern))
         }
-        if (old.target != new.target) dao.changeTarget(old.id, currentDate(), new.target)
+        if (new.type == HabitType.CHECKLIST) {
+            val ids = new.steps.map { it.id }.toSet()
+            if (ids != old.steps.map { it.id }.toSet()) dao.changeSteps(old.id, currentDate(), ids)
+        } else if (old.target != new.target) {
+            dao.changeTarget(old.id, currentDate(), new.target)
+        }
     }
 }

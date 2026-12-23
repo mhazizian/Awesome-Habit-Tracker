@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <string name="app_name">Habits</string>
+    <string name="app_name" translatable="false">Habits</string>
 
     <string name="today_title">Today</string>
     <string name="yesterday_title">Yesterday</string>
@@ -409,7 +409,102 @@
     <!-- A check button for screen readers, such as "Read: Not done" -->
     <string name="widget_check">%1$s: %2$s</string>
 
+    <string name="type_checklist">A checklist</string>
+    <string name="type_checklist_help">Several steps with names, such as a morning routine.</string>
+    <string name="steps">Steps</string>
+    <string name="step_number">Step %1$d</string>
+    <string name="add_step">Add a step</string>
+    <string name="move_step_up">Move step %1$d up</string>
+    <string name="remove_step">Remove step %1$d</string>
+    <string name="steps_help">The habit is done when every step is checked.</string>
+    <string name="steps_from_today">New steps apply from today. Earlier days keep their result.</string>
+    <string name="open_checklist">Open the checklist</string>
+    <plurals name="steps_of">
+        <item quantity="one">%1$s of %2$s step</item>
+        <item quantity="other">%1$s of %2$s steps</item>
+    </plurals>
+    <plurals name="steps_count">
+        <item quantity="one">%d step</item>
+        <item quantity="other">%d steps</item>
+    </plurals>
+    <string name="calendar_help_checklist">Tap a day to open its checklist. Pale days were partly done, grey ones skipped.</string>
+
+    <string name="note">Note</string>
+    <string name="notes">Notes</string>
+    <string name="add_note">Add a note for today</string>
+    <string name="show_all_notes">Show all (%1$d)</string>
+    <string name="calendar_help_note">Hold a day to write a note.</string>
+    <!-- For screen readers, such as "Done. Note: with Sara" -->
+    <string name="state_with_note">%1$s. Note: %2$s</string>
+
+    <string name="goal">Goal</string>
+    <string name="goal_optional">Goal (optional)</string>
+    <string name="no_goal">None</string>
+    <string name="goal_per_week">Each week</string>
+    <string name="goal_per_month">Each month</string>
+    <string name="goal_per_year">Each year</string>
+    <string name="goal_days">On how many days</string>
+    <string name="goal_total">How much in total</string>
+    <string name="goal_help">Only shows how far you are. It changes no streak or percentage.</string>
+    <string name="goal_help_unit">In %1$s. Only shows how far you are. It changes no streak or percentage.</string>
+    <!-- %1$s is such as "14 of 20 days" -->
+    <string name="in_this_week">%1$s this week</string>
+    <string name="in_this_month">%1$s this month</string>
+    <string name="in_this_year">%1$s this year</string>
+    <plurals name="days_of">
+        <item quantity="one">%1$s of %2$s day</item>
+        <item quantity="other">%1$s of %2$s days</item>
+    </plurals>
+    <string name="goal_reached">Reached</string>
+    <!-- The number of days comes after today -->
+    <plurals name="goal_left">
+        <item quantity="one">%1$s to go, with today and %2$d more day</item>
+        <item quantity="other">%1$s to go, with today and %2$d more days</item>
+    </plurals>
+
+    <string name="pause_everything">Pause everything</string>
+    <string name="pause_help">For a holiday or an illness. Nothing is scheduled, no streak breaks and no reminders come. Habits to avoid go on.</string>
+    <string name="add_pause">Add a pause</string>
+    <string name="end_pause">End now</string>
+    <string name="first_day">First day</string>
+    <string name="last_day">Last day</string>
+    <string name="until_i_end_it">Until I end it</string>
+    <string name="paused">Paused</string>
+    <string name="paused_until">Paused until %1$s</string>
+    <string name="today_paused">paused</string>
+
+    <string name="timer">Timer</string>
+    <string name="use_timer">Use a timer</string>
+    <string name="open_timer">Open the timer</string>
+    <string name="timer_help">With minutes, hours or seconds as the unit, a timer can fill in the amount.</string>
+    <string name="unit_minutes">minutes</string>
+    <string name="unit_hours">hours</string>
+    <string name="stopwatch">Stopwatch</string>
+    <string name="countdown">Countdown</string>
+    <string name="stopwatch_help">Counts up until you add the time to the habit.</string>
+    <string name="minutes">Minutes</string>
+    <string name="countdown_help">When it is over, the time is added to the habit by itself.</string>
+    <string name="countdown_limits">A number of minutes, up to a day</string>
+    <string name="start">Start</string>
+    <string name="take_break">Break</string>
+    <string name="go_on">Go on</string>
+    <string name="discard">Discard</string>
+    <string name="timer_stopped">stopped</string>
+    <!-- %1$s is such as "25 minutes" -->
+    <string name="add_time">Add %1$s</string>
+    <string name="timer_goes_on">It goes on when you leave this page or close the app.</string>
+    <string name="time_is_up">%1$s: time is up</string>
+    <string name="time_added">Added %1$s</string>
+    <string name="timer_running">Running timer</string>
+    <string name="countdown_over">End of a countdown</string>
+
+    <string name="language">Language</string>
+    <string name="language_phone">Same as the phone</string>
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_persian" translatable="false">فارسی</string>
+
     <string name="ok">OK</string>
+    <string name="close">Close</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
 </resources>

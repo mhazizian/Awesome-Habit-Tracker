@@ -21,13 +21,15 @@ open class HabitsApplication : Application() {
     val settings by lazy { AppSettingsStore(this) }
     val homeOptions by lazy { HomeOptionsStore(this) }
 
+    val timer by lazy { HabitTimerStore(this) }
+
     /** For work that belongs to no screen. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val today by lazy { MutableStateFlow(LocalDate.now()) }
 
     /** For reminders and widgets, which also work while no screen is open. */
-    val states: Flow<HabitsState> by lazy { habitsStates(database.habitDao(), settings.state, today).flowOn(Dispatchers.Default) }
+    val states: Flow<HabitsState> by lazy { habitsStates(database.habitDao(), settings.state, today, ::phoneLocale).flowOn(Dispatchers.Default) }
 
     private val scheduler by lazy { ReminderScheduler(this) }
     private val watching = AtomicBoolean()

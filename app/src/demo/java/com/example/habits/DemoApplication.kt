@@ -23,6 +23,7 @@ class DemoApplication : HabitsApplication() {
             addSampleData(database, LocalDate.now())
             addTypedSampleData(database, LocalDate.now())
             addFlexibleSampleData(database, LocalDate.now())
+            addChecklistSampleData(database, LocalDate.now())
         }
     }
 }
@@ -132,6 +133,39 @@ private suspend fun addTypedSampleData(database: HabitDatabase, today: LocalDate
             category = "Health",
         ),
     ) { ago -> if (random.nextDouble() < 0.05 + 0.5 * ago / 150) random.nextInt(1, 4).toDouble() else 0.0 }
+}
+
+/** A checklist, minutes for the timer, goals, notes and a holiday. Also reaches sample data made before these existed. */
+private suspend fun addChecklistSampleData(database: HabitDatabase, today: LocalDate) = database.withWriteTransaction {
+    val dao = database.habitDao()
+    val existing = dao.habits().first()
+    if (existing.any { it.type == HabitType.CHECKLIST }) return@withWriteTransaction
+    val random = Random(4)
+    val steps = listOf(Step(1, "Make the bed"), Step(2, "Drink a glass of water"), Step(3, "Stretch for five minutes"), Step(4, "Plan the day"))
+    val morning = dao.addLast(
+        Habit(name = "Morning routine", weekdays = everyDay, createdOn = today.minusDays(60), type = HabitType.CHECKLIST, target = 4.0, category = "Health", steps = steps),
+    )
+    for (daysAgo in 0L..60L) {
+        // The later the step, the more often it is left out.
+        val checked = steps.map { it.id }.filter { random.nextDouble() < if (daysAgo == 0L) 0.5 else 1.05 - it * 0.1 }.toSet()
+        dao.setEntry(morning, today.minusDays(daysAgo), DayEntry.Amount(checked.size.toDouble(), 4.0, checked))
+    }
+    val piano = dao.addLast(
+        Habit(
+            name = "Practise piano", weekdays = everyDay, createdOn = today.minusDays(60), type = HabitType.AMOUNT,
+            target = 25.0, unit = "minutes", category = "Mind", goal = 600.0,
+        ),
+    )
+    for (daysAgo in 1L..60L) dao.setEntry(piano, today.minusDays(daysAgo), DayEntry.Amount(random.nextInt(0, 9) * 5.0, 25.0))
+    dao.setNote(Note(piano, today, "Slow practice of the left hand first"))
+    dao.setNote(Note(piano, today.minusDays(3), "Finished the first piece"))
+    existing.find { it.name == "Read 20 minutes" }?.let { habit ->
+        dao.update(habit.copy(goal = 20.0))
+        for ((daysAgo, text) in listOf(1L to "Two chapters", 4L to "On the train", 9L to "New book", 20L to "Too tired")) {
+            dao.setNote(Note(habit.id, today.minusDays(daysAgo), text))
+        }
+    }
+    dao.setPause(Pause(today.minusDays(43), today.minusDays(37)))
 }
 
 /** One habit of each other rhythm, and a challenge with an end. Also reaches sample data made before these existed. */

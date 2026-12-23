@@ -76,6 +76,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
@@ -92,6 +94,11 @@ class HabitActions(
     val addOne: (habitId: Long, date: LocalDate, target: Double) -> Unit,
     val setArchived: (habitId: Long, archived: Boolean) -> Unit,
     val reorder: () -> Unit,
+    val toggleStep: (habitId: Long, date: LocalDate, step: Long, all: Set<Long>) -> Unit,
+    val setNote: (habitId: Long, date: LocalDate, text: String) -> Unit,
+    /** For the habit and day, or null to return to the running one. */
+    val openTimer: (habitId: Long?, date: LocalDate) -> Unit,
+    val endPause: (Pause) -> Unit,
 )
 
 /** Shows today, or an earlier day that the user opened to correct it. */
@@ -107,10 +114,12 @@ fun TodayScreen(
     onOpenStatistics: () -> Unit,
     onOpenSettings: () -> Unit,
     onAdd: () -> Unit,
+    timer: HabitTimer? = null,
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
-    /** The habit whose amount is being entered. */
+    /** The habit whose amount is being entered, or whose checklist is open. */
     var enteringId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var notingId by rememberSaveable { mutableStateOf<Long?>(null) }
     var optionsOpen by rememberSaveable { mutableStateOf(false) }
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
@@ -132,19 +141,19 @@ fun TodayScreen(
             DayEntry.Skipped -> R.string.marked_skipped
             null -> R.string.marked_open
         }
-        showUndo(resources.getString(message, habit.name)) { actions.setEntry(habit.id, state.date, before) }
+        showUndo(resources.getString(message, habit.name.isolated())) { actions.setEntry(habit.id, state.date, before) }
     }
 
     fun addOccurrence(habit: HabitRow) {
         val before = habit.entry
         actions.addOne(habit.id, state.date, habit.target)
-        showUndo(resources.getString(R.string.occurred_once, habit.name)) { actions.setEntry(habit.id, state.date, before) }
+        showUndo(resources.getString(R.string.occurred_once, habit.name.isolated())) { actions.setEntry(habit.id, state.date, before) }
     }
 
     fun setArchived(habit: HabitRow, archived: Boolean) {
         actions.setArchived(habit.id, archived)
         val message = if (archived) R.string.marked_archived else R.string.marked_restored
-        showUndo(resources.getString(message, habit.name)) { actions.setArchived(habit.id, !archived) }
+        showUndo(resources.getString(message, habit.name.isolated())) { actions.setArchived(habit.id, !archived) }
     }
 
     val scheduled = options.sort(state.scheduled).filter(options::shows)
@@ -164,6 +173,8 @@ fun TodayScreen(
             enter = { enteringId = habit.id },
         ).takeIf { scheduled },
         menu = { close ->
+            if (scheduled && habit.timeUnit != null) MenuItem(R.string.timer) { close(); actions.openTimer(habit.id, state.date) }
+            if (!archived) MenuItem(R.string.note) { close(); notingId = habit.id }
             MenuItem(R.string.edit) { close(); actions.edit(habit.id) }
             MenuItem(if (archived) R.string.restore else R.string.archive) { close(); setArchived(habit, !archived) }
             if (!archived) MenuItem(R.string.reorder) { close(); actions.reorder() }
@@ -192,6 +203,10 @@ fun TodayScreen(
                         MenuItem(R.string.settings) { close(); onOpenSettings() }
                     },
                 )
+            }
+            if (timer != null) item(key = "timer") { TimerBanner(timer, onOpen = { actions.openTimer(null, state.date) }) }
+            state.pause?.let { pause ->
+                item(key = "pause") { PauseBanner(pause, onEnd = { actions.endPause(pause) }.takeIf { state.date == state.today }) }
             }
             if (!state.isEmpty && options.showSquares) item { Week(state, onOpenDay, onOpenStatistics) }
             if (categories.isNotEmpty()) {
@@ -264,8 +279,29 @@ fun TodayScreen(
         )
     }
 
+    val noting = (state.scheduled + state.notScheduled).find { it.id == notingId }
+    if (noting != null) {
+        NoteDialog(
+            title = noting.name,
+            note = noting.note,
+            onSave = {
+                actions.setNote(noting.id, state.date, it)
+                notingId = null
+            },
+            onDismiss = { notingId = null },
+        )
+    }
+
     val entering = state.scheduled.find { it.id == enteringId }
-    if (entering != null) {
+    if (entering?.type == HabitType.CHECKLIST) {
+        ChecklistDialog(
+            title = entering.name,
+            steps = entering.steps,
+            checked = entering.checkedSteps,
+            onToggle = { actions.toggleStep(entering.id, state.date, it, entering.stepIds) },
+            onDismiss = { enteringId = null },
+        )
+    } else if (entering != null) {
         AmountDialog(
             title = entering.name,
             type = entering.type,
@@ -276,6 +312,7 @@ fun TodayScreen(
                 enteringId = null
             },
             onDismiss = { enteringId = null },
+            onTimer = { enteringId = null; actions.openTimer(entering.id, state.date) }.takeIf { entering.timeUnit != null },
         )
     }
 }
@@ -300,7 +337,7 @@ private fun CategoryFilter(categories: Map<String, HabitColor>, selected: String
             // A category that no longer exists shows everything.
             val isSelected = category == selected?.takeIf { it in categories }
             HabitColorTheme(categories[category] ?: HabitColor.SAFFRON) {
-                HabitsChip(category ?: stringResource(R.string.all_categories), isSelected) { onSelect(category) }
+                HabitsChip(category?.isolated() ?: stringResource(R.string.all_categories), isSelected) { onSelect(category) }
             }
         }
     }
@@ -323,6 +360,7 @@ private fun Header(
         else -> state.date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale)
     }
     val progress = when {
+        state.dueCount == 0 && state.pause != null -> stringResource(R.string.today_paused)
         state.dueCount == 0 && state.skippedCount == 0 -> stringResource(R.string.today_nothing_scheduled)
         state.dueCount == 0 -> stringResource(R.string.today_all_skipped)
         state.doneCount == state.dueCount -> stringResource(R.string.today_all_done)
@@ -472,7 +510,7 @@ private fun HabitListRow(
     val avoid = habit.type == HabitType.AVOID
     // Without a fixed day there is nothing to skip.
     val canSkip = !avoid && habit.goal == null
-    val full = DayEntry.Amount(habit.target, habit.target)
+    val full = habit.full
     val toEnd: (() -> Unit)? = entry?.let { if (avoid) it.add else ({ it.set(if (habit.done) null else full) }) }
     val toStart: (() -> Unit)? = entry?.takeIf { canSkip }?.let { { it.set(if (habit.skipped) null else DayEntry.Skipped) } }
     val endLabel = if (avoid) R.string.add_occurrence else if (habit.done) R.string.mark_open else R.string.mark_done
@@ -506,8 +544,18 @@ private fun HabitListRow(
                         .padding(start = 24.dp, end = 12.dp, top = vertical, bottom = vertical),
                     verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 ) {
-                    Text(habit.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(habit.name.isolated(), style = MaterialTheme.typography.bodyLarge)
                     if (!compact) DotsAndStreak(habit)
+                    if (!compact && habit.note.isNotEmpty()) {
+                        Text(
+                            habit.note.isolated(),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontStyle = FontStyle.Italic,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
                 when {
                     entry == null -> Unit
@@ -515,8 +563,8 @@ private fun HabitListRow(
                     else -> CounterButton(
                         habit,
                         compact,
-                        // Adding one makes little sense for minutes or pages, so amounts are typed.
-                        onTap = if (habit.type == HabitType.AMOUNT) entry.enter else entry.addQuietly,
+                        // Adding one makes little sense for minutes or pages, so amounts are typed. Steps have names.
+                        onTap = if (habit.type == HabitType.AMOUNT || habit.type == HabitType.CHECKLIST) entry.enter else entry.addQuietly,
                         onEnter = entry.enter,
                     )
                 }
@@ -525,7 +573,7 @@ private fun HabitListRow(
                 if (toEnd != null) MenuItem(endLabel) { menuOpen = false; toEnd() }
                 if (toStart != null) MenuItem(startLabel) { menuOpen = false; toStart() }
                 if (entry != null && habit.type != HabitType.ONCE) {
-                    MenuItem(R.string.enter_number) { menuOpen = false; entry.enter() }
+                    MenuItem(if (habit.type == HabitType.CHECKLIST) R.string.open_checklist else R.string.enter_number) { menuOpen = false; entry.enter() }
                 }
                 menu { menuOpen = false }
             }
@@ -564,7 +612,7 @@ private fun DotsAndStreak(habit: HabitRow) {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         WeekDots(habit)
-        if (habit.type == HabitType.COUNT || habit.type == HabitType.AMOUNT || habit.amount > 0 && habit.type == HabitType.AVOID) {
+        if (habit.type != HabitType.ONCE && (habit.type != HabitType.AVOID || habit.amount > 0)) {
             Text(
                 progressText(habit.type, habit.amount, habit.target, habit.unit),
                 style = MaterialTheme.typography.bodyMedium,
@@ -574,6 +622,7 @@ private fun DotsAndStreak(habit: HabitRow) {
             val text = if (it.unit == StreakUnit.MONTHS) R.string.goal_month else R.string.goal_week
             Text(stringResource(text, it.done, it.target), style = MaterialTheme.typography.bodyMedium)
         }
+        habit.progress?.let { Text(goalText(it, habit.type, habit.unit), style = MaterialTheme.typography.bodyMedium) }
         Text(
             if (habit.type == HabitType.AVOID) {
                 pluralStringResource(R.plurals.days_without, habit.streak, habit.streak)
@@ -689,14 +738,14 @@ private fun CounterButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, 
     val track = if (habit.skipped) colors.outlineVariant else colors.outline.copy(alpha = if (ring > 0) 0.4f else 1f)
     val state = if (habit.skipped) stringResource(R.string.state_skipped)
     else progressText(habit.type, habit.amount, habit.target, habit.unit)
-    val enterLabel = stringResource(R.string.enter_number)
+    val enterLabel = stringResource(if (habit.type == HabitType.CHECKLIST) R.string.open_checklist else R.string.enter_number)
     Box(
         modifier = Modifier
             .size(if (compact) 48.dp else 52.dp)
             .clip(CircleShape)
             .combinedClickable(
                 role = Role.Button,
-                onClickLabel = if (habit.type == HabitType.AMOUNT) enterLabel else stringResource(R.string.add_one),
+                onClickLabel = if (habit.type == HabitType.AMOUNT || habit.type == HabitType.CHECKLIST) enterLabel else stringResource(R.string.add_one),
                 onLongClickLabel = enterLabel,
                 onLongClick = onEnter,
                 onClick = onTap,
@@ -720,7 +769,9 @@ private fun CounterButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, 
     ) {
         if (habit.skipped || habit.amount == 0.0) {
             Icon(
-                painterResource(if (habit.skipped) R.drawable.ic_skip else R.drawable.ic_add),
+                painterResource(
+                    if (habit.skipped) R.drawable.ic_skip else if (habit.type == HabitType.CHECKLIST) R.drawable.ic_list else R.drawable.ic_add,
+                ),
                 contentDescription = null,
                 modifier = Modifier.size(22.dp),
                 tint = colors.onSurfaceVariant,
@@ -764,7 +815,14 @@ private fun TodayScreenPreview() {
                         7, "Swim", listOf(DayMark.FREE, done, DayMark.FREE, DayMark.FREE, done, DayMark.FREE, DayMark.FREE), 4,
                         goal = Goal(1, 3, StreakUnit.WEEKS), streakUnit = StreakUnit.WEEKS,
                     ),
-                    HabitRow(2, "Write 200 words", listOf(done, done, off, off, done, done, done), 8),
+                    HabitRow(
+                        8, "Evening routine", listOf(done, done, open, done, done, done, open), 3, HabitType.CHECKLIST, 3.0,
+                        entry = DayEntry.Amount(1.0, 3.0, setOf(1)), steps = listOf(Step(1, "Tidy up"), Step(2, "Teeth"), Step(3, "Plan tomorrow")),
+                    ),
+                    HabitRow(
+                        2, "Write 200 words", listOf(done, done, off, off, done, done, done), 8,
+                        progress = GoalProgress(14.0, 20.0, GoalPeriod.MONTH, 8), note = "Finished the second chapter",
+                    ),
                 ),
                 notScheduled = listOf(HabitRow(3, "Long run", listOf(off, off, open, off, off, off, off), 0)),
                 archived = emptyList(),
@@ -775,7 +833,7 @@ private fun TodayScreenPreview() {
             listState = rememberLazyListState(),
             options = HomeOptions(),
             categories = mapOf("Health" to HabitColor.GREEN, "Work" to HabitColor.BLUE),
-            actions = HabitActions({}, {}, { _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}),
+            actions = HabitActions({}, {}, { _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}, { _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}),
             onOptions = {},
             onOpenDay = {},
             onOpenStatistics = {},

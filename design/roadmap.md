@@ -27,24 +27,14 @@ Week chart and menu (2026-12-23) **[asked]**: the seven squares became columns w
 
 Batch 6, reminders and widgets (2026-12-23): reminder times per habit on chosen days, with "Done" and "Skip" in the notification; an optional evening summary; two widgets, today's habits with check buttons and the week chart. Database version 7, backup format 3.
 
-## Batch 7: comfort (next)
+Batch 7, comfort and checklists (2026-12-23): checklist habits with named steps **[asked]**; a note on a day; a pause for holidays; goals for a week, month or year; a stopwatch and a countdown for habits measured in time; Persian, with a language setting. Database version 8, backup format 4.
 
-- A note on a day.
-- Pause everything for a holiday without breaking streaks.
-- Goals, such as 20 times this month.
-- A stopwatch and a countdown that fill in the amount of a habit measured in time.
-- Persian translation.
-
-## Batch 8: release
-
-- Final name, application ID and signing key. A new ID is a new app to Android, so data moves through export and import: batch 4 comes first.
-- Checks on Android 10, with TalkBack, with the largest text and right to left.
-- Then choose: Google Play or a file to install.
+Batch 8, release (2026-12-23): the name Habits, the application ID `io.github.mhazizian.habits` and a signing key; version 1.0 as an APK on GitHub, not on Google Play (the user's choice).
 
 ## Later, if wanted
 
-- Checklist habits, with a name for every step. A count covers most of this.
 - App lock.
+- Google Play.
 
 Left out on purpose: tasks and to-do lists, accounts and cloud backup, priorities, many themes, an interval timer.
 
@@ -57,7 +47,7 @@ Left out on purpose: tasks and to-do lists, accounts and cloud backup, prioritie
 | What does tapping do for a count? | Adds one. |
 | Categories | The user's own names, one per habit, optional. |
 | Colours | One per category (the user's choice), from a fixed set of about ten that stay readable in light and dark. |
-| Language | English first. Persian in batch 7. |
+| Language | English and Persian, following the phone unless chosen in Settings. |
 
 ## Working faster
 

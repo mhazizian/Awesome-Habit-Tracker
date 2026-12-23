@@ -82,7 +82,8 @@ fun LazyListScope.statisticsSections(
 ) {
     val period = statistics.period
     section("trend", period) { TrendSection(statistics) }
-    if (history != null && history.habit.type != HabitType.ONCE) section("amounts", period) {
+    if (history != null && history.habit.type == HabitType.CHECKLIST) section("steps", period) { StepSection(history, statistics.from, today) }
+    if (history != null && history.habit.countsAmount) section("amounts", period) {
         AmountSection(remember(history, statistics, today) { AmountTotals(history, statistics.from, today) }, history)
     }
     section("grid", period) { GridSection(statistics.days, today, history, onOpenDay) }
@@ -323,6 +324,21 @@ private fun AmountSection(totals: AmountTotals, history: HabitHistory) = Section
     }
 }
 
+/** Which steps of a checklist are often left out. */
+@Composable
+private fun StepSection(history: HabitHistory, from: LocalDate, today: LocalDate) = Section(stringResource(R.string.steps)) {
+    val checked = remember(history, from, today) { history.amounts.filterKeys { it in from..today }.values.map { it.steps } }
+    for (step in history.habit.steps) {
+        Row(
+            Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {},
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(step.name.isolated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Fact(timesText(checked.count { step.id in it }))
+        }
+    }
+}
+
 @Composable
 fun rememberOccurrences(history: HabitHistory, period: Period, today: LocalDate): Occurrences? {
     val firstDay = firstDayOfWeek()
@@ -447,7 +463,7 @@ fun AvoidSection(histories: List<HabitHistory>, period: Period, today: LocalDate
                 .padding(horizontal = 24.dp, vertical = 12.dp),
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(history.habit.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(history.habit.name.isolated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Fact(timesText(occurrences.total))
             }
             Note(lastTimeText(occurrences.daysSinceLast))
@@ -512,7 +528,7 @@ fun ChangesSection(statistics: Statistics) = Section(stringResource(R.string.cha
                 Modifier.fillMaxWidth().padding(top = 4.dp).semantics(mergeDescendants = true) {},
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(habit.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Text(habit.name.isolated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                 Text(
                     stringResource(R.string.from_to, trend.before.percent ?: 0, trend.recent.percent ?: 0),
                     style = MaterialTheme.typography.bodyLarge,

@@ -115,10 +115,10 @@ private fun Frame(title: String, detail: String, content: @Composable () -> Unit
 
 @Composable
 private fun TodayList(day: DayState, options: HomeOptions) {
-    val context = LocalContext.current
+    val context = LocalContext.current.inAppLanguage()
     val rows = options.sort(day.scheduled).filter(options::shows)
     val progress = when {
-        day.dueCount == 0 -> ""
+        day.dueCount == 0 -> if (day.pause == null) "" else context.getString(R.string.paused)
         day.doneCount == day.dueCount -> context.getString(R.string.today_all_done)
         else -> context.getString(R.string.done_of, day.doneCount, day.dueCount)
     }
@@ -138,15 +138,15 @@ private fun TodayList(day: DayState, options: HomeOptions) {
 
 @Composable
 private fun HabitItem(row: HabitRow, date: LocalDate) {
-    val context = LocalContext.current
+    val context = LocalContext.current.inAppLanguage()
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(GlanceModifier.defaultWeight().clickable(actionStartActivity(openApp(context)))) {
-            Text(row.name, style = TextStyle(text, 15.sp), maxLines = 1)
+            Text(row.name.isolated(), style = TextStyle(text, 15.sp), maxLines = 1)
             Text(context.statusText(row), style = TextStyle(muted, 12.sp), maxLines = 1)
         }
         Spacer(GlanceModifier.width(8.dp))
-        // An amount must be typed, and there is no way to undo a slip here, so these two open the app.
-        val opens = row.type == HabitType.AMOUNT || row.type == HabitType.AVOID
+        // An amount must be typed, steps must be seen, and there is no way to undo a slip here, so these open the app.
+        val opens = row.type == HabitType.AMOUNT || row.type == HabitType.AVOID || row.type == HabitType.CHECKLIST
         val action = if (opens) actionStartActivity(openApp(context))
         else actionRunCallback<CheckAction>(actionParametersOf(CheckAction.habit to row.id, CheckAction.day to date.toEpochDay()))
         val state = when {
@@ -185,7 +185,7 @@ private fun Symbol(image: Int, tint: ColorProvider, size: Int) =
 
 @Composable
 private fun Week(day: DayState, calendar: HabitCalendar) {
-    val context = LocalContext.current
+    val context = LocalContext.current.inAppLanguage()
     val locale = context.resources.configuration.locales[0]
     val days = day.squares
     val done = days.sumOf { it.share.done }

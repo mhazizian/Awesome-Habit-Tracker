@@ -29,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -48,6 +49,9 @@ fun SettingsScreen(
     onChange: (AppSettings) -> Unit,
     backup: BackupState,
     backupActions: BackupActions,
+    pauses: List<Pause>,
+    pauseActions: PauseActions,
+    onLanguage: (AppLanguage) -> Unit,
     onBack: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -92,7 +96,7 @@ fun SettingsScreen(
                     ) {
                         RadioButton(selected = day == settings.weekStart, onClick = null)
                         Text(
-                            day?.let(::nameOf) ?: stringResource(R.string.week_start_phone, nameOf(phoneFirstDayOfWeek(locale))),
+                            day?.let(::nameOf) ?: stringResource(R.string.week_start_phone, nameOf(phoneFirstDayOfWeek(LocalContext.current.phoneLocale()))),
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
@@ -121,10 +125,42 @@ fun SettingsScreen(
                 Switch(checked = jalali, onCheckedChange = null)
             }
             HorizontalDivider()
+            LanguagePicker(onLanguage)
+            HorizontalDivider()
+            PauseSection(pauses, today, pauseActions)
+            HorizontalDivider()
             SummaryPicker(settings.summaryAt, onChange = { onChange(settings.copy(summaryAt = it)) })
             HorizontalDivider()
             BackupSection(backup, today, backupActions)
             HorizontalDivider()
+        }
+    }
+}
+
+/** Each language is named in itself, so that a wrong choice can be undone by anyone who reads it. */
+@Composable
+private fun LanguagePicker(onChange: (AppLanguage) -> Unit) {
+    val context = LocalContext.current
+    val selected = remember(context, LocalConfiguration.current) { context.appLanguage }
+    Column(Modifier.selectableGroup().padding(vertical = 18.dp)) {
+        Column(Modifier.padding(horizontal = 24.dp)) { SectionTitle(stringResource(R.string.language)) }
+        for (language in AppLanguage.entries) {
+            val name = when (language) {
+                AppLanguage.PHONE -> R.string.language_phone
+                AppLanguage.ENGLISH -> R.string.language_english
+                AppLanguage.PERSIAN -> R.string.language_persian
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectable(language == selected, role = Role.RadioButton) { if (language != selected) onChange(language) }
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = language == selected, onClick = null)
+                Text(stringResource(name), style = MaterialTheme.typography.bodyLarge)
+            }
         }
     }
 }
@@ -140,6 +176,9 @@ private fun SettingsScreenPreview() {
             onChange = {},
             backup = BackupState(weekly = true, folderName = "Documents/Habits", lastCopy = today.minusDays(3)),
             backupActions = BackupActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
+            pauses = listOf(Pause(today.minusDays(2), today.plusDays(5))),
+            pauseActions = PauseActions({}, {}, {}),
+            onLanguage = {},
             onBack = {},
         )
     }

@@ -117,7 +117,7 @@ private fun HabitShare(name: String, trend: Trend, compare: Boolean, onOpen: () 
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(name, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+            Text(name.isolated(), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
             Text(
                 if (percent == null) "–" else stringResource(R.string.percent, percent),
                 style = MaterialTheme.typography.bodyLarge,

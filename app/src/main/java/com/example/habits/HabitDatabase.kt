@@ -26,6 +26,8 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** The stored names are permanent. */
 enum class HabitType {
@@ -40,7 +42,16 @@ enum class HabitType {
 
     /** Something to avoid. Occurrences are counted, and it is never done or missed. */
     AVOID,
+
+    /** Done when all of [Habit.steps] are checked. The amount is the number of checked ones. */
+    CHECKLIST,
 }
+
+/** One item of a checklist. The [id] stays when it is renamed, and is not used again for another step of the habit. */
+data class Step(val id: Long, val name: String) : java.io.Serializable // so that the form can keep them while the screen turns
+
+/** The stored names are permanent. */
+enum class GoalPeriod { WEEK, MONTH, YEAR }
 
 @Entity(tableName = "habits")
 data class Habit(
@@ -59,6 +70,11 @@ data class Habit(
     /** The user's own name for a group of habits, or empty. */
     @ColumnInfo(defaultValue = "") val category: String = "",
     @Embedded val pattern: Pattern = Pattern(),
+    /** Only for a checklist, whose [target] is their number. */
+    @ColumnInfo(defaultValue = "") val steps: List<Step> = emptyList(),
+    /** What to reach in every [goalPeriod]: days, or a total amount for a count or an amount. Zero when there is no goal. */
+    @ColumnInfo(defaultValue = "0") val goal: Double = 0.0,
+    @ColumnInfo(defaultValue = "MONTH") val goalPeriod: GoalPeriod = GoalPeriod.MONTH,
 )
 
 /** The colour of a category. It stays when the category has no habits left, in case the name is used again. */
@@ -92,11 +108,13 @@ data class Completion(
     val date: LocalDate,
     @ColumnInfo(defaultValue = "1") val amount: Double = 1.0,
     @ColumnInfo(defaultValue = "1") val target: Double = 1.0,
+    /** The checked [Step]s of a checklist. */
+    @ColumnInfo(defaultValue = "") val steps: Set<Long> = emptySet(),
 )
 
 /** What the user recorded for a habit on one day. */
 sealed interface DayEntry {
-    data class Amount(val amount: Double, val target: Double = 1.0) : DayEntry
+    data class Amount(val amount: Double, val target: Double = 1.0, val steps: Set<Long> = emptySet()) : DayEntry
     data object Skipped : DayEntry
 }
 
@@ -156,6 +174,27 @@ data class Reminder(
     val weekdays: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
 ) : java.io.Serializable // so that the form can keep them while the screen turns
 
+/** What the user wrote about a habit on one day. Independent of whether it was done. */
+@Entity(
+    tableName = "notes",
+    primaryKeys = ["habitId", "date"],
+    foreignKeys = [
+        ForeignKey(
+            entity = Habit::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class Note(val habitId: Long, val date: LocalDate, val text: String)
+
+/** Such as a holiday: from [start] to [end], or until the user ends it, nothing is scheduled. Habits to avoid go on. */
+@Entity(tableName = "pauses")
+data class Pause(@PrimaryKey val start: LocalDate, val end: LocalDate? = null) {
+    operator fun contains(date: LocalDate) = date >= start && (end == null || date <= end)
+}
+
 @Dao
 interface HabitDao {
     @Query("SELECT * FROM habits ORDER BY position, id")
@@ -175,6 +214,25 @@ interface HabitDao {
 
     @Query("SELECT * FROM reminders ORDER BY habitId, time")
     fun reminders(): Flow<List<Reminder>>
+
+    @Query("SELECT * FROM notes")
+    fun notes(): Flow<List<Note>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setNote(note: Note)
+
+    @Query("DELETE FROM notes WHERE habitId = :habitId AND date = :date")
+    suspend fun deleteNote(habitId: Long, date: LocalDate)
+
+    @Query("SELECT * FROM pauses ORDER BY start")
+    fun pauses(): Flow<List<Pause>>
+
+    /** Replaces the one that starts on the same day. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setPause(pause: Pause)
+
+    @Query("DELETE FROM pauses WHERE start = :start")
+    suspend fun deletePause(start: LocalDate)
 
     @Insert
     suspend fun addReminders(reminders: List<Reminder>)
@@ -220,7 +278,7 @@ interface HabitDao {
         update(habit)
     }
 
-    /** Also deletes the habit's completions, skips, past schedules and reminders. */
+    /** Also deletes the habit's completions, skips, past schedules, reminders and notes. */
     @Query("DELETE FROM habits WHERE id = :habitId")
     suspend fun delete(habitId: Long)
 
@@ -236,9 +294,26 @@ interface HabitDao {
 
     /** Reads the stored amount instead of the one on screen, so that quick taps are all counted. */
     @Transaction
-    suspend fun addOne(habitId: Long, date: LocalDate, target: Double) {
+    suspend fun addAmount(habitId: Long, date: LocalDate, amount: Double, target: Double) {
         val before = completion(habitId, date)?.amount ?: 0.0
-        setEntry(habitId, date, DayEntry.Amount(before + 1, target))
+        setEntry(habitId, date, DayEntry.Amount(before + amount, target))
+    }
+
+    suspend fun addOne(habitId: Long, date: LocalDate, target: Double) = addAmount(habitId, date, 1.0, target)
+
+    /** Checks or unchecks [step]. [all] are the steps of the habit now, which the day is then measured by. */
+    @Transaction
+    suspend fun toggleStep(habitId: Long, date: LocalDate, step: Long, all: Set<Long>) {
+        val before = completion(habitId, date)?.steps.orEmpty().intersect(all)
+        val after = if (step in before) before - step else before + step
+        setEntry(habitId, date, DayEntry.Amount(after.size.toDouble(), all.size.toDouble(), after))
+    }
+
+    /** Measures what is recorded for [date] by the new steps [all]. */
+    @Transaction
+    suspend fun changeSteps(habitId: Long, date: LocalDate, all: Set<Long>) {
+        val left = completion(habitId, date)?.steps?.intersect(all) ?: return
+        setEntry(habitId, date, DayEntry.Amount(left.size.toDouble(), all.size.toDouble(), left))
     }
 
     @Query("DELETE FROM completions WHERE habitId = :habitId AND date = :date")
@@ -256,7 +331,7 @@ interface HabitDao {
         markNotDone(habitId, date)
         markNotSkipped(habitId, date)
         when (entry) {
-            is DayEntry.Amount -> if (entry.amount > 0) markDone(Completion(habitId, date, entry.amount, entry.target))
+            is DayEntry.Amount -> if (entry.amount > 0) markDone(Completion(habitId, date, entry.amount, entry.target, entry.steps))
             DayEntry.Skipped -> markSkipped(Skip(habitId, date))
             null -> Unit
         }
@@ -284,15 +359,25 @@ interface BackupDao {
     @Query("SELECT * FROM reminders ORDER BY habitId, time")
     suspend fun reminders(): List<Reminder>
 
-    @Transaction
-    suspend fun read() = Backup(habits(), completions(), skips(), pastSchedules(), categoryColors(), reminders())
+    @Query("SELECT * FROM notes ORDER BY habitId, date")
+    suspend fun notes(): List<Note>
 
-    /** Also deletes all completions, skips, past schedules and reminders. */
+    @Query("SELECT * FROM pauses ORDER BY start")
+    suspend fun pauses(): List<Pause>
+
+    @Transaction
+    suspend fun read() =
+        Backup(habits(), completions(), skips(), pastSchedules(), categoryColors(), reminders(), notes(), pauses())
+
+    /** Also deletes all completions, skips, past schedules, reminders and notes. */
     @Query("DELETE FROM habits")
     suspend fun deleteHabits()
 
     @Query("DELETE FROM category_colors")
     suspend fun deleteCategoryColors()
+
+    @Query("DELETE FROM pauses")
+    suspend fun deletePauses()
 
     @Insert
     suspend fun addHabits(habits: List<Habit>)
@@ -312,17 +397,26 @@ interface BackupDao {
     @Insert
     suspend fun addReminders(reminders: List<Reminder>)
 
+    @Insert
+    suspend fun addNotes(notes: List<Note>)
+
+    @Insert
+    suspend fun addPauses(pauses: List<Pause>)
+
     /** Either everything is replaced or, when anything fails, nothing. */
     @Transaction
     suspend fun replaceAll(backup: Backup) {
         deleteHabits()
         deleteCategoryColors()
+        deletePauses()
         addHabits(backup.habits)
         addCompletions(backup.completions)
         addSkips(backup.skips)
         addPastSchedules(backup.pastSchedules)
         addCategoryColors(backup.categoryColors)
         addReminders(backup.reminders)
+        addNotes(backup.notes)
+        addPauses(backup.pauses)
     }
 }
 
@@ -356,7 +450,26 @@ class Converters {
 
     @ColumnTypeConverter
     fun bitsToMonthDays(bits: Int): Set<Int> = (1..31).filterTo(mutableSetOf()) { bits and (1 shl (it - 1)) != 0 }
+
+    /** Such as [{"id":1,"name":"Brush teeth"}], in the order of the list. Empty text for none. */
+    @ColumnTypeConverter
+    fun stepsToText(steps: List<Step>): String = if (steps.isEmpty()) "" else stepsJson(steps).toString()
+
+    @ColumnTypeConverter
+    fun textToSteps(text: String): List<Step> = if (text.isEmpty()) emptyList() else stepsFrom(JSONArray(text))
+
+    /** Such as "1,4". */
+    @ColumnTypeConverter
+    fun stepIdsToText(ids: Set<Long>): String = ids.sorted().joinToString(",")
+
+    @ColumnTypeConverter
+    fun textToStepIds(text: String): Set<Long> = if (text.isEmpty()) emptySet() else text.split(",").map { it.toLong() }.toSet()
 }
+
+fun stepsJson(steps: List<Step>) = JSONArray().apply { steps.forEach { put(JSONObject().put("id", it.id).put("name", it.name)) } }
+
+fun stepsFrom(array: JSONArray): List<Step> =
+    List(array.length()) { array.getJSONObject(it).run { Step(getLong("id"), getString("name")) } }
 
 /**
  * Moves the colours from the habits to their categories. A category gets the colour of its first habit,
@@ -385,14 +498,18 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 }
 
 @Database(
-    entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class, Reminder::class],
-    version = 7,
+    entities = [
+        Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class, Reminder::class,
+        Note::class, Pause::class,
+    ],
+    version = 8,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
+        AutoMigration(from = 7, to = 8),
     ],
 )
 @ColumnTypeConverters(Converters::class)

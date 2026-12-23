@@ -15,6 +15,8 @@ data class Backup(
     val pastSchedules: List<PastSchedule>,
     val categoryColors: List<CategoryColor>,
     val reminders: List<Reminder> = emptyList(),
+    val notes: List<Note> = emptyList(),
+    val pauses: List<Pause> = emptyList(),
     val settings: AppSettings? = null,
     val homeOptions: HomeOptions? = null,
 )
@@ -23,7 +25,7 @@ data class Backup(
 class BackupException(val newer: Boolean, cause: Throwable? = null) : Exception(cause)
 
 /** Raise it whenever a file of the new form would be misread by an older app, and keep reading all older ones. */
-const val BACKUP_FORMAT = 3
+const val BACKUP_FORMAT = 4
 
 private const val PHONE_WEEK_START = "PHONE"
 
@@ -44,9 +46,14 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
             .put("unit", it.unit)
             .put("category", it.category)
             .put("schedule", pattern(it.pattern))
+            .put("steps", stepsJson(it.steps))
+            .put("goal", it.goal)
+            .put("goalPeriod", it.goalPeriod.name)
     })
     .put("completions", array(completions) {
         JSONObject().put("habit", it.habitId).put("date", it.date.toString()).put("amount", it.amount).put("target", it.target)
+            // Left out when null, which it is for everything but checklists.
+            .put("steps", if (it.steps.isEmpty()) null else JSONArray(it.steps.sorted()))
     })
     .put("skips", array(skips) { JSONObject().put("habit", it.habitId).put("date", it.date.toString()) })
     .put("pastSchedules", array(pastSchedules) {
@@ -57,6 +64,9 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
     .put("reminders", array(reminders) {
         JSONObject().put("habit", it.habitId).put("time", it.time.toString()).put("weekdays", weekdayNames(it.weekdays))
     })
+    .put("notes", array(notes) { JSONObject().put("habit", it.habitId).put("date", it.date.toString()).put("text", it.text) })
+    // The end is left out when null.
+    .put("pauses", array(pauses) { JSONObject().put("start", it.start.toString()).put("end", it.end?.toString()) })
     .apply {
         settings?.let {
             put(
@@ -98,9 +108,19 @@ fun parseBackup(text: String): Backup = try {
                 unit = getString("unit"),
                 category = getString("category"),
                 pattern = pattern(),
+                // New in format 4, like all that follows about steps, goals, notes and pauses.
+                steps = if (format < 4) emptyList() else stepsFrom(getJSONArray("steps")),
+                goal = if (format < 4) 0.0 else getDouble("goal").also { require(it.isFinite() && it >= 0) },
+                goalPeriod = if (format < 4) GoalPeriod.MONTH else GoalPeriod.valueOf(getString("goalPeriod")),
             )
         },
-        completions = root.list("completions") { Completion(getLong("habit"), date("date"), positive("amount"), positive("target")) },
+        completions = root.list("completions") {
+            val steps = optJSONArray("steps")
+            Completion(
+                getLong("habit"), date("date"), positive("amount"), positive("target"),
+                if (steps == null) emptySet() else List(steps.length()) { steps.getLong(it) }.toSet(),
+            )
+        },
         skips = root.list("skips") { Skip(getLong("habit"), date("date")) },
         pastSchedules = root.list("pastSchedules") { PastSchedule(getLong("habit"), date("until"), weekdays("weekdays"), pattern()) },
         categoryColors = root.list("categories") { CategoryColor(getString("name"), HabitColor.valueOf(getString("color"))) },
@@ -108,6 +128,8 @@ fun parseBackup(text: String): Backup = try {
         reminders = if (format < 3) emptyList() else root.list("reminders") {
             Reminder(getLong("habit"), LocalTime.parse(getString("time")), weekdays("weekdays"))
         },
+        notes = if (format < 4) emptyList() else root.list("notes") { Note(getLong("habit"), date("date"), getString("text")) },
+        pauses = if (format < 4) emptyList() else root.list("pauses") { Pause(date("start"), if (has("end")) date("end") else null) },
         settings = root.optJSONObject("settings")?.run {
             val weekStart = getString("weekStart")
             AppSettings(
@@ -145,6 +167,14 @@ private fun check(backup: Backup) {
     unique(backup.categoryColors.map { it.category })
     unique(backup.reminders.map { it.habitId to it.time })
     require(backup.reminders.all { it.habitId in ids && it.weekdays.isNotEmpty() })
+    unique(backup.notes.map { it.habitId to it.date })
+    require(backup.notes.all { it.habitId in ids })
+    unique(backup.pauses.map { it.start })
+    require(backup.pauses.all { it.end == null || it.end >= it.start })
+    for (habit in backup.habits) {
+        unique(habit.steps.map { it.id })
+        require((habit.type == HabitType.CHECKLIST) == habit.steps.isNotEmpty())
+    }
     // A day is never both done and skipped.
     unique(backup.completions.map { it.habitId to it.date } + backup.skips.map { it.habitId to it.date })
     require((backup.completions.map { it.habitId } + backup.skips.map { it.habitId } + backup.pastSchedules.map { it.habitId }).all { it in ids })
@@ -191,28 +221,29 @@ private fun JSONObject.positive(name: String): Double = getDouble(name).also { r
  * decimals have a point, whatever the phone's language. Without a byte order mark, which R would read as a letter.
  */
 fun toCsv(histories: List<HabitHistory>, today: LocalDate): String = buildString {
-    append("habit_id,habit,category,type,unit,archived,date,status,amount,target\n")
+    append("habit_id,habit,category,type,unit,archived,date,status,amount,target,note\n")
     for (history in histories) {
         val habit = history.habit
-        val first = listOfNotNull(habit.createdOn, history.amounts.keys.minOrNull(), history.skipped.minOrNull()).min()
+        val first = listOfNotNull(habit.createdOn, history.amounts.keys.minOrNull(), history.skipped.minOrNull(), history.notes.keys.minOrNull()).min()
         val start = listOf(habit.id.toString(), quoted(habit.name), quoted(habit.category), habit.type.name.lowercase(), quoted(habit.unit), if (habit.archived) "1" else "0")
             .joinToString(",")
         for (date in dates(first, today)) {
             val entry = history.amounts[date]
             // The target of a day without an entry is not known: it may have been changed since.
             val target = if (history.avoid) "" else entry?.let { plainNumber(it.target) }.orEmpty()
-            append(start).append(',').append(date).append(',').append(csvStatus(history.mark(date), date == today)).append(',')
-                .append(plainNumber(entry?.amount ?: 0.0)).append(',').append(target).append('\n')
+            append(start).append(',').append(date).append(',').append(csvStatus(history, date, today)).append(',')
+                .append(plainNumber(entry?.amount ?: 0.0)).append(',').append(target).append(',')
+                .append(quoted(history.notes[date].orEmpty())).append('\n')
         }
     }
 }
 
 /** Permanent, because the user's own scripts depend on them. */
-private fun csvStatus(mark: DayMark, isToday: Boolean): String = when (mark) {
+private fun csvStatus(history: HabitHistory, date: LocalDate, today: LocalDate): String = when (history.mark(date)) {
     DayMark.DONE -> "done"
-    DayMark.OPEN -> if (isToday) "open" else "missed"
+    DayMark.OPEN -> if (date == today) "open" else "missed"
     DayMark.SKIPPED -> "skipped"
-    DayMark.NOT_SCHEDULED -> "not_scheduled"
+    DayMark.NOT_SCHEDULED -> if (history.isDueButPaused(date)) "paused" else "not_scheduled"
     DayMark.CLEAN -> "without"
     DayMark.OCCURRED -> "occurred"
     DayMark.FREE -> "free"

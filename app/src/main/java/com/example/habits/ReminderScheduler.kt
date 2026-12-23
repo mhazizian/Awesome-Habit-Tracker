@@ -32,6 +32,9 @@ class ReminderScheduler(private val context: Context) {
     private val notifications = NotificationManagerCompat.from(context)
     private val lock = Mutex()
 
+    /** Asked for each time, because the language can change while the app runs. */
+    private val texts get() = context.inAppLanguage()
+
     suspend fun sync(state: HabitsState, summaryAt: LocalTime?) = lock.withLock {
         val now = LocalDateTime.now()
         val planned = preferences.getString(NEXT, null)?.let(LocalDateTime::parse)
@@ -56,15 +59,7 @@ class ReminderScheduler(private val context: Context) {
         )
         val alarm = broadcast(ReminderReceiver.REMIND)
         if (next == null) return alarms.cancel(alarm)
-        val time = next.atZone(zone).toInstant().toEpochMilli()
-        if (canBeExact(context)) {
-            try {
-                return alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
-            } catch (_: SecurityException) {
-                // The permission was taken away just now.
-            }
-        }
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
+        planAlarm(context, alarms, next.atZone(zone).toInstant().toEpochMilli(), alarm)
     }
 
     private fun broadcast(action: String, habitId: Long? = null, date: LocalDate? = null): PendingIntent {
@@ -87,11 +82,11 @@ class ReminderScheduler(private val context: Context) {
         if (!notifications.areNotificationsEnabled()) return
         createChannels()
         val row = state.on(date).scheduled.find { it.id == history.habit.id } ?: return
-        val notification = builder(REMINDERS, date).setContentTitle(row.name).setContentText(context.statusText(row))
+        val notification = builder(REMINDERS, date).setContentTitle(row.name.isolated()).setContentText(texts.statusText(row))
         if (row.type != HabitType.AVOID) {
-            notification.addAction(0, context.getString(R.string.mark_done), broadcast(ReminderReceiver.DONE, row.id, date))
+            notification.addAction(0, texts.getString(R.string.mark_done), broadcast(ReminderReceiver.DONE, row.id, date))
             if (row.goal == null) {
-                notification.addAction(0, context.getString(R.string.skip), broadcast(ReminderReceiver.SKIP, row.id, date))
+                notification.addAction(0, texts.getString(R.string.skip), broadcast(ReminderReceiver.SKIP, row.id, date))
             }
         }
         notifications.notify(HABIT, row.id.toInt(), notification.build())
@@ -101,9 +96,9 @@ class ReminderScheduler(private val context: Context) {
     private fun showSummary(date: LocalDate, rows: List<HabitRow>) {
         if (!notifications.areNotificationsEnabled()) return
         createChannels()
-        val names = rows.joinToString { it.name }
+        val names = rows.joinToString { it.name.isolated() }
         val notification = builder(SUMMARY, date)
-            .setContentTitle(context.resources.getQuantityString(R.plurals.left_today, rows.size, rows.size))
+            .setContentTitle(texts.resources.getQuantityString(R.plurals.left_today, rows.size, rows.size))
             .setContentText(names)
             .setStyle(NotificationCompat.BigTextStyle().bigText(names))
         notifications.notify(SUMMARY, 0, notification.build())
@@ -127,7 +122,7 @@ class ReminderScheduler(private val context: Context) {
 
     private fun createChannels() = notifications.createNotificationChannels(
         listOf(REMINDERS to R.string.reminders, SUMMARY to R.string.evening_summary).map { (id, name) ->
-            NotificationChannel(id, context.getString(name), NotificationManager.IMPORTANCE_DEFAULT)
+            NotificationChannel(id, texts.getString(name), NotificationManager.IMPORTANCE_DEFAULT)
         },
     )
 
@@ -138,6 +133,18 @@ class ReminderScheduler(private val context: Context) {
         const val REMINDERS = "reminders"
         const val SUMMARY = "summary"
     }
+}
+
+/** On time when that is allowed, also while the phone sleeps. */
+fun planAlarm(context: Context, alarms: AlarmManager, time: Long, alarm: PendingIntent) {
+    if (canBeExact(context)) {
+        try {
+            return alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
+        } catch (_: SecurityException) {
+            // The permission was taken away just now.
+        }
+    }
+    alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, alarm)
 }
 
 /** From Android 12 on, the user decides whether alarms may be on time. Otherwise they can be up to an hour late. */
@@ -157,6 +164,8 @@ fun Context.statusText(row: HabitRow): String {
             if (row.amount > 0) resources.getQuantityString(R.plurals.times, row.amount.toInt(), row.amount.toInt())
             else resources.getQuantityString(R.plurals.days_without, row.streak, row.streak)
         row.skipped -> getString(R.string.state_skipped)
+        row.type == HabitType.CHECKLIST ->
+            resources.getQuantityString(R.plurals.steps_of, row.target.toInt(), amount(row.amount), amount(row.target))
         row.type != HabitType.ONCE ->
             if (row.unit.isEmpty()) getString(R.string.amount_of, amount(row.amount), amount(row.target))
             else getString(R.string.amount_of_unit, amount(row.amount), amount(row.target), row.unit)
@@ -174,6 +183,7 @@ class ReminderReceiver : BroadcastReceiver() {
         app.scope.launch {
             try {
                 if (intent.action == DONE || intent.action == SKIP) record(app, intent)
+                app.timer.check()
                 app.refresh(app.currentState())
             } finally {
                 pending.finish()
@@ -188,7 +198,7 @@ class ReminderReceiver : BroadcastReceiver() {
         // It may have been finished elsewhere in the meantime.
         val row = app.currentState().on(date).scheduled.find { it.id == habitId && !it.done && !it.skipped }
         if (row != null) {
-            val entry = if (intent.action == DONE) DayEntry.Amount(row.target, row.target) else DayEntry.Skipped
+            val entry = if (intent.action == DONE) row.full else DayEntry.Skipped
             app.database.habitDao().setEntry(habitId, date, entry)
         }
         ReminderScheduler(app).remove(habitId)
@@ -199,5 +209,6 @@ class ReminderReceiver : BroadcastReceiver() {
         const val NEW_DAY = "com.example.habits.NEW_DAY"
         const val DONE = "com.example.habits.DONE"
         const val SKIP = "com.example.habits.SKIP"
+        const val TIMER_OVER = "com.example.habits.TIMER_OVER"
     }
 }

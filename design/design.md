@@ -9,7 +9,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Top of the Today screen: the last 7 days (ending today). First seven squares in shades of one colour, but the days looked alike, so the user asked for a redesign with clearly different colours (see "Week chart").
 - A short options menu: Statistics, Sort and show, Settings.
 - Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the week chart, or the options menu.
-- Four habit types, and categories with a colour each.
+- Five habit types, with checklists added later, and categories with a colour each.
 - Settings: the first day of the week, with Saturday as a choice, and the Jalali calendar.
 
 ## Defaults the user has not objected to
@@ -18,13 +18,18 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 
 - Finished habits stay in place, so the list does not jump.
 - The add button is at the top, beside the title. At the bottom it covered check circles with large text.
-- Types: once a day, a count, an amount with a unit, and something to avoid. The type is fixed once anything is recorded, because the numbers would mean something else.
+- Types: once a day, a count, an amount with a unit, a checklist, and something to avoid. The type is fixed once anything is recorded, because the numbers would mean something else.
 - A tap adds one to a count, and asks for the number of an amount. A long press always asks for the number; zero clears the day. Swiping towards the end fills a count or amount up to its target.
 - Only reaching the target counts for streaks and "3 of 4 done". Percentages and squares also count the part that was reached.
 - Each day keeps the target it had, so a new target applies from today.
 - Habits to avoid are due every day and cannot be skipped. They are left out of all totals, squares and percentages: only occurrences and days without are shown. Today counts as a day without only once it is over.
 - One optional category per habit, a name typed by the user. The filter on the home screen also applies to the header and the squares. A new habit gets the category being shown.
-- English only. Layouts must still work right to left.
+- English and Persian. The app follows the phone's language, unless one is chosen in Settings. From Android 13 on, this is the phone's own setting per app. Widgets are laid out in the direction of the phone, not of the app.
+- A checklist is done when every step is checked, and each step counts as a part of the day. A tap opens the list. Swiping, and "Done" in a reminder, check everything. Changed steps apply from today; correcting an earlier day measures it by the steps of now.
+- Notes belong to one habit and one day, whether it was done or not. They are written from the long-press menu, the details page, or by holding a day in the calendar, where a small dot marks them.
+- A pause applies to all habits but those to avoid, which need no time. Its days count as not scheduled, a week or month with a paused day cannot be missed, and no reminders come. It can begin in the past. "End now" makes today count again.
+- A goal is a number of days, or a total for counts and amounts, in every week, month or year. It only shows progress and changes no streak or percentage.
+- There is one timer at a time. It is offered when the unit is seconds, minutes or hours, in English or Persian. It goes on while the app is closed, and adds its time to the day it was started for. A countdown adds the time by itself when it is over.
 - The colour is chosen in the habit form, below the category, and applies to every habit in it. A new category is offered a colour that no other one has. Habits without a category have the app's own colour.
 - The week starts on Saturday unless Sunday, Monday or the phone's region is chosen in Settings.
 - The Jalali calendar is off at first. It changes how dates are shown and where months begin and end, also in statistics, but never what is stored. The app has its own date picker, because the one of the Material library is Gregorian only.
@@ -87,7 +92,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 ## Today screen
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
-- Row: habit name, seven dots, streak, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap.
+- Row: habit name, seven dots, streak, goal, the note of the day, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap.
 - Dots, oldest first: filled = done, ring = missed, dash = not scheduled, or not done when any day will do, small dot = skipped, thick ring in the error colour = something to avoid happened, outlined = the day on screen.
 - Streak counts scheduled days only, or weeks or months, with "2 of 3 this week" beside it. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.
@@ -98,7 +103,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 
 ## Screens
 
-Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar, evening summary, export, import and weekly copy), opened from the options menu. No bottom menu.
+Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar, language, pauses, evening summary, export, import and weekly copy), opened from the options menu, Timer, opened from the number dialog or the menu of a habit measured in time. No bottom menu.
 
 ## What comes next
 

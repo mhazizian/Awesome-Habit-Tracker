@@ -292,6 +292,54 @@ class TodayViewModelTest {
         assertTrue(dao.past.value.isEmpty())
     }
 
+    @Test
+    fun `a checklist is done once every step is, and new steps only change today`() {
+        start("2026-12-22T12:00")
+        val steps = listOf(Step(1, "Tidy up"), Step(2, "Teeth"))
+        viewModel.editHabit(history.habit, history.habit.copy(type = HabitType.CHECKLIST, steps = steps, target = 2.0))
+        dispatcher.scheduler.runCurrent()
+        val yesterday = LocalDate.of(2026, 12, 22)
+        // Before the screen changes.
+        for (step in 1L..2L) viewModel.toggleStep(1, yesterday, step, setOf(1, 2))
+        dispatcher.scheduler.runCurrent()
+        assertTrue(row.done)
+        now = at("2026-12-23T12:00")
+        refresh()
+        viewModel.setEntry(1, LocalDate.of(2026, 12, 23), row.full)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(setOf(1L, 2L), row.checkedSteps)
+        assertEquals(2, row.streak)
+        viewModel.editHabit(history.habit, history.habit.copy(steps = steps.drop(1) + Step(3, "Plan"), target = 2.0))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(DayEntry.Amount(1.0, 2.0, setOf(2)), row.entry)
+        assertEquals(DayMark.DONE, history.mark(yesterday))
+        viewModel.toggleStep(1, LocalDate.of(2026, 12, 23), 2, setOf(2, 3))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(null, row.entry)
+    }
+
+    @Test
+    fun `ending a pause makes today count again, and a blank note is removed`() {
+        start("2026-12-20T12:00")
+        val day = { n: Int -> LocalDate.of(2026, 12, n) }
+        viewModel.setPause(Pause(day(20)))
+        now = at("2026-12-23T12:00")
+        refresh()
+        assertTrue(viewModel.state.value!!.today.scheduled.isEmpty())
+        viewModel.endPause(dao.pauses.value.single())
+        viewModel.setNote(1, day(23), " Late ")
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf(Pause(day(20), day(22))), dao.pauses.value)
+        assertEquals("Late", row.note)
+        viewModel.setNote(1, day(23), " ")
+        viewModel.setPause(Pause(day(23)))
+        dispatcher.scheduler.runCurrent()
+        assertTrue(dao.notes.value.isEmpty())
+        viewModel.endPause(Pause(day(23)))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(1, dao.pauses.value.size)
+    }
+
     private class FakeDao : HabitDao {
         val past = MutableStateFlow(emptyList<PastSchedule>())
 
@@ -315,6 +363,24 @@ class TodayViewModelTest {
         override fun categoryColors() = colors
 
         val reminders = MutableStateFlow(emptyList<Reminder>())
+        val notes = MutableStateFlow(emptyList<Note>())
+        val pauses = MutableStateFlow(emptyList<Pause>())
+
+        override fun notes() = notes
+
+        override suspend fun setNote(note: Note) {
+            deleteNote(note.habitId, note.date)
+            notes.update { it + note }
+        }
+
+        override suspend fun deleteNote(habitId: Long, date: LocalDate) =
+            notes.update { all -> all.filterNot { it.habitId == habitId && it.date == date } }
+
+        override fun pauses() = pauses
+
+        override suspend fun setPause(pause: Pause) = pauses.update { all -> all.filterNot { it.start == pause.start } + pause }
+
+        override suspend fun deletePause(start: LocalDate) = pauses.update { all -> all.filterNot { it.start == start } }
 
         override fun reminders() = reminders
 

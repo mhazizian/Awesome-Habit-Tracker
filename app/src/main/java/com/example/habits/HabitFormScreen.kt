@@ -22,6 +22,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -29,6 +30,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +41,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,6 +85,8 @@ fun HabitFormScreen(
     category: String,
     typeLocked: Boolean,
     reminders: List<Reminder>,
+    /** Higher than the number of any step that was ever checked. */
+    nextStepId: Long,
     onSave: (habit: Habit, categoryColor: HabitColor?, reminders: List<Reminder>) -> Unit,
     onCancel: () -> Unit,
 ) {
@@ -92,6 +97,9 @@ fun HabitFormScreen(
         mutableStateOf(habit?.takeIf { it.hasTarget }?.let { editableAmount(it.target, locale) }.orEmpty())
     }
     var unit by rememberSaveable { mutableStateOf(habit?.unit.orEmpty()) }
+    var steps by rememberSaveable { mutableStateOf(habit?.steps?.ifEmpty { null } ?: listOf(Step(nextStepId, ""))) }
+    var goalPeriod by rememberSaveable { mutableStateOf(habit?.takeIf { it.goal > 0 }?.goalPeriod) }
+    var goal by rememberSaveable { mutableStateOf(habit?.goal?.takeIf { it > 0 }?.let { editableAmount(it, locale) }.orEmpty()) }
     var weekdays by rememberSaveable { mutableStateOf(habit?.weekdays ?: DayOfWeek.entries.toSet()) }
     val before = habit?.pattern ?: Pattern()
     var rhythm by rememberSaveable { mutableStateOf(before.rhythm) }
@@ -116,7 +124,11 @@ fun HabitFormScreen(
         type = type,
         createdOn = startDate,
         category = group,
+        steps = emptyList(),
     )
+    val namedSteps = steps.map { it.copy(name = it.name.trim()) }.filter { it.name.isNotEmpty() }
+    val goalAmount = if (goalPeriod == null || type == HabitType.AVOID) 0.0
+    else parseAmount(goal, wholeOnly = type != HabitType.AMOUNT)?.takeIf { it > 0 }
     val amount = parseAmount(target, wholeOnly = type == HabitType.COUNT)?.takeIf { it > 0 }
     val calendar = LocalAppSettings.current.calendar
     /** Null while something is missing or wrong. */
@@ -142,7 +154,9 @@ fun HabitFormScreen(
         HabitType.ONCE -> planned?.copy(target = 1.0, unit = "")
         HabitType.AVOID -> draft.copy(weekdays = everyDay, pattern = Pattern(endsOn = endDate), target = 1.0, unit = "")
         HabitType.COUNT, HabitType.AMOUNT -> amount?.let { planned?.copy(target = it, unit = unit) }
-    }
+        HabitType.CHECKLIST ->
+            if (namedSteps.isEmpty()) null else planned?.copy(target = namedSteps.size.toDouble(), unit = "", steps = namedSteps)
+    }?.let { new -> goalAmount?.let { new.copy(goal = it, goalPeriod = goalPeriod ?: GoalPeriod.MONTH) } }
     val datesFit = endDate.let { it == null || it >= startDate }
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
@@ -181,7 +195,19 @@ fun HabitFormScreen(
                         )
                     }
                     Help(stringResource(if (habit?.hasTarget == true) R.string.target_from_today else R.string.target_help))
+                    if (type == HabitType.AMOUNT) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            for (name in listOf(R.string.unit_minutes, R.string.unit_hours).map { stringResource(it) }) {
+                                HabitsChip(name, unit.trim() == name) { unit = name }
+                            }
+                        }
+                        Help(stringResource(R.string.timer_help))
+                    }
                 }
+            }
+            if (type == HabitType.CHECKLIST) {
+                StepsEditor(steps, nextStepId, onChange = { steps = it })
+                if (habit != null && habit.type == HabitType.CHECKLIST) Help(stringResource(R.string.steps_from_today))
             }
             if (type != HabitType.AVOID) {
                 RhythmPicker(rhythm, onChange = { rhythm = it })
@@ -205,6 +231,9 @@ fun HabitFormScreen(
                     Help(stringResource(R.string.habit_days_from_today))
                 }
             }
+            if (type != HabitType.AVOID) {
+                GoalPicker(goal, { goal = it }, goalPeriod, { goalPeriod = it }, type, unit, isError = goalAmount == null)
+            }
             StartDatePicker(startDate, today, type, onChange = { startDate = it })
             EndDatePicker(endDate, startDate, today, datesFit, onChange = { endDate = it })
             ReminderPicker(chosenReminders, onChange = { chosenReminders = it })
@@ -218,7 +247,7 @@ fun HabitFormScreen(
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for ((existing, existingColor) in categories) {
                         HabitColorTheme(existingColor) {
-                            HabitsChip(existing, existing == group) { setGroup(if (existing == group) "" else existing) }
+                            HabitsChip(existing.isolated(), existing == group) { setGroup(if (existing == group) "" else existing) }
                         }
                     }
                 }
@@ -258,7 +287,7 @@ fun Help(text: String) =
     Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-private fun FormTextField(
+fun FormTextField(
     value: String,
     onChange: (String) -> Unit,
     @StringRes label: Int,
@@ -293,17 +322,66 @@ fun HabitsChip(text: String, selected: Boolean, onClick: () -> Unit) {
     )
 }
 
+/** What to avoid is the odd one out, so it comes last. */
+private val TYPE_ORDER = HabitType.entries.sortedBy { it == HabitType.AVOID }
+
+/** The names of the steps. Empty ones are left out when saving. */
+@Composable
+private fun StepsEditor(steps: List<Step>, nextStepId: Long, onChange: (List<Step>) -> Unit) {
+    /** The one that was just added. */
+    var newId by rememberSaveable { mutableStateOf<Long?>(null) }
+    fun add() {
+        val id = maxOf(nextStepId, steps.maxOfOrNull { it.id + 1 } ?: 0, (newId ?: 0) + 1)
+        newId = id
+        onChange(steps + Step(id, ""))
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.steps), style = MaterialTheme.typography.titleSmall)
+        steps.forEachIndexed { index, step ->
+            key(step.id) {
+                val focus = remember { FocusRequester() }
+                LaunchedEffect(Unit) { if (step.id == newId) focus.requestFocus() }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    OutlinedTextField(
+                        value = step.name,
+                        onValueChange = { name -> onChange(steps.map { if (it.id == step.id) it.copy(name = name) else it }) },
+                        modifier = Modifier.weight(1f).focusRequester(focus),
+                        label = { Text(stringResource(R.string.step_number, index + 1)) },
+                        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = ImeAction.Next),
+                        keyboardActions = KeyboardActions(
+                            onNext = { if (index == steps.lastIndex && step.name.isNotBlank()) add() else defaultKeyboardAction(ImeAction.Next) },
+                        ),
+                        singleLine = true,
+                    )
+                    IconButton(
+                        onClick = { onChange(steps.toMutableList().apply { add(index - 1, removeAt(index)) }) },
+                        enabled = index > 0,
+                    ) {
+                        Icon(painterResource(R.drawable.ic_up), stringResource(R.string.move_step_up, index + 1))
+                    }
+                    IconButton(onClick = { onChange(steps - step) }, enabled = steps.size > 1) {
+                        Icon(painterResource(R.drawable.ic_close), stringResource(R.string.remove_step, index + 1))
+                    }
+                }
+            }
+        }
+        TextButton(onClick = ::add) { Text(stringResource(R.string.add_step)) }
+        Help(stringResource(R.string.steps_help))
+    }
+}
+
 @Composable
 private fun TypePicker(selected: HabitType, locked: Boolean, onChange: (HabitType) -> Unit) {
     Column(Modifier.selectableGroup()) {
         Text(stringResource(R.string.habit_type), style = MaterialTheme.typography.titleSmall)
         if (locked) Help(stringResource(R.string.type_locked))
-        for (type in if (locked) listOf(selected) else HabitType.entries) {
+        for (type in if (locked) listOf(selected) else TYPE_ORDER) {
             val (name, help) = when (type) {
                 HabitType.ONCE -> R.string.type_once to R.string.type_once_help
                 HabitType.COUNT -> R.string.type_count to R.string.type_count_help
                 HabitType.AMOUNT -> R.string.type_amount to R.string.type_amount_help
                 HabitType.AVOID -> R.string.type_avoid to R.string.type_avoid_help
+                HabitType.CHECKLIST -> R.string.type_checklist to R.string.type_checklist_help
             }
             Row(
                 Modifier
@@ -536,6 +614,6 @@ private fun StartDatePicker(date: LocalDate, today: LocalDate, type: HabitType, 
 @Composable
 private fun HabitFormScreenPreview() {
     HabitsTheme {
-        HabitFormScreen(null, LocalDate.of(2026, 12, 23), mapOf("Health" to HabitColor.GREEN), "Health", false, reminders = emptyList(), onSave = { _, _, _ -> }, onCancel = {})
+        HabitFormScreen(null, LocalDate.of(2026, 12, 23), mapOf("Health" to HabitColor.GREEN), "Health", false, reminders = emptyList(), nextStepId = 1, onSave = { _, _, _ -> }, onCancel = {})
     }
 }

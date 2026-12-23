@@ -46,6 +46,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import java.time.DayOfWeek
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DecimalStyle
 import java.time.format.TextStyle
 
 /** With 12 or 24 hours, as set on the phone. */
@@ -53,7 +54,7 @@ import java.time.format.TextStyle
 fun timeText(time: LocalTime): String {
     val locale = LocalConfiguration.current.locales[0]
     val pattern = DateFormat.getBestDateTimePattern(locale, if (DateFormat.is24HourFormat(LocalContext.current)) "Hm" else "hm")
-    return remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale) }.format(time)
+    return remember(pattern, locale) { DateTimeFormatter.ofPattern(pattern, locale).withDecimalStyle(DecimalStyle.of(locale)) }.format(time)
 }
 
 /** Such as "08:30, Mon, Wed". */
@@ -197,7 +198,7 @@ private fun TimeDialog(
 
 /** Asks for notifications where Android wants that, from version 13 on. Does nothing once they are allowed. */
 @Composable
-private fun rememberPermissionRequest(): () -> Unit {
+fun rememberPermissionRequest(): () -> Unit {
     val context = LocalContext.current
     // The answer is noticed when the dialog closes, because the screen is resumed then.
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -210,7 +211,7 @@ private fun rememberPermissionRequest(): () -> Unit {
 
 /** Says when reminders cannot be shown, or not on time, with a way to change that. */
 @Composable
-private fun ReminderProblems() {
+fun ReminderProblems() {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(true) }
     var exact by remember { mutableStateOf(true) }

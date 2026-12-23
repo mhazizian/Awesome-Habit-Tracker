@@ -24,8 +24,8 @@ private fun lastDay(time: LocalTime, weekdays: Set<DayOfWeek>, from: LocalDateTi
         moment in from..to && day.dayOfWeek in weekdays && (day == to.toLocalDate() || moment > to.minusHours(1))
     }
 
-/** Whether there is something left to do on [date]. Habits to avoid are always worth a reminder. */
-fun HabitHistory.needsReminder(date: LocalDate): Boolean = when (mark(date)) {
+/** Whether there is something left to do on [date]. Habits to avoid are always worth a reminder, but not in a pause. */
+fun HabitHistory.needsReminder(date: LocalDate): Boolean = pauses.none { date in it } && when (mark(date)) {
     DayMark.OPEN -> true
     DayMark.FREE -> goal(date)?.reached != true
     DayMark.CLEAN, DayMark.OCCURRED -> true

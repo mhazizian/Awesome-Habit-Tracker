@@ -14,7 +14,7 @@ description: Build Habits, run unit tests and lint, update the app on the connec
    - `unauthorized` or no device: ask the user to unlock the phone and approve USB debugging.
    - `INSTALL_FAILED_UPDATE_INCOMPATIBLE`: the signing key differs. Never uninstall to get past it, because that erases habit history. Tell the user.
 3. Open the screenshot it names, `app/build/phone-check.png`, and look at it. Exit code 0 does not mean the screen is right.
-4. Try the changed feature itself. Launching the app does not test it. Do this in Habits Demo (`com.example.habits.demo`), which the script also updates, never in the real app.
+4. Try the changed feature itself. Launching the app does not test it. Do this in Habits Demo (`io.github.mhazizian.habits.demo`), which the script also updates, never in the real app.
 5. Report what passed, what the screen shows, and what was not checked. "No tests" is not the same as tests passing.
 
 A screenshot can include notifications in the status bar, so do not commit or share it.

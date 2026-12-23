@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -13,10 +14,12 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -26,13 +29,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import java.time.LocalDate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<TodayViewModel> {
         viewModelFactory {
             initializer {
                 val app = application as HabitsApplication
-                TodayViewModel(app.database.habitDao(), settings = app.settings.state)
+                TodayViewModel(app.database.habitDao(), settings = app.settings.state, phoneLocale = app::phoneLocale)
             }
         }
     }
@@ -41,10 +46,20 @@ class MainActivity : ComponentActivity() {
         viewModelFactory { initializer { BackupViewModel(application as HabitsApplication) } }
     }
 
+    override fun attachBaseContext(newBase: Context) = super.attachBaseContext(newBase.inAppLanguage())
+
     override fun onStart() {
         super.onStart()
-        (application as HabitsApplication).watch()
+        val app = application as HabitsApplication
+        app.watch()
         backupViewModel.copyIfDue()
+    }
+
+    // Not in onStart, which is skipped after the question about notifications: only then can the timer be shown.
+    override fun onResume() {
+        super.onResume()
+        val app = application as HabitsApplication
+        app.scope.launch { app.timer.check() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -55,7 +70,16 @@ class MainActivity : ComponentActivity() {
                 val app = application as HabitsApplication
                 val settings by app.settings.state.collectAsStateWithLifecycle()
                 CompositionLocalProvider(LocalAppSettings provides settings) {
-                    HabitsApp(viewModel, backupViewModel, app.homeOptions, onSettings = app.settings::save)
+                    HabitsApp(
+                        viewModel, backupViewModel, app.homeOptions, app.timer,
+                        onSettings = app.settings::save,
+                        onLanguage = {
+                            saveAppLanguage(it)
+                            // Later versions do this by themselves.
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) recreate()
+                            app.scope.launch { app.refresh(app.currentState()) }
+                        },
+                    )
                 }
             }
         }
@@ -67,7 +91,9 @@ private fun HabitsApp(
     viewModel: TodayViewModel,
     backupViewModel: BackupViewModel,
     optionsStore: HomeOptionsStore,
+    timerStore: HabitTimerStore,
     onSettings: (AppSettings) -> Unit,
+    onLanguage: (AppLanguage) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var openHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -81,7 +107,22 @@ private fun HabitsApp(
     val options by optionsStore.state.collectAsStateWithLifecycle()
     var showStatistics by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    val timer by timerStore.state.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    /** The habit and day for a new timer. */
+    var timerHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var timerDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var showTimer by rememberSaveable { mutableStateOf(false) }
     val todayListState = rememberLazyListState()
+
+    // The alarm for the end can be late, but not while the app is open.
+    LaunchedEffect(timer) {
+        val running = timer ?: return@LaunchedEffect
+        if (running.length == null || running.since == null) return@LaunchedEffect
+        delay(running.shown(System.currentTimeMillis()))
+        // Not in this scope, because recording ends the timer, which cancels it.
+        scope.launch { timerStore.check() }
+    }
 
     DateChangeEffect(viewModel::refreshDate)
 
@@ -107,11 +148,28 @@ private fun HabitsApp(
             category = options.category?.takeIf { it in loaded.categories }.orEmpty(),
             typeLocked = history != null && (history.amounts.isNotEmpty() || history.skipped.isNotEmpty()),
             reminders = history?.reminders.orEmpty(),
+            nextStepId = history?.let { known -> (known.amounts.values.flatMap { it.steps } + known.habit.steps.map { it.id }).maxOrNull() }.let { (it ?: 0) + 1 },
             onSave = { new, color, reminders ->
                 if (habit == null) viewModel.addHabit(new, color, reminders) else viewModel.editHabit(habit, new, color, reminders)
                 showForm = false
             },
             onCancel = { showForm = false },
+        )
+    } else if (showTimer && (timer != null || find(timerHabitId) != null)) {
+        BackHandler { showTimer = false }
+        val date = timerDate ?: loaded.date
+        val row = remember(loaded, date, timerHabitId) { loaded.on(date).scheduled.find { it.id == timerHabitId } }
+        TimerScreen(
+            row,
+            timer,
+            TimerActions(
+                start = { length -> row?.let { timerStore.start(it, date, length) } },
+                stop = timerStore::stop,
+                goOn = timerStore::goOn,
+                record = { scope.launch { timerStore.record() }; showTimer = false },
+                discard = { timerStore.discard(); showTimer = false },
+            ),
+            onBack = { showTimer = false },
         )
     } else if (open != null) {
         BackHandler { openHabitId = null }
@@ -135,6 +193,8 @@ private fun HabitsApp(
                     viewModel.deleteHabit(open.habit.id)
                     openHabitId = null
                 },
+                onToggleStep = { date, step -> viewModel.toggleStep(open.habit.id, date, step, open.habit.steps.map { it.id }.toSet()) },
+                onSetNote = { date, text -> viewModel.setNote(open.habit.id, date, text) },
                 onNext = ids.getOrNull(index + 1)?.takeIf { index >= 0 }?.let { { openHabitId = it } },
                 onPrevious = ids.getOrNull(index - 1)?.let { { openHabitId = it } },
             )
@@ -161,6 +221,9 @@ private fun HabitsApp(
                     ::startWeekly, ::stopWeekly, ::messageShown, ::noPicker,
                 )
             },
+            pauses = loaded.pauses,
+            pauseActions = PauseActions(viewModel::setPause, viewModel::deletePause, viewModel::endPause),
+            onLanguage = onLanguage,
             onBack = { showSettings = false },
         )
     } else if (showStatistics) {
@@ -196,12 +259,21 @@ private fun HabitsApp(
                     optionsStore.save(options.copy(order = HabitOrder.OWN))
                     showReorder = true
                 },
+                toggleStep = viewModel::toggleStep,
+                setNote = viewModel::setNote,
+                openTimer = { id, date ->
+                    timerHabitId = id
+                    timerDate = date
+                    showTimer = true
+                },
+                endPause = viewModel::endPause,
             ),
             onOptions = optionsStore::save,
             onOpenDay = { earlierDay = it.takeIf { it < loaded.date } },
             onOpenStatistics = { showStatistics = true },
             onOpenSettings = { showSettings = true },
             onAdd = { edit(null) },
+            timer = timer,
         )
     }
 }

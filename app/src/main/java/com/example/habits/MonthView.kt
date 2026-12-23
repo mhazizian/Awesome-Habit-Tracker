@@ -165,7 +165,7 @@ private fun PickerDay(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                number.toString(),
+                amountText(number.toDouble()),
                 modifier = Modifier.clearAndSetSemantics {},
                 color = when {
                     selected -> colors.onPrimary
