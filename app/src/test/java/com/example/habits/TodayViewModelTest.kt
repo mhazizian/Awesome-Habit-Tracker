@@ -50,7 +50,7 @@ class TodayViewModelTest {
         now = at(time)
         viewModel = TodayViewModel(dao) { now.atZone(zone).toLocalDate() }
         screen.launch { viewModel.state.collect {} }
-        viewModel.addHabit("  Read ", DayOfWeek.entries.toSet())
+        viewModel.addHabit("  Read ", DayOfWeek.entries.toSet(), now.atZone(zone).toLocalDate())
         dispatcher.scheduler.runCurrent()
     }
 
@@ -144,7 +144,7 @@ class TodayViewModelTest {
     private val history get() = viewModel.state.value!!.histories.single()
 
     private fun edit(days: Set<DayOfWeek>) {
-        viewModel.editHabit(history.habit, "Read", days)
+        viewModel.editHabit(history.habit, "Read", days, history.habit.createdOn)
         dispatcher.scheduler.runCurrent()
     }
 
@@ -187,10 +187,24 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `an earlier start date turns unmarked days into missed ones`() {
+        start("2026-12-23T12:00")
+        check()
+        viewModel.setDone(row.id, LocalDate.of(2026, 12, 20), true)
+        viewModel.editHabit(history.habit, "Read", history.habit.weekdays, LocalDate.of(2026, 12, 19))
+        dispatcher.scheduler.runCurrent()
+        val today = LocalDate.of(2026, 12, 23)
+        assertEquals(DayMark.NOT_SCHEDULED, history.mark(LocalDate.of(2026, 12, 18)))
+        assertEquals(DayMark.OPEN, history.mark(LocalDate.of(2026, 12, 19)))
+        assertEquals(Share(2, 5), trend(listOf(history), today).recent)
+        assertTrue(dao.past.value.isEmpty())
+    }
+
+    @Test
     fun `renaming keeps the schedule and history`() {
         start("2026-12-23T12:00")
         check()
-        viewModel.editHabit(history.habit, " Read more ", history.habit.weekdays)
+        viewModel.editHabit(history.habit, " Read more ", history.habit.weekdays, history.habit.createdOn)
         dispatcher.scheduler.runCurrent()
         assertEquals("Read more", row.name)
         assertTrue(row.doneToday)

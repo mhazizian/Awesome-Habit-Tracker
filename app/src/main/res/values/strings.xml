@@ -26,6 +26,7 @@
 
     <string name="back">Back</string>
     <string name="edit">Edit</string>
+    <string name="since">Since %1$s</string>
     <string name="every_day">Every day</string>
     <string name="archived">Archived</string>
     <string name="current_streak">Current streak</string>
@@ -71,6 +72,9 @@
     <string name="habit_days">Days</string>
     <string name="habit_days_required">Choose at least one day</string>
     <string name="habit_days_from_today">The new days apply from today. Earlier days stay as they were.</string>
+    <string name="start_date">Start date</string>
+    <string name="start_date_help">Scheduled days from this date on count as missed unless you mark them done.</string>
+    <string name="ok">OK</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
 </resources>

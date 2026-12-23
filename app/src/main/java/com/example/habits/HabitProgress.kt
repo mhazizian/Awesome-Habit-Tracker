@@ -16,7 +16,7 @@ data class HabitHistory(val habit: Habit, val done: Set<LocalDate>, val pastSche
         return date.dayOfWeek in (past?.weekdays ?: habit.activeWeekdays)
     }
 
-    /** Days before the habit existed count as not scheduled, unless they were marked done. */
+    /** Days before the start date count as not scheduled, unless they were marked done. */
     fun mark(date: LocalDate): DayMark = when {
         date in done -> DayMark.DONE
         date >= habit.createdOn && isScheduled(date) -> DayMark.OPEN

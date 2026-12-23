@@ -27,6 +27,7 @@ data class Habit(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val name: String,
     val weekdays: Set<DayOfWeek>,
+    /** The start date. The user can change it, so it is not always the day the habit was added. */
     val createdOn: LocalDate,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
 )

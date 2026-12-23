@@ -59,8 +59,13 @@ private fun HabitsApp(viewModel: TodayViewModel) {
         BackHandler { showForm = false }
         HabitFormScreen(
             habit = open?.habit,
-            onSave = { name, weekdays ->
-                if (open == null) viewModel.addHabit(name, weekdays) else viewModel.editHabit(open.habit, name, weekdays)
+            today = loaded.date,
+            onSave = { name, weekdays, startDate ->
+                if (open == null) {
+                    viewModel.addHabit(name, weekdays, startDate)
+                } else {
+                    viewModel.editHabit(open.habit, name, weekdays, startDate)
+                }
                 showForm = false
             },
             onCancel = { showForm = false },

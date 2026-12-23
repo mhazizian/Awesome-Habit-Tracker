@@ -101,6 +101,14 @@ fun HabitDetailsScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyLarge,
                 )
+                Text(
+                    stringResource(
+                        R.string.since,
+                        mediumDate(habit.createdOn, LocalConfiguration.current.locales[0]),
+                    ),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
             Stats(history, today)
             HorizontalDivider()

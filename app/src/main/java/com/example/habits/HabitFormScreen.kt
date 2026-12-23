@@ -1,5 +1,6 @@
 package com.example.habits
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -13,13 +14,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,6 +50,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.core.text.util.LocalePreferences
 import java.time.DayOfWeek
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -49,11 +62,13 @@ import java.util.Locale
 @Composable
 fun HabitFormScreen(
     habit: Habit?,
-    onSave: (name: String, weekdays: Set<DayOfWeek>) -> Unit,
+    today: LocalDate,
+    onSave: (name: String, weekdays: Set<DayOfWeek>, startDate: LocalDate) -> Unit,
     onCancel: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(habit?.name.orEmpty()) }
     var weekdays by rememberSaveable { mutableStateOf(habit?.weekdays ?: DayOfWeek.entries.toSet()) }
+    var startDate by rememberSaveable { mutableStateOf(habit?.createdOn ?: today) }
     val nameFocus = remember { FocusRequester() }
     // When editing, the change may only concern the days, so the keyboard stays closed.
     LaunchedEffect(Unit) { if (habit == null) nameFocus.requestFocus() }
@@ -91,12 +106,16 @@ fun HabitFormScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
+            StartDatePicker(startDate, today, onChange = { startDate = it })
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
             ) {
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
-                Button(onClick = { onSave(name, weekdays) }, enabled = name.isNotBlank() && weekdays.isNotEmpty()) {
+                Button(
+                    onClick = { onSave(name, weekdays, startDate) },
+                    enabled = name.isNotBlank() && weekdays.isNotEmpty(),
+                ) {
                     Text(stringResource(R.string.save))
                 }
             }
@@ -139,6 +158,62 @@ private fun WeekdayPicker(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StartDatePicker(date: LocalDate, today: LocalDate, onChange: (LocalDate) -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.start_date), style = MaterialTheme.typography.titleSmall)
+        OutlinedButton(
+            onClick = { open = true },
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        ) {
+            Text(mediumDate(date, locale))
+        }
+        Text(
+            stringResource(R.string.start_date_help),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    if (open) {
+        val state = rememberDatePickerState(
+            initialSelectedDateMillis = date.toUtcMillis(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis <= today.toUtcMillis()
+                override fun isSelectableYear(year: Int) = year <= today.year
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { open = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        state.selectedDateMillis?.let { onChange(utcMillisToDate(it)) }
+                        open = false
+                    },
+                    enabled = state.selectedDateMillis != null,
+                ) {
+                    Text(stringResource(R.string.ok))
+                }
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text(stringResource(R.string.cancel)) } },
+        ) {
+            DatePicker(state)
+        }
+    }
+}
+
+// The date picker works with midnight UTC whatever the phone's time zone, so these must not use the local zone.
+fun LocalDate.toUtcMillis(): Long = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+fun utcMillisToDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+
+fun mediumDate(date: LocalDate, locale: Locale): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).format(date)
+
 fun weekFrom(first: DayOfWeek): List<DayOfWeek> = List(7) { first.plus(it.toLong()) }
 
 /** Follows the phone's regional setting. The library names days "mon", "tue" and so on. */
@@ -152,6 +227,6 @@ fun firstDayOfWeek(locale: Locale): DayOfWeek {
 @Composable
 private fun HabitFormScreenPreview() {
     HabitsTheme {
-        HabitFormScreen(habit = null, onSave = { _, _ -> }, onCancel = {})
+        HabitFormScreen(habit = null, today = LocalDate.of(2026, 12, 23), onSave = { _, _, _ -> }, onCancel = {})
     }
 }

@@ -9,6 +9,7 @@ import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -81,7 +82,7 @@ class HabitProgressTest {
     }
 
     @Test
-    fun `days before the habit was created are not missed`() {
+    fun `days before the start date are not missed`() {
         val new = habit(createdOn = wednesday)
         assertEquals(NOT_SCHEDULED, dayMark(new, emptySet(), wednesday.minusDays(1)))
         assertEquals(DONE, dayMark(new, daysAgo(1), wednesday.minusDays(1)))
@@ -110,6 +111,20 @@ class HabitProgressTest {
         assertEquals(64, converters.weekdaysToBits(setOf(SUNDAY)))
         assertEquals("2026-12-23", converters.dateToText(wednesday))
         assertEquals(wednesday, converters.textToDate("2026-12-23"))
+    }
+
+    @Test
+    fun `date picker dates do not shift with the time zone`() {
+        val zone = TimeZone.getDefault()
+        try {
+            for (id in listOf("Pacific/Kiritimati", "America/Toronto", "Asia/Tehran")) {
+                TimeZone.setDefault(TimeZone.getTimeZone(id))
+                assertEquals(wednesday, utcMillisToDate(wednesday.toUtcMillis()))
+                assertEquals(0L, LocalDate.of(1970, 1, 1).toUtcMillis())
+            }
+        } finally {
+            TimeZone.setDefault(zone)
+        }
     }
 
     @Test

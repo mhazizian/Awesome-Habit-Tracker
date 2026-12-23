@@ -34,14 +34,14 @@ class TodayViewModel(
         }
     }
 
-    fun addHabit(name: String, weekdays: Set<DayOfWeek>) {
+    fun addHabit(name: String, weekdays: Set<DayOfWeek>, startDate: LocalDate) {
         viewModelScope.launch {
-            dao.add(Habit(name = name.trim(), weekdays = weekdays, createdOn = currentDate()))
+            dao.add(Habit(name = name.trim(), weekdays = weekdays, createdOn = startDate))
         }
     }
 
-    fun editHabit(habit: Habit, name: String, weekdays: Set<DayOfWeek>) =
-        change(habit, habit.copy(name = name.trim(), weekdays = weekdays))
+    fun editHabit(habit: Habit, name: String, weekdays: Set<DayOfWeek>, startDate: LocalDate) =
+        change(habit, habit.copy(name = name.trim(), weekdays = weekdays, createdOn = startDate))
 
     fun setArchived(habit: Habit, archived: Boolean) = change(habit, habit.copy(archived = archived))
 

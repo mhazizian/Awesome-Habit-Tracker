@@ -20,7 +20,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - English only. Layouts must still work right to left.
 - Week starts on the day set by the phone's region.
 - Habits not scheduled today are listed below the others, without a check button, and do not count in "2 of 4 done".
-- Days before a habit was added show as not scheduled, not missed. They can still be marked done.
+- Each habit has a start date: today by default, never in the future, and editable. Days before it show as not scheduled and can still be marked done; unmarked days after it count as missed.
 - Changing a habit's days applies from today on. Earlier days keep the old schedule, so an edit never breaks a past streak.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
 - Trends show 12 calendar weeks as bars, and compare the last 28 days with the 28 before, in percentage points.
