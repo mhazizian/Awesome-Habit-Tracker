@@ -5,13 +5,14 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-The Android project builds and shows an empty home screen. No habit features, database or unit tests yet.
+Step 1 of the build order in `design/design.md` is done: the Today screen, adding a habit, check-off, and storage in Room.
+Habits cannot be edited or deleted yet, so do not add test habits on the phone; use the emulator.
 Update this section when that changes.
 
 ## Decisions
 
 - Kotlin and Jetpack Compose (Material 3), one `app` module until there is a real reason to split.
-- Data stays on the phone (Room). No account, server, analytics or `INTERNET` permission in the first version.
+- Data stays on the phone (Room 3, package `androidx.room3`, with KSP). Exported schemas in `app/schemas` are committed. No account, server, analytics or `INTERNET` permission in the first version.
 - Minimum Android 10 (API 29), target API 37, compiled against 37.1 because current Compose needs it.
 - Cloud backup is off, so losing the phone loses the history until an export feature exists. Direct phone-to-phone transfer is allowed.
 - Design, colours and proposed build order: `design/design.md`. Read it before any UI work.

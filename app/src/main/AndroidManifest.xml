@@ -3,6 +3,7 @@
 
     <!-- Cloud backup is off so habit data stays on the phone. -->
     <application
+        android:name=".HabitsApplication"
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"

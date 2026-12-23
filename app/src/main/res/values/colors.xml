@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#1F6F54</color>
+    <color name="ic_launcher_background">#8F5200</color>
+    <!-- Shown while the app starts. Matches the background in Theme.kt. -->
+    <color name="window_background">#FFF9F1</color>
 </resources>

@@ -1,5 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">Habits</string>
-    <string name="home_empty">No habits yet</string>
+
+    <string name="today_title">Today</string>
+    <string name="today_subtitle">%1$s · %2$s</string>
+    <string name="today_progress" tools:ignore="PluralsCandidate">%1$d of %2$d done</string>
+    <string name="today_all_done">all done</string>
+    <string name="today_nothing_scheduled">nothing scheduled</string>
+    <string name="today_empty">No habits yet. Tap + to add your first one.</string>
+    <string name="not_scheduled_today">Not scheduled today</string>
+    <string name="streak_none">No streak yet</string>
+    <plurals name="streak_days">
+        <item quantity="one">%d-day streak</item>
+        <item quantity="other">%d-day streak</item>
+    </plurals>
+    <string name="week_summary" tools:ignore="PluralsCandidate">Previous 6 days: %1$d done, %2$d missed</string>
+    <string name="state_done">Done</string>
+    <string name="state_not_done">Not done</string>
+
+    <string name="add_habit">Add habit</string>
+    <string name="habit_name">Name</string>
+    <string name="habit_days">Days</string>
+    <string name="habit_days_required">Choose at least one day</string>
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
 </resources>

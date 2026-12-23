@@ -2,7 +2,7 @@
 
 A native Android habit tracker that works offline and keeps its data on the phone.
 
-Status: the project builds an empty app; habit features have not been started.
+Status: you can add habits, check them off each day and see streaks. Editing, deleting and export are not built yet.
 
 ## Requirements
 

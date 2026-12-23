@@ -1,0 +1,110 @@
+package com.example.habits
+
+import com.example.habits.DayMark.DONE
+import com.example.habits.DayMark.NOT_SCHEDULED
+import com.example.habits.DayMark.OPEN
+import java.time.DayOfWeek
+import java.time.DayOfWeek.MONDAY
+import java.time.DayOfWeek.SATURDAY
+import java.time.DayOfWeek.SUNDAY
+import java.time.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class HabitProgressTest {
+    private val wednesday = LocalDate.of(2026, 12, 23)
+    private val everyDay = DayOfWeek.entries.toSet()
+    private val weekdaysOnly = everyDay - SATURDAY - SUNDAY
+
+    private fun habit(days: Set<DayOfWeek> = everyDay, createdOn: LocalDate = LocalDate.of(2020, 1, 1), id: Long = 1) =
+        Habit(id = id, name = "Read", weekdays = days, createdOn = createdOn)
+
+    private fun daysAgo(vararg days: Long) = days.map { wednesday.minusDays(it) }.toSet()
+
+    @Test
+    fun `streak is zero without completions`() {
+        assertEquals(0, streak(habit(), emptySet(), wednesday))
+    }
+
+    @Test
+    fun `today adds to the streak when done and does not break it while open`() {
+        assertEquals(2, streak(habit(), daysAgo(1, 2), wednesday))
+        assertEquals(3, streak(habit(), daysAgo(0, 1, 2), wednesday))
+    }
+
+    @Test
+    fun `a missed scheduled day ends the streak`() {
+        assertEquals(1, streak(habit(), daysAgo(0, 2, 3), wednesday))
+        assertEquals(0, streak(habit(), daysAgo(2, 3), wednesday))
+    }
+
+    @Test
+    fun `unscheduled days neither break nor add to the streak`() {
+        // Thursday to Wednesday, including a Saturday that was done although not scheduled.
+        assertEquals(5, streak(habit(weekdaysOnly), daysAgo(0, 1, 2, 4, 5, 6), wednesday))
+    }
+
+    @Test
+    fun `a weekly habit counts one per week`() {
+        assertEquals(3, streak(habit(setOf(MONDAY)), daysAgo(2, 9, 16), wednesday))
+    }
+
+    @Test
+    fun `streak continues over leap day and new year`() {
+        val march = LocalDate.of(2028, 3, 1)
+        assertEquals(3, streak(habit(), setOf(march, LocalDate.of(2028, 2, 29), LocalDate.of(2028, 2, 28)), march))
+        val newYear = LocalDate.of(2027, 1, 1)
+        assertEquals(2, streak(habit(), setOf(newYear, LocalDate.of(2026, 12, 31)), newYear))
+    }
+
+    @Test
+    fun `week runs from six days ago to today`() {
+        val state = todayState(
+            listOf(habit(weekdaysOnly)),
+            daysAgo(6, 5, 1).map { Completion(1, it) },
+            wednesday,
+        )
+        assertEquals(
+            listOf(DONE, DONE, NOT_SCHEDULED, NOT_SCHEDULED, OPEN, DONE, OPEN),
+            state.scheduled.single().week,
+        )
+    }
+
+    @Test
+    fun `days before the habit was created are not missed`() {
+        val new = habit(createdOn = wednesday)
+        assertEquals(NOT_SCHEDULED, dayMark(new, emptySet(), wednesday.minusDays(1)))
+        assertEquals(DONE, dayMark(new, daysAgo(1), wednesday.minusDays(1)))
+        assertEquals(OPEN, dayMark(new, emptySet(), wednesday))
+    }
+
+    @Test
+    fun `only habits scheduled today count towards progress`() {
+        val state = todayState(
+            listOf(habit(id = 1), habit(setOf(MONDAY), id = 2), habit(id = 3)),
+            listOf(Completion(3, wednesday), Completion(2, wednesday.minusDays(2))),
+            wednesday,
+        )
+        assertEquals(listOf(1L to false, 3L to true), state.scheduled.map { it.id to it.doneToday })
+        assertEquals(listOf(2L), state.notScheduled.map { it.id })
+        assertEquals(1, state.doneCount)
+    }
+
+    @Test
+    fun `stored weekdays and dates keep their meaning`() {
+        val converters = Converters()
+        for (days in listOf(everyDay, weekdaysOnly, setOf(MONDAY), setOf(SUNDAY))) {
+            assertEquals(days, converters.bitsToWeekdays(converters.weekdaysToBits(days)))
+        }
+        assertEquals(1, converters.weekdaysToBits(setOf(MONDAY)))
+        assertEquals(64, converters.weekdaysToBits(setOf(SUNDAY)))
+        assertEquals("2026-12-23", converters.dateToText(wednesday))
+        assertEquals(wednesday, converters.textToDate("2026-12-23"))
+    }
+
+    @Test
+    fun `week starts on the chosen day`() {
+        assertEquals(everyDay.toList(), weekFrom(MONDAY))
+        assertEquals(listOf(SATURDAY, SUNDAY, MONDAY), weekFrom(SATURDAY).take(3))
+    }
+}

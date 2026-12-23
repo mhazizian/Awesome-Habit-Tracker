@@ -1,0 +1,163 @@
+package com.example.habits
+
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** Checks a habit off while the clock crosses midnight, daylight saving changes and time zones. */
+@OptIn(ExperimentalCoroutinesApi::class)
+class TodayViewModelTest {
+    private val toronto = ZoneId.of("America/Toronto")
+    private val dispatcher = StandardTestDispatcher()
+    private val screen = CoroutineScope(dispatcher)
+    private val dao = FakeDao()
+    private var zone = toronto
+    private var now = at("2026-12-23T12:00")
+    private lateinit var viewModel: TodayViewModel
+
+    private val row get() = viewModel.state.value!!.scheduled.single()
+
+    @Before
+    fun setUp() = Dispatchers.setMain(dispatcher)
+
+    @After
+    fun tearDown() {
+        screen.cancel()
+        Dispatchers.resetMain()
+    }
+
+    private fun at(localTime: String) = LocalDateTime.parse(localTime).atZone(zone).toInstant()
+
+    /** Opens the app at [time] and adds a daily habit. */
+    private fun start(time: String) {
+        now = at(time)
+        viewModel = TodayViewModel(dao) { now.atZone(zone).toLocalDate() }
+        screen.launch { viewModel.state.collect {} }
+        viewModel.addHabit("  Read ", DayOfWeek.entries.toSet())
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun refresh() {
+        viewModel.refreshDate()
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun check(done: Boolean = true) {
+        viewModel.setDone(row.id, viewModel.state.value!!.date, done)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun `new habit is trimmed and starts today`() {
+        start("2026-12-23T12:00")
+        val habit = dao.habits.value.single()
+        assertEquals("Read", habit.name)
+        assertEquals(LocalDate.of(2026, 12, 23), habit.createdOn)
+    }
+
+    @Test
+    fun `check and uncheck`() {
+        start("2026-12-23T12:00")
+        check()
+        assertTrue(row.doneToday)
+        assertEquals(1, row.streak)
+        check(done = false)
+        assertFalse(row.doneToday)
+        assertEquals(0, row.streak)
+    }
+
+    @Test
+    fun `midnight opens a new day and keeps the streak`() {
+        start("2026-12-23T23:59")
+        check()
+        now = at("2026-12-24T00:01")
+        refresh()
+        assertFalse(row.doneToday)
+        assertEquals(1, row.streak)
+        check()
+        assertEquals(2, row.streak)
+    }
+
+    @Test
+    fun `a tap just after midnight counts for the day on screen`() {
+        start("2026-12-23T23:59")
+        now = at("2026-12-24T00:01")
+        check()
+        assertEquals(LocalDate.of(2026, 12, 23), dao.completions.value.single().date)
+    }
+
+    @Test
+    fun `streak survives the 23 hour day`() = checkThreeEvenings("2026-03-07T23:30", "2026-03-08T23:30", "2026-03-09T23:30")
+
+    @Test
+    fun `streak survives the 25 hour day`() = checkThreeEvenings("2026-10-31T23:30", "2026-11-01T23:30", "2026-11-02T23:30")
+
+    private fun checkThreeEvenings(first: String, vararg later: String) {
+        start(first)
+        check()
+        for (evening in later) {
+            now = at(evening)
+            refresh()
+            assertFalse(row.doneToday)
+            check()
+        }
+        assertEquals(3, row.streak)
+    }
+
+    @Test
+    fun `flying east and back west keeps every completion`() {
+        start("2026-12-23T20:00")
+        check()
+        zone = ZoneId.of("Asia/Tehran") // already the 24th there
+        refresh()
+        assertFalse(row.doneToday)
+        check()
+        assertEquals(2, row.streak)
+
+        zone = toronto // back to the 23rd: the 24th is not counted yet
+        refresh()
+        assertTrue(row.doneToday)
+        assertEquals(1, row.streak)
+        now = at("2026-12-24T09:00")
+        refresh()
+        assertTrue(row.doneToday)
+        assertEquals(2, row.streak)
+    }
+
+    private class FakeDao : HabitDao {
+        val habits = MutableStateFlow(emptyList<Habit>())
+        val completions = MutableStateFlow(emptyList<Completion>())
+
+        override fun habits() = habits
+        override fun completions() = completions
+
+        override suspend fun add(habit: Habit): Long {
+            val id = habits.value.size + 1L
+            habits.update { it + habit.copy(id = id) }
+            return id
+        }
+
+        override suspend fun markDone(completion: Completion) =
+            completions.update { if (completion in it) it else it + completion }
+
+        override suspend fun markNotDone(habitId: Long, date: LocalDate) =
+            completions.update { it - Completion(habitId, date) }
+    }
+}
