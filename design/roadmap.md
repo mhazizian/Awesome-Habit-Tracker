@@ -23,11 +23,13 @@ Batch 4, keeping the data safe (2026-12-23): export and import of everything in 
 
 Batch 5, flexible schedules (2026-12-23): every few days, days of the month, a number of times a week or month with streaks in weeks or months, and an optional end date. Database version 6, backup format 2.
 
+Week chart and menu (2026-12-23) **[asked]**: the seven squares became columns with a count and five distinct colours, also on the statistics page; the options menu has three items, with sorting and display options in a sheet.
+
 ## Batch 6: reminders and widgets (next)
 
 - One or more optional reminder times per habit, on chosen days, with "Done" and "Skip" in the notification. No reminder once it is done.
 - An optional evening summary of what is left.
-- A widget for the phone's home screen: today's habits with check buttons, and one with the seven squares.
+- A widget for the phone's home screen: today's habits with check buttons, and one with the week chart.
 
 ## Batch 7: comfort
 
