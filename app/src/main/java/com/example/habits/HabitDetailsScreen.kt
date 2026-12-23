@@ -65,6 +65,8 @@ import java.time.format.TextStyle
 fun HabitDetailsScreen(
     history: HabitHistory,
     today: LocalDate,
+    period: Period,
+    onPeriod: (Period) -> Unit,
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onSetDone: (date: LocalDate, done: Boolean) -> Unit,
@@ -97,9 +99,11 @@ fun HabitDetailsScreen(
             SwipeBox(onSwipeToEnd = onPrevious, onSwipeToStart = onNext) { NameArea(habit, onNext, onPrevious) }
             Stats(history, today)
             HorizontalDivider()
-            TrendSection(listOf(history), today)
-            HorizontalDivider()
             Calendar(history, today, onSetDone)
+            HorizontalDivider()
+            PeriodSwitch(period, onPeriod, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
+            val histories = remember(history) { listOf(history) }
+            StatisticsSections(rememberStatistics(histories, period, today), today, history)
             HorizontalDivider()
             FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
                 TextButton(onClick = { onSetArchived(!habit.archived) }) {
@@ -250,6 +254,14 @@ private fun Calendar(history: HabitHistory, today: LocalDate, onSetDone: (LocalD
     }
 }
 
+@StringRes
+fun markText(mark: DayMark, isPast: Boolean): Int = when (mark) {
+    DayMark.DONE -> R.string.state_done
+    DayMark.NOT_SCHEDULED -> R.string.state_not_scheduled
+    DayMark.SKIPPED -> R.string.state_skipped
+    DayMark.OPEN -> if (isPast) R.string.state_missed else R.string.state_not_done
+}
+
 /** Uses the same marks as the dots on the Today screen: filled = done, ring = missed, grey = skipped, outlined in colour = today. */
 @Composable
 private fun Day(
@@ -266,15 +278,7 @@ private fun Day(
     val fullDate = remember(date, locale) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(date)
     }
-    val state = stringResource(
-        when {
-            done -> R.string.state_done
-            mark == DayMark.NOT_SCHEDULED -> R.string.state_not_scheduled
-            mark == DayMark.SKIPPED -> R.string.state_skipped
-            date < today -> R.string.state_missed
-            else -> R.string.state_not_done
-        },
-    )
+    val state = stringResource(markText(mark, isPast = date < today))
     val ring = when {
         date == today -> Modifier.border(2.dp, colors.primary, CircleShape)
         mark == DayMark.OPEN && !future -> Modifier.border(1.5.dp, colors.outline, CircleShape)
@@ -331,6 +335,8 @@ private fun HabitDetailsScreenPreview() {
                 pastSchedules = emptyList(),
             ),
             today = today,
+            period = Period.MONTHS_3,
+            onPeriod = {},
             onBack = {},
             onEdit = {},
             onSetDone = { _, _ -> },

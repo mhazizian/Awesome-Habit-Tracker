@@ -92,23 +92,82 @@
     <string name="share_short">%1$d/%2$d</string>
     <string name="percent">%1$d%%</string>
     <string name="trend">Trend</string>
-    <string name="last_28_days">Last 28 days: %1$d%% done</string>
-    <string name="last_28_days_none">Last 28 days: nothing to count yet</string>
+    <string name="period_4_weeks">4 weeks</string>
+    <string name="period_3_months">3 months</string>
+    <string name="period_year">1 year</string>
+    <string name="period_all">Everything</string>
+    <string name="labelled">%1$s: %2$s</string>
+    <string name="share_nothing">nothing to count</string>
+    <string name="nothing_to_count">Nothing to count yet</string>
+    <string name="share_percent" tools:ignore="PluralsCandidate">%1$d of %2$d done (%3$d%%)</string>
+    <string name="share_few_days" tools:ignore="PluralsCandidate">%1$d of %2$d done, too few for a percentage</string>
     <plurals name="change_up">
-        <item quantity="one">Up %d point from the 28 days before</item>
-        <item quantity="other">Up %d points from the 28 days before</item>
+        <item quantity="one">Up %d point from the period before</item>
+        <item quantity="other">Up %d points from the period before</item>
     </plurals>
     <plurals name="change_down">
-        <item quantity="one">Down %d point from the 28 days before</item>
-        <item quantity="other">Down %d points from the 28 days before</item>
+        <item quantity="one">Down %d point from the period before</item>
+        <item quantity="other">Down %d points from the period before</item>
     </plurals>
-    <string name="change_none">Same as the 28 days before</string>
-    <string name="change_unknown">No earlier days to compare with yet</string>
-    <string name="week_share" tools:ignore="PluralsCandidate">Week of %1$s: %2$d of %3$d done (%4$d%%)</string>
-    <string name="week_nothing">Week of %1$s: nothing to count</string>
+    <string name="change_none">Same as the period before</string>
+    <string name="change_unknown">Too few days to compare with the period before</string>
+    <string name="week_of">Week of %1$s: %2$s</string>
     <string name="this_week">This week</string>
+    <string name="this_month">This month</string>
+    <string name="pale_bars" tools:ignore="PluralsCandidate">Pale bars have fewer than %1$d scheduled days behind them.</string>
+    <string name="day_by_day">Day by day</string>
+    <string name="open_day">Open this day</string>
+    <string name="weekdays">Weekdays</string>
+    <string name="weekdays_extremes">Best on %1$s, weakest on %2$s</string>
+    <string name="weekdays_even">About the same on every day</string>
+    <string name="weekdays_unknown">Too few days to compare weekdays</string>
+    <string name="months">Months</string>
+    <plurals name="month_up">
+        <item quantity="one">This month is %d point above the last one</item>
+        <item quantity="other">This month is %d points above the last one</item>
+    </plurals>
+    <plurals name="month_down">
+        <item quantity="one">This month is %d point below the last one</item>
+        <item quantity="other">This month is %d points below the last one</item>
+    </plurals>
+    <string name="month_same">This month is the same as the last one</string>
+    <string name="month_unknown">Too few days to compare this month with the last one</string>
+    <string name="streak_history">Streak history</string>
+    <string name="streak_history_none">No streaks in this period</string>
+    <plurals name="streak_average">
+        <item quantity="one">%1$d streak, %2$s days long</item>
+        <item quantity="other">%1$d streaks, %2$s days long on average</item>
+    </plurals>
+    <plurals name="days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="date_since">Since %1$s</string>
+    <string name="perfect_days">Perfect days</string>
+    <string name="perfect_share" tools:ignore="PluralsCandidate">%1$d of %2$d days (%3$d%%)</string>
+    <plurals name="perfect_count">
+        <item quantity="one">%1$d of %2$d day</item>
+        <item quantity="other">%1$d of %2$d days</item>
+    </plurals>
+    <string name="perfect_days_help">Days on which everything scheduled was done.</string>
+    <string name="perfect_run">Longest run: %1$s (%2$s)</string>
+    <string name="recovery">After a miss</string>
+    <string name="recovery_none">Nothing was missed in this period</string>
+    <plurals name="recovery_next">
+        <item quantity="one">Done again at the next scheduled time: %1$d of %2$d time</item>
+        <item quantity="other">Done again at the next scheduled time: %1$d of %2$d times</item>
+    </plurals>
+    <string name="recovery_average">On average %1$s scheduled days are missed in a row.</string>
+    <string name="recovery_few">Too few misses for an average.</string>
+    <string name="changes">What changed</string>
+    <string name="changes_all">Choose a shorter period to compare it with the one before.</string>
+    <string name="changes_unknown">Too few days to compare with the period before</string>
+    <string name="changes_none">No habit changed</string>
+    <string name="improved">Improved most</string>
+    <string name="worsened">Got worse most</string>
+    <string name="from_to">%1$d%% → %2$d%%</string>
     <string name="by_habit">By habit</string>
-    <string name="by_habit_help">Share of scheduled days done in the last 28 days.</string>
+    <string name="by_habit_help">Share of scheduled days done in this period.</string>
 
     <string name="add_habit">Add habit</string>
     <string name="edit_habit">Edit habit</string>

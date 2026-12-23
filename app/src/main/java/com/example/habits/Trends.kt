@@ -1,21 +1,26 @@
 package com.example.habits
 
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.temporal.TemporalAdjusters
 import kotlin.math.roundToInt
 
 /** How many of the [due] habit days were [done]. */
 data class Share(val done: Int, val due: Int) {
     /** Null when nothing was due, which is not the same as 0%. */
     val percent: Int? get() = if (due == 0) null else (100.0 * done / due).roundToInt()
+
+    /** Null as well when so few days are behind it that a percentage would mislead. */
+    val reliablePercent: Int? get() = percent.takeIf { due >= MIN_DAYS }
+
+    companion object {
+        const val MIN_DAYS = 7
+    }
 }
 
 data class DatedShare(val date: LocalDate, val share: Share)
 
 data class Trend(val recent: Share, val before: Share) {
-    /** In percentage points, matching the rounded percentages on screen. */
-    val change: Int? get() = recent.percent?.let { now -> before.percent?.let { now - it } }
+    /** In percentage points, matching the rounded percentages on screen. Null when either side is too short. */
+    val change: Int? get() = recent.reliablePercent?.let { now -> before.reliablePercent?.let { now - it } }
 }
 
 /**
@@ -49,16 +54,3 @@ fun share(
 fun sevenDays(histories: List<HabitHistory>, today: LocalDate, until: LocalDate = today): List<DatedShare> =
     (6L downTo 0L).map { until.minusDays(it) }
         .map { DatedShare(it, share(histories, it, it, today, countOpenToday = true)) }
-
-/** One share per calendar week, dated by its first day, oldest first, ending with the current week. */
-fun weeklyShares(histories: List<HabitHistory>, today: LocalDate, firstDay: DayOfWeek, weeks: Int = 12): List<DatedShare> {
-    val current = today.with(TemporalAdjusters.previousOrSame(firstDay))
-    return (weeks - 1L downTo 0L).map { current.minusWeeks(it) }
-        .map { DatedShare(it, share(histories, it, it.plusDays(6), today)) }
-}
-
-/** The last 28 days against the 28 before: whole weeks, so weekends weigh the same in both. */
-fun trend(histories: List<HabitHistory>, today: LocalDate) = Trend(
-    recent = share(histories, today.minusDays(27), today, today),
-    before = share(histories, today.minusDays(55), today.minusDays(28), today),
-)

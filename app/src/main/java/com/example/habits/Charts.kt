@@ -1,10 +1,14 @@
 package com.example.habits
 
-import android.text.format.DateFormat
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -12,9 +16,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,29 +33,51 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
-import kotlin.math.abs
 
-/** Seven squares, oldest first: the darker (or, in dark mode, brighter), the more was done. Hollow = nothing scheduled. */
+/** The darker (or, in dark mode, brighter), the more was done. Grey = nothing done. */
+private fun shareColor(share: Share, colors: ColorScheme): Color {
+    val fraction = if (share.due == 0) 0f else share.done.toFloat() / share.due
+    return when {
+        share.due == 0 -> colors.background
+        share.done == 0 -> colors.outlineVariant
+        fraction <= 1 / 3f -> lerp(colors.primaryContainer, colors.primary, 0.2f)
+        fraction <= 2 / 3f -> lerp(colors.primaryContainer, colors.primary, 0.45f)
+        fraction < 1f -> lerp(colors.primaryContainer, colors.primary, 0.7f)
+        else -> colors.primary
+    }
+}
+
+/** Seven squares, oldest first, in the colours of [shareColor]. Hollow = nothing scheduled. */
 @Composable
 fun WeekSquares(
     days: List<DatedShare>,
@@ -75,20 +103,11 @@ fun WeekSquares(
                     onClick { onSelect(date); true }
                 }
             Column(Modifier.weight(1f).then(button), horizontalAlignment = Alignment.CenterHorizontally) {
-                val fraction = if (share.due == 0) 0f else share.done.toFloat() / share.due
-                val fill = when {
-                    share.due == 0 -> colors.background
-                    share.done == 0 -> colors.outlineVariant
-                    fraction <= 1 / 3f -> lerp(colors.primaryContainer, colors.primary, 0.2f)
-                    fraction <= 2 / 3f -> lerp(colors.primaryContainer, colors.primary, 0.45f)
-                    fraction < 1f -> lerp(colors.primaryContainer, colors.primary, 0.7f)
-                    else -> colors.primary
-                }
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .aspectRatio(1f)
-                        .background(fill, shape)
+                        .background(shareColor(share, colors), shape)
                         .then(
                             when {
                                 isSelected && onSelect != null -> Modifier.border(2.dp, colors.onSurface, shape)
@@ -126,66 +145,37 @@ fun describeDay(date: LocalDate, share: Share): String {
     else stringResource(R.string.day_share, fullDate, share.done, share.due)
 }
 
-/** The 28-day summary and a weekly bar chart, for one habit or for several together. */
+/** The numbers behind a share, with a percentage only when enough days support it. */
 @Composable
-fun TrendSection(histories: List<HabitHistory>, today: LocalDate) {
-    val firstDay = firstDayOfWeek(LocalConfiguration.current.locales[0])
-    val trend = remember(histories, today) { trend(histories, today) }
-    val weeks = remember(histories, today, firstDay) { weeklyShares(histories, today, firstDay) }
-    Column(Modifier.padding(horizontal = 24.dp, vertical = 18.dp)) {
-        Text(
-            stringResource(R.string.trend),
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-        )
-        Text(
-            trend.recent.percent?.let { stringResource(R.string.last_28_days, it) }
-                ?: stringResource(R.string.last_28_days_none),
-            modifier = Modifier.padding(top = 4.dp),
-            style = MaterialTheme.typography.bodyLarge,
-        )
-        Text(
-            changeText(trend),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        WeeklyChart(weeks, Modifier.padding(top = 18.dp))
-    }
-}
-
-@Composable
-fun changeText(trend: Trend): String {
-    val change = trend.change ?: return stringResource(R.string.change_unknown)
+fun shareText(share: Share): String {
+    val percent = share.reliablePercent
     return when {
-        change > 0 -> pluralStringResource(R.plurals.change_up, change, change)
-        change < 0 -> pluralStringResource(R.plurals.change_down, abs(change), abs(change))
-        else -> stringResource(R.string.change_none)
+        share.due == 0 -> stringResource(R.string.share_nothing)
+        percent == null -> stringResource(R.string.share_few_days, share.done, share.due)
+        else -> stringResource(R.string.share_percent, share.done, share.due, percent)
     }
 }
 
-/** Tapping a bar shows its numbers above the chart. A week with nothing due has no bar; 0% has a thin line. */
+/** @param label drawn under the bar, when the bars are few enough */
+class Bar(val share: Share, val description: String, val label: String? = null)
+
+/**
+ * Tapping a bar shows its numbers above the chart. A bar with nothing due is left out, 0% is a thin line,
+ * and bars with few days behind them are pale.
+ *
+ * @param ends what to write under the first and last bar, for bars without labels of their own
+ */
 @Composable
-private fun WeeklyChart(weeks: List<DatedShare>, modifier: Modifier) {
+fun BarChart(bars: List<Bar>, modifier: Modifier = Modifier, initial: Int = bars.lastIndex, ends: Pair<String, String>? = null) {
     val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
-    }
-    var selected by rememberSaveable { mutableIntStateOf(weeks.lastIndex) }
+    var selected by rememberSaveable(bars.size) { mutableIntStateOf(initial) }
     val axisStyle = MaterialTheme.typography.labelSmall
     // Half a label's height, so that the grid lines meet the middle of their labels.
     val inset = with(LocalDensity.current) { axisStyle.lineHeight.toDp() / 2 }
     val plotHeight = 120.dp + inset * 2
 
-    @Composable
-    fun describe(week: DatedShare): String {
-        val start = formatter.format(week.date)
-        val percent = week.share.percent ?: return stringResource(R.string.week_nothing, start)
-        return stringResource(R.string.week_share, start, week.share.done, week.share.due, percent)
-    }
-
     Column(modifier) {
-        Text(describe(weeks[selected]), style = MaterialTheme.typography.bodyMedium)
+        Text(bars[selected].description, style = MaterialTheme.typography.bodyMedium)
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(
                 Modifier.height(plotHeight),
@@ -208,24 +198,24 @@ private fun WeeklyChart(weeks: List<DatedShare>, modifier: Modifier) {
                             }
                         },
                 ) {
-                    weeks.forEachIndexed { index, week ->
-                        val description = describe(week)
+                    bars.forEachIndexed { index, bar ->
                         Box(
                             Modifier
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .selectable(selected = index == selected) { selected = index }
-                                .semantics { contentDescription = description },
+                                .semantics { contentDescription = bar.description },
                             contentAlignment = Alignment.BottomCenter,
                         ) {
-                            if (week.share.due > 0) {
-                                val bar = Modifier.fillMaxWidth(0.6f).widthIn(max = 24.dp)
+                            if (bar.share.due > 0) {
+                                val width = Modifier.fillMaxWidth(0.6f).widthIn(max = 24.dp)
+                                val strength = if (bar.share.reliablePercent == null) 0.15f else 0.6f
                                 Box(
-                                    (if (week.share.done == 0) bar.height(2.dp)
-                                    else bar.fillMaxHeight(week.share.done.toFloat() / week.share.due))
+                                    (if (bar.share.done == 0) width.height(2.dp)
+                                    else width.fillMaxHeight(bar.share.done.toFloat() / bar.share.due))
                                         .background(
                                             if (index == selected) colors.primary
-                                            else lerp(colors.primaryContainer, colors.primary, 0.6f),
+                                            else lerp(colors.primaryContainer, colors.primary, strength),
                                             RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp),
                                         ),
                                 )
@@ -233,13 +223,121 @@ private fun WeeklyChart(weeks: List<DatedShare>, modifier: Modifier) {
                         }
                     }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatter.format(weeks.first().date), color = colors.onSurfaceVariant, style = axisStyle)
-                    Text(
-                        stringResource(R.string.this_week),
-                        color = colors.onSurfaceVariant,
-                        style = axisStyle,
-                        textAlign = TextAlign.End,
+                if (ends != null) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(ends.first, color = colors.onSurfaceVariant, style = axisStyle)
+                        Text(ends.second, color = colors.onSurfaceVariant, style = axisStyle, textAlign = TextAlign.End)
+                    }
+                } else {
+                    // Each bar announces itself, so these are only visual.
+                    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
+                        for (bar in bars) {
+                            Text(
+                                bar.label.orEmpty(),
+                                modifier = Modifier.weight(1f),
+                                color = colors.onSurfaceVariant,
+                                style = axisStyle,
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
+ * One square per day, with weeks as columns, like GitHub. The squares use the colours of [WeekSquares].
+ * Tapping one selects its day; screen readers move through the days with actions.
+ */
+@Composable
+fun DayGrid(
+    days: List<DatedShare>,
+    selected: LocalDate,
+    onSelect: (LocalDate) -> Unit,
+    describe: @Composable (DatedShare) -> String,
+    modifier: Modifier = Modifier,
+) {
+    val colors = MaterialTheme.colorScheme
+    val locale = LocalConfiguration.current.locales[0]
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val firstDay = firstDayOfWeek(locale)
+    val first = days.first().date
+    val columns = gridCell(days.last().date, first, firstDay).column + 1
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
+    val measurer = rememberTextMeasurer()
+    val labelHeight = with(LocalDensity.current) { labelStyle.lineHeight.toDp() } + 4.dp
+    val description = describe(days.first { it.date == selected })
+    val previous = stringResource(R.string.previous_day)
+    val next = stringResource(R.string.next_day)
+
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val cell = (maxWidth / columns).coerceIn(16.dp, 28.dp)
+        // Opens at the newest days.
+        val scroll = rememberSaveable(columns, saver = ScrollState.Saver) { ScrollState(Int.MAX_VALUE) }
+        Canvas(
+            Modifier
+                .horizontalScroll(scroll)
+                .size(cell * columns, labelHeight + cell * 7)
+                .pointerInput(days, rtl) {
+                    detectTapGestures { tap ->
+                        val side = cell.toPx()
+                        val x = if (rtl) size.width - tap.x else tap.x
+                        val row = ((tap.y - labelHeight.toPx()) / side).toInt()
+                        val column = (x / side).toInt()
+                        days.find { gridCell(it.date, first, firstDay) == GridCell(column, row) }
+                            ?.let { onSelect(it.date) }
+                    }
+                }
+                .semantics {
+                    contentDescription = description
+                    customActions = listOfNotNull(
+                        CustomAccessibilityAction(previous) { onSelect(selected.minusDays(1)); true }
+                            .takeIf { selected > first },
+                        CustomAccessibilityAction(next) { onSelect(selected.plusDays(1)); true }
+                            .takeIf { selected < days.last().date },
+                    )
+                },
+        ) {
+            val side = cell.toPx()
+            val gap = 2.dp.toPx()
+            val square = Size(side - gap, side - gap)
+            val corner = CornerRadius(3.dp.toPx())
+            var labelledUntil = 0f
+            for (day in days) {
+                val (column, row) = gridCell(day.date, first, firstDay)
+                val start = column * side
+                val topLeft = Offset(if (rtl) size.width - start - square.width else start, labelHeight.toPx() + row * side)
+                // A first month that is nearly over would leave no room for the name of the next one.
+                if (day.date.dayOfMonth == 1 || day.date == first && first.dayOfMonth <= 14) {
+                    val name = day.date.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+                    val label = measurer.measure(name, labelStyle)
+                    if (start >= labelledUntil && start + label.size.width <= size.width) {
+                        drawText(label, topLeft = Offset(if (rtl) size.width - start - label.size.width else start, 0f))
+                        labelledUntil = start + label.size.width + side / 2
+                    }
+                }
+                if (day.share.due == 0) {
+                    val line = 1.dp.toPx()
+                    drawRoundRect(
+                        colors.outlineVariant,
+                        topLeft + Offset(line / 2, line / 2),
+                        Size(square.width - line, square.height - line),
+                        corner,
+                        Stroke(line),
+                    )
+                } else {
+                    drawRoundRect(shareColor(day.share, colors), topLeft, square, corner)
+                }
+                if (day.date == selected) {
+                    val line = 2.dp.toPx()
+                    drawRoundRect(
+                        colors.onSurface,
+                        topLeft + Offset(line / 2, line / 2),
+                        Size(square.width - line, square.height - line),
+                        corner,
+                        Stroke(line),
                     )
                 }
             }

@@ -39,15 +39,14 @@ import java.time.LocalDate
 fun StatisticsScreen(
     histories: List<HabitHistory>,
     today: LocalDate,
+    period: Period,
+    onPeriod: (Period) -> Unit,
     onBack: () -> Unit,
     onOpen: (habitId: Long) -> Unit,
+    onOpenDay: (LocalDate) -> Unit,
 ) {
     val lastDays = remember(histories, today) { sevenDays(histories, today) }
-    val byHabit = remember(histories, today) {
-        histories.filterNot { it.habit.archived }
-            .map { it.habit to trend(listOf(it), today) }
-            .sortedByDescending { (_, trend) -> trend.recent.percent ?: -1 }
-    }
+    val statistics = rememberStatistics(histories, period, today)
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
         Column(
@@ -73,7 +72,10 @@ fun StatisticsScreen(
                 WeekSquares(lastDays, showCounts = true)
             }
             HorizontalDivider()
-            TrendSection(histories, today)
+            PeriodSwitch(period, onPeriod, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
+            StatisticsSections(statistics, today, onOpenDay = onOpenDay)
+            HorizontalDivider()
+            ChangesSection(statistics)
             HorizontalDivider()
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp)) {
                 SectionTitle(stringResource(R.string.by_habit))
@@ -83,20 +85,17 @@ fun StatisticsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            byHabit.forEach { (habit, trend) -> HabitShare(habit.name, trend, onOpen = { onOpen(habit.id) }) }
+            statistics.byHabit.forEach { (habit, trend) ->
+                HabitShare(habit.name, trend, compare = period != Period.ALL, onOpen = { onOpen(habit.id) })
+            }
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(text, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-}
-
-@Composable
-private fun HabitShare(name: String, trend: Trend, onOpen: () -> Unit) {
+private fun HabitShare(name: String, trend: Trend, compare: Boolean, onOpen: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val percent = trend.recent.percent
+    val percent = trend.recent.reliablePercent
     Column(
         Modifier
             .fillMaxWidth()
@@ -116,7 +115,13 @@ private fun HabitShare(name: String, trend: Trend, onOpen: () -> Unit) {
                 Box(Modifier.fillMaxWidth(percent / 100f).fillMaxHeight().background(colors.primary, CircleShape))
             }
         }
-        Text(changeText(trend), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        val note = when {
+            trend.recent.due == 0 -> stringResource(R.string.nothing_to_count)
+            percent == null -> shareText(trend.recent)
+            compare -> changeText(trend.change)
+            else -> null
+        }
+        if (note != null) Text(note, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -133,8 +138,11 @@ private fun StatisticsScreenPreview() {
         StatisticsScreen(
             listOf(history(1, "Read 20 minutes", 5), history(2, "Walk outside", 2)),
             today,
+            period = Period.MONTHS_3,
+            onPeriod = {},
             onBack = {},
             onOpen = {},
+            onOpenDay = {},
         )
     }
 }

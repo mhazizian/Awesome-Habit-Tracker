@@ -54,6 +54,7 @@ private fun HabitsApp(viewModel: TodayViewModel) {
     var showReorder by rememberSaveable { mutableStateOf(false) }
     /** An earlier day opened on the Today screen, or null for today. */
     var earlierDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var period by rememberSaveable { mutableStateOf(Period.MONTHS_3) }
     val context = LocalContext.current
     val optionsStore = remember { HomeOptionsStore(context) }
     var options by remember { mutableStateOf(optionsStore.load()) }
@@ -103,6 +104,8 @@ private fun HabitsApp(viewModel: TodayViewModel) {
             HabitDetailsScreen(
                 history = open,
                 today = loaded.date,
+                period = period,
+                onPeriod = { period = it },
                 onBack = { openHabitId = null },
                 onEdit = { edit(open.habit.id) },
                 onSetDone = { date, done ->
@@ -130,8 +133,14 @@ private fun HabitsApp(viewModel: TodayViewModel) {
         StatisticsScreen(
             histories = loaded.histories,
             today = loaded.date,
+            period = period,
+            onPeriod = { period = it },
             onBack = { showStatistics = false },
             onOpen = { openHabitId = it },
+            onOpenDay = { day ->
+                earlierDay = day.takeIf { it < loaded.date }
+                showStatistics = false
+            },
         )
     } else {
         val day = earlierDay?.takeIf { it < loaded.date }

@@ -11,19 +11,7 @@ Today screen, adding, check-off, streaks, details with calendar, start date, edi
 
 Batch 1, home screen and swiping (2026-12-23): swipe a habit to finish or skip it, with undo; the same in a long-press menu; earlier days opened by swiping the header or tapping a square; own order, name or unfinished first; hide finished, only what is due, compact rows, squares on or off; swiping between habits on the details page. Database version 3 stores skipped days and the order.
 
-## Batch 2: detailed statistics [asked]
-
-All of it for one habit and for all habits together where that makes sense. No database change.
-
-- Period switch: 4 weeks, 3 months, 1 year, everything. It applies to the whole page.
-- Year view like GitHub: one square per day, weeks as columns. Tapping a square shows that day.
-- Weekday pattern: which days go well and which do not.
-- Monthly bars, and this month against the last one.
-- Streak history: the longest runs with their dates, and the average run.
-- Perfect days: days on which everything scheduled was done, and the longest run of them.
-- What changed: habits that improved and got worse the most.
-- How quickly a missed day is followed by a done one.
-- Numbers with too few days behind them say so instead of showing a misleading percentage.
+Batch 2, detailed statistics (2026-12-23), for one habit and for all together: a period switch, one square per day with weeks as columns, weekday pattern, months, streak history (one habit) or perfect days (all), what changed (all), and how quickly a miss is followed by a done day.
 
 ## Batch 3: habit types, colours and categories [asked]
 

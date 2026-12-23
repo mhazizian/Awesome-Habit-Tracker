@@ -23,8 +23,12 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - Each habit has a start date: today by default, never in the future, and editable. Days before it show as not scheduled and can still be marked done; unmarked days after it count as missed.
 - Changing a habit's days applies from today on. Earlier days keep the old schedule, so an edit never breaks a past streak.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
-- Trends show 12 calendar weeks as bars, and compare the last 28 days with the 28 before, in percentage points.
-- In trends, today counts only once it is done. Archived habits count for the days they were active.
+- Statistics cover 4 weeks, 3 months (13 weeks), 1 year (52 weeks) or everything, 3 months at first. The switch applies to the whole page, except the last 7 days and the calendar. Changes are against the equal period before, in percentage points; "everything" has none.
+- Weeks are shown as bars for the two short periods only. Months are always whole calendar months, and at least this one and the last.
+- A percentage needs at least 7 scheduled days behind it. Below that only the counts are shown, and the bar is pale.
+- A streak belongs to a period when it ended in it or still runs, and keeps its real length and dates.
+- "After a miss" counts in scheduled days. A single miss with no later scheduled day yet is left out.
+- In percentages, today counts only once it is done. Archived habits count for the days they were active.
 - A skipped day neither breaks nor adds to a streak, and is left out of every count and percentage. A day is never both done and skipped, and only a day on which the habit is due can be skipped.
 - "Hide finished" also hides skipped habits: nothing is left to do for them.
 - On an earlier day, dots and streaks are shown as they stood on that day. Archived habits stay hidden there.

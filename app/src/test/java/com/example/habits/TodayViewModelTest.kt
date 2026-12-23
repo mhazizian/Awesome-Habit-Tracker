@@ -227,7 +227,7 @@ class TodayViewModelTest {
         val today = LocalDate.of(2026, 12, 23)
         assertEquals(DayMark.NOT_SCHEDULED, history.mark(LocalDate.of(2026, 12, 18)))
         assertEquals(DayMark.OPEN, history.mark(LocalDate.of(2026, 12, 19)))
-        assertEquals(Share(2, 5), trend(listOf(history), today).recent)
+        assertEquals(Share(2, 5), share(listOf(history), today.minusDays(27), today, today))
         assertTrue(dao.past.value.isEmpty())
     }
 

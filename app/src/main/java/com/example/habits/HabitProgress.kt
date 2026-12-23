@@ -38,17 +38,23 @@ data class HabitHistory(
      * and today does not break the current one while it is still open.
      */
     fun streaks(today: LocalDate, until: LocalDate = today): Streaks {
-        var date = done.minOrNull() ?: return Streaks(0, 0)
-        var current = 0
-        var longest = 0
-        while (date <= until) {
-            if (isScheduled(date)) {
-                if (date in done) current++ else if (date != today && date !in skipped) current = 0
-                longest = maxOf(longest, current)
-            }
-            date = date.plusDays(1)
-        }
-        return Streaks(current, longest)
+        val runs = runs(today, until)
+        return Streaks(runs.find { it.ongoing }?.length ?: 0, runs.maxOfOrNull { it.length } ?: 0)
+    }
+
+    /** All streaks up to [until], oldest first. */
+    fun runs(today: LocalDate, until: LocalDate = today): List<Run> {
+        val first = done.minOrNull()?.takeIf { it <= until } ?: return emptyList()
+        return runs(
+            dates(first, until).map { date ->
+                date to when {
+                    !isScheduled(date) -> null
+                    date in done -> true
+                    date == today || date in skipped -> null
+                    else -> false
+                }
+            },
+        )
     }
 }
 
