@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,7 +17,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,9 +30,13 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,15 +57,18 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun TodayScreen(
-    state: TodayState?,
+    state: TodayState,
+    listState: LazyListState,
     onSetDone: (habitId: Long, date: LocalDate, done: Boolean) -> Unit,
+    onOpen: (habitId: Long) -> Unit,
     onAdd: () -> Unit,
 ) {
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
-        if (state == null) return@Scaffold
-        LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = innerPadding) {
+        LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, contentPadding = innerPadding) {
             item { Header(state, onAdd) }
-            if (state.scheduled.isEmpty() && state.notScheduled.isEmpty()) {
+            if (state.isEmpty) {
                 item {
                     HorizontalDivider()
                     Text(
@@ -69,7 +79,11 @@ fun TodayScreen(
                 }
             }
             items(state.scheduled, key = { it.id }) { habit ->
-                HabitListRow(habit, onSetDone = { onSetDone(habit.id, state.date, it) })
+                HabitListRow(
+                    habit,
+                    onOpen = { onOpen(habit.id) },
+                    onSetDone = { onSetDone(habit.id, state.date, it) },
+                )
             }
             if (state.notScheduled.isNotEmpty()) {
                 item {
@@ -83,7 +97,26 @@ fun TodayScreen(
                         style = MaterialTheme.typography.titleSmall,
                     )
                 }
-                items(state.notScheduled, key = { it.id }) { habit -> HabitListRow(habit, onSetDone = null) }
+                items(state.notScheduled, key = { it.id }) { habit ->
+                    HabitListRow(habit, onOpen = { onOpen(habit.id) }, onSetDone = null)
+                }
+            }
+            if (state.archived.isNotEmpty()) {
+                item {
+                    HorizontalDivider()
+                    TextButton(
+                        onClick = { showArchived = !showArchived },
+                        modifier = Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp),
+                    ) {
+                        val label = if (showArchived) R.string.hide_archived else R.string.show_archived
+                        Text(stringResource(label, state.archived.size))
+                    }
+                }
+                if (showArchived) {
+                    items(state.archived, key = { it.id }) { habit ->
+                        HabitListRow(habit, onOpen = { onOpen(habit.id) }, onSetDone = null)
+                    }
+                }
             }
         }
     }
@@ -100,7 +133,6 @@ private fun Header(state: TodayState, onAdd: () -> Unit) {
         state.doneCount == state.scheduled.size -> stringResource(R.string.today_all_done)
         else -> stringResource(R.string.today_progress, state.doneCount, state.scheduled.size)
     }
-    val hasHabits = state.scheduled.isNotEmpty() || state.notScheduled.isNotEmpty()
     val date = formatter.format(state.date)
 
     Row(
@@ -116,7 +148,7 @@ private fun Header(state: TodayState, onAdd: () -> Unit) {
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text(
-                if (hasHabits) stringResource(R.string.today_subtitle, date, progress) else date,
+                if (state.isEmpty) date else stringResource(R.string.today_subtitle, date, progress),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodyLarge,
             )
@@ -137,16 +169,21 @@ private fun Header(state: TodayState, onAdd: () -> Unit) {
 
 /** Without [onSetDone] the row has no check button. */
 @Composable
-private fun HabitListRow(habit: HabitRow, onSetDone: ((Boolean) -> Unit)?) {
+private fun HabitListRow(habit: HabitRow, onOpen: () -> Unit, onSetDone: ((Boolean) -> Unit)?) {
     HorizontalDivider()
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 24.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(end = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clickable(onClickLabel = stringResource(R.string.open_details), onClick = onOpen)
+                .padding(start = 24.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Text(habit.name, style = MaterialTheme.typography.bodyLarge)
             FlowRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -252,8 +289,11 @@ private fun TodayScreenPreview() {
                     HabitRow(2, "Write 200 words", listOf(done, done, off, off, done, done, done), 8),
                 ),
                 notScheduled = listOf(HabitRow(3, "Long run", listOf(off, off, open, off, off, off, off), 0)),
+                archived = emptyList(),
             ),
+            listState = rememberLazyListState(),
             onSetDone = { _, _, _ -> },
+            onOpen = {},
             onAdd = {},
         )
     }

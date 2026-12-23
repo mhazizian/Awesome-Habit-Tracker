@@ -18,8 +18,9 @@ class TodayViewModel(
     private val today = MutableStateFlow(currentDate())
 
     /** Null until the saved habits have been read. */
-    val state: StateFlow<TodayState?> = combine(dao.habits(), dao.completions(), today, ::todayState)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val state: StateFlow<HabitsState?> =
+        combine(dao.habits(), dao.completions(), dao.pastSchedules(), today, ::habitsState)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Call when the date may have changed: midnight, a new time zone, or returning to the app. */
     fun refreshDate() {
@@ -36,6 +37,26 @@ class TodayViewModel(
     fun addHabit(name: String, weekdays: Set<DayOfWeek>) {
         viewModelScope.launch {
             dao.add(Habit(name = name.trim(), weekdays = weekdays, createdOn = currentDate()))
+        }
+    }
+
+    fun editHabit(habit: Habit, name: String, weekdays: Set<DayOfWeek>) =
+        change(habit, habit.copy(name = name.trim(), weekdays = weekdays))
+
+    fun setArchived(habit: Habit, archived: Boolean) = change(habit, habit.copy(archived = archived))
+
+    fun deleteHabit(habitId: Long) {
+        viewModelScope.launch { dao.delete(habitId) }
+    }
+
+    /** A new schedule applies from today; earlier days keep the old one. */
+    private fun change(old: Habit, new: Habit) {
+        viewModelScope.launch {
+            if (old.activeWeekdays == new.activeWeekdays) {
+                dao.update(new)
+            } else {
+                dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), old.activeWeekdays))
+            }
         }
     }
 }

@@ -32,7 +32,7 @@ class TodayViewModelTest {
     private var now = at("2026-12-23T12:00")
     private lateinit var viewModel: TodayViewModel
 
-    private val row get() = viewModel.state.value!!.scheduled.single()
+    private val row get() = viewModel.state.value!!.today.scheduled.single()
 
     @Before
     fun setUp() = Dispatchers.setMain(dispatcher)
@@ -141,7 +141,76 @@ class TodayViewModelTest {
         assertEquals(2, row.streak)
     }
 
+    private val history get() = viewModel.state.value!!.histories.single()
+
+    private fun edit(days: Set<DayOfWeek>) {
+        viewModel.editHabit(history.habit, "Read", days)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun archive(archived: Boolean) {
+        viewModel.setArchived(history.habit, archived)
+        dispatcher.scheduler.runCurrent()
+    }
+
+    @Test
+    fun `changing the days does not touch the past`() {
+        start("2026-12-21T12:00") // Monday
+        check()
+        now = at("2026-12-22T12:00")
+        refresh()
+        check()
+        now = at("2026-12-23T12:00")
+        refresh()
+        edit(setOf(DayOfWeek.FRIDAY))
+        edit(setOf(DayOfWeek.WEDNESDAY)) // a second change on the same day
+        assertEquals(2, row.streak)
+        assertEquals(listOf(PastSchedule(1, LocalDate.of(2026, 12, 22), DayOfWeek.entries.toSet())), dao.past.value)
+    }
+
+    @Test
+    fun `archived days do not break the streak`() {
+        start("2026-12-21T12:00")
+        check()
+        now = at("2026-12-22T12:00")
+        refresh()
+        archive(true)
+        assertEquals(1, viewModel.state.value!!.today.archived.size)
+        now = at("2026-12-26T12:00")
+        refresh()
+        archive(false)
+        assertEquals(1, row.streak)
+        assertEquals(DayMark.NOT_SCHEDULED, history.mark(LocalDate.of(2026, 12, 24)))
+        now = at("2026-12-28T12:00") // the 26th and 27th were missed after restoring
+        refresh()
+        assertEquals(0, row.streak)
+    }
+
+    @Test
+    fun `renaming keeps the schedule and history`() {
+        start("2026-12-23T12:00")
+        check()
+        viewModel.editHabit(history.habit, " Read more ", history.habit.weekdays)
+        dispatcher.scheduler.runCurrent()
+        assertEquals("Read more", row.name)
+        assertTrue(row.doneToday)
+        assertTrue(dao.past.value.isEmpty())
+    }
+
     private class FakeDao : HabitDao {
+        val past = MutableStateFlow(emptyList<PastSchedule>())
+
+        override fun pastSchedules() = past
+
+        override suspend fun update(habit: Habit) =
+            habits.update { all -> all.map { if (it.id == habit.id) habit else it } }
+
+        override suspend fun addPastSchedule(schedule: PastSchedule) = past.update { all ->
+            if (all.any { it.habitId == schedule.habitId && it.until == schedule.until }) all else all + schedule
+        }
+
+        override suspend fun delete(habitId: Long) = habits.update { all -> all.filter { it.id != habitId } }
+
         val habits = MutableStateFlow(emptyList<Habit>())
         val completions = MutableStateFlow(emptyList<Completion>())
 

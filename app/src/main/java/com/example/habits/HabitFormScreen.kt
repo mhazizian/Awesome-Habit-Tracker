@@ -45,12 +45,18 @@ import java.time.DayOfWeek
 import java.time.format.TextStyle
 import java.util.Locale
 
+/** Adds a habit, or edits [habit] when there is one. */
 @Composable
-fun AddHabitScreen(onSave: (name: String, weekdays: Set<DayOfWeek>) -> Unit, onCancel: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var weekdays by rememberSaveable { mutableStateOf(DayOfWeek.entries.toSet()) }
+fun HabitFormScreen(
+    habit: Habit?,
+    onSave: (name: String, weekdays: Set<DayOfWeek>) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf(habit?.name.orEmpty()) }
+    var weekdays by rememberSaveable { mutableStateOf(habit?.weekdays ?: DayOfWeek.entries.toSet()) }
     val nameFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { nameFocus.requestFocus() }
+    // When editing, the change may only concern the days, so the keyboard stays closed.
+    LaunchedEffect(Unit) { if (habit == null) nameFocus.requestFocus() }
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
         Column(
@@ -62,7 +68,7 @@ fun AddHabitScreen(onSave: (name: String, weekdays: Set<DayOfWeek>) -> Unit, onC
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Text(
-                stringResource(R.string.add_habit),
+                stringResource(if (habit == null) R.string.add_habit else R.string.edit_habit),
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
             )
@@ -78,6 +84,13 @@ fun AddHabitScreen(onSave: (name: String, weekdays: Set<DayOfWeek>) -> Unit, onC
                 singleLine = true,
             )
             WeekdayPicker(weekdays, onChange = { weekdays = it })
+            if (habit != null && weekdays != habit.weekdays) {
+                Text(
+                    stringResource(R.string.habit_days_from_today),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
@@ -129,7 +142,7 @@ private fun WeekdayPicker(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -
 fun weekFrom(first: DayOfWeek): List<DayOfWeek> = List(7) { first.plus(it.toLong()) }
 
 /** Follows the phone's regional setting. The library names days "mon", "tue" and so on. */
-private fun firstDayOfWeek(locale: Locale): DayOfWeek {
+fun firstDayOfWeek(locale: Locale): DayOfWeek {
     val name = LocalePreferences.getFirstDayOfWeek(locale)
     return DayOfWeek.entries.firstOrNull { name.isNotEmpty() && it.name.startsWith(name, ignoreCase = true) }
         ?: DayOfWeek.MONDAY
@@ -137,8 +150,8 @@ private fun firstDayOfWeek(locale: Locale): DayOfWeek {
 
 @Preview
 @Composable
-private fun AddHabitScreenPreview() {
+private fun HabitFormScreenPreview() {
     HabitsTheme {
-        AddHabitScreen(onSave = { _, _ -> }, onCancel = {})
+        HabitFormScreen(habit = null, onSave = { _, _ -> }, onCancel = {})
     }
 }

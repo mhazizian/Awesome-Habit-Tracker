@@ -9,6 +9,9 @@
     <string name="today_nothing_scheduled">nothing scheduled</string>
     <string name="today_empty">No habits yet. Tap + to add your first one.</string>
     <string name="not_scheduled_today">Not scheduled today</string>
+    <string name="show_archived">Show archived (%1$d)</string>
+    <string name="hide_archived">Hide archived (%1$d)</string>
+    <string name="open_details">Open details</string>
     <string name="streak_none">No streak yet</string>
     <plurals name="streak_days">
         <item quantity="one">%d-day streak</item>
@@ -18,10 +21,31 @@
     <string name="state_done">Done</string>
     <string name="state_not_done">Not done</string>
 
+    <string name="state_missed">Missed</string>
+    <string name="state_not_scheduled">Not scheduled</string>
+
+    <string name="back">Back</string>
+    <string name="edit">Edit</string>
+    <string name="every_day">Every day</string>
+    <string name="archived">Archived</string>
+    <string name="current_streak">Current streak</string>
+    <string name="longest_streak">Longest streak</string>
+    <string name="days_done">Days done</string>
+    <string name="calendar_help">Tap a day to correct it.</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <string name="archive">Archive</string>
+    <string name="restore">Restore</string>
+    <string name="delete">Delete</string>
+    <string name="delete_title">Delete “%1$s”?</string>
+    <string name="delete_text">This erases the habit and its whole history, and cannot be undone. Archiving hides it and keeps the history.</string>
+
     <string name="add_habit">Add habit</string>
+    <string name="edit_habit">Edit habit</string>
     <string name="habit_name">Name</string>
     <string name="habit_days">Days</string>
     <string name="habit_days_required">Choose at least one day</string>
+    <string name="habit_days_from_today">The new days apply from today. Earlier days stay as they were.</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
 </resources>

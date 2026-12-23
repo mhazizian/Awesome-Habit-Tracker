@@ -13,7 +13,7 @@ Write-Output '== Build, unit tests, lint'
 $log = "$root\app\build\phone-check.log"
 New-Item -ItemType Directory -Force (Split-Path $log) | Out-Null
 Push-Location $root
-cmd /c ".\gradlew.bat assembleDebug testDebugUnitTest lintDebug --parallel --continue --console=plain > `"$log`" 2>&1"
+cmd /c ".\gradlew.bat assembleDebug assembleDebugAndroidTest testDebugUnitTest lintDebug --parallel --continue --console=plain > `"$log`" 2>&1"
 $code = $LASTEXITCODE
 Pop-Location
 if ($code -ne 0) { Get-Content $log -Tail 40; Fail "Gradle (full log: $log)" }
@@ -29,9 +29,19 @@ if (-not $Serial) {
 }
 Write-Output "$(& $adb -s $Serial shell getprop ro.product.model), Android $(& $adb -s $Serial shell getprop ro.build.version.release)"
 
-Write-Output '== Update and open the app'
-$install = cmd /c "`"$adb`" -s $Serial install -r `"$root\app\build\outputs\apk\debug\app-debug.apk`" 2>&1"
-if ($LASTEXITCODE -ne 0) { $install; Fail 'install' }
+Write-Output '== Update the app and run the database tests'
+foreach ($apk in 'debug\app-debug.apk', 'androidTest\debug\app-debug-androidTest.apk') {
+    $install = cmd /c "`"$adb`" -s $Serial install -r `"$root\app\build\outputs\apk\$apk`" 2>&1"
+    if ($LASTEXITCODE -ne 0) { $install; Fail "install $apk" }
+}
+# Run directly instead of through Gradle, which would remove the app and its data afterwards.
+# This comes before opening the app, so a broken migration is found before it meets the real database.
+$tests = @(& $adb -s $Serial shell am instrument -w "$app.test/androidx.test.runner.AndroidJUnitRunner")
+$passed = $tests | Select-String '^OK \(\d+ tests?\)'
+if (-not $passed) { $tests; Fail 'database tests' }
+Write-Output "Database tests: $($passed.Line)"
+
+Write-Output '== Open the app'
 $since = (& $adb -s $Serial shell "date '+%m-%d %H:%M:%S.000'").Trim()
 $start = cmd /c "`"$adb`" -s $Serial shell am start -S -W -n $app/.MainActivity 2>&1"
 if ("$start" -notmatch 'Status: ok') { $start; Fail 'the app did not open' }

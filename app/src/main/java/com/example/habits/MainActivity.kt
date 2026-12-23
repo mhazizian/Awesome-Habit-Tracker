@@ -10,6 +10,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,21 +44,51 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun HabitsApp(viewModel: TodayViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var adding by rememberSaveable { mutableStateOf(false) }
+    var openHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showForm by rememberSaveable { mutableStateOf(false) }
+    val todayListState = rememberLazyListState()
 
     DateChangeEffect(viewModel::refreshDate)
 
-    if (adding) {
-        BackHandler { adding = false }
-        AddHabitScreen(
+    // Blank for the moment it takes to read the saved habits.
+    val loaded = state ?: return
+    val open = loaded.histories.find { it.habit.id == openHabitId }
+
+    if (showForm) {
+        BackHandler { showForm = false }
+        HabitFormScreen(
+            habit = open?.habit,
             onSave = { name, weekdays ->
-                viewModel.addHabit(name, weekdays)
-                adding = false
+                if (open == null) viewModel.addHabit(name, weekdays) else viewModel.editHabit(open.habit, name, weekdays)
+                showForm = false
             },
-            onCancel = { adding = false },
+            onCancel = { showForm = false },
+        )
+    } else if (open != null) {
+        BackHandler { openHabitId = null }
+        HabitDetailsScreen(
+            history = open,
+            today = loaded.date,
+            onBack = { openHabitId = null },
+            onEdit = { showForm = true },
+            onSetDone = { date, done -> viewModel.setDone(open.habit.id, date, done) },
+            onSetArchived = { viewModel.setArchived(open.habit, it) },
+            onDelete = {
+                viewModel.deleteHabit(open.habit.id)
+                openHabitId = null
+            },
         )
     } else {
-        TodayScreen(state = state, onSetDone = viewModel::setDone, onAdd = { adding = true })
+        TodayScreen(
+            state = loaded.today,
+            listState = todayListState,
+            onSetDone = viewModel::setDone,
+            onOpen = { openHabitId = it },
+            onAdd = {
+                openHabitId = null
+                showForm = true
+            },
+        )
     }
 }
 

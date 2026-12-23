@@ -8,6 +8,7 @@ import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.LocalDate
+import java.time.YearMonth
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -20,6 +21,15 @@ class HabitProgressTest {
         Habit(id = id, name = "Read", weekdays = days, createdOn = createdOn)
 
     private fun daysAgo(vararg days: Long) = days.map { wednesday.minusDays(it) }.toSet()
+
+    private fun streak(habit: Habit, done: Set<LocalDate>, today: LocalDate) =
+        HabitHistory(habit, done, emptyList()).streaks(today).current
+
+    private fun dayMark(habit: Habit, done: Set<LocalDate>, date: LocalDate) =
+        HabitHistory(habit, done, emptyList()).mark(date)
+
+    private fun todayState(habits: List<Habit>, completions: List<Completion>, today: LocalDate) =
+        habitsState(habits, completions, emptyList(), today).today
 
     @Test
     fun `streak is zero without completions`() {
@@ -106,5 +116,35 @@ class HabitProgressTest {
     fun `week starts on the chosen day`() {
         assertEquals(everyDay.toList(), weekFrom(MONDAY))
         assertEquals(listOf(SATURDAY, SUNDAY, MONDAY), weekFrom(SATURDAY).take(3))
+    }
+
+    @Test
+    fun `longest streak is kept after a miss`() {
+        assertEquals(Streaks(1, 3), HabitHistory(habit(), daysAgo(0, 2, 3, 4, 9), emptyList()).streaks(wednesday))
+        assertEquals(Streaks(0, 0), HabitHistory(habit(), daysAgo(-1), emptyList()).streaks(wednesday))
+    }
+
+    @Test
+    fun `earlier days keep the schedule they had`() {
+        // Mondays only until two days ago (Monday), every day since.
+        val changed = HabitHistory(
+            habit(everyDay),
+            daysAgo(1, 2, 9),
+            listOf(PastSchedule(1, wednesday.minusDays(2), setOf(MONDAY))),
+        )
+        assertEquals(NOT_SCHEDULED, changed.mark(wednesday.minusDays(3)))
+        assertEquals(OPEN, changed.mark(wednesday.minusDays(16)))
+        assertEquals(OPEN, changed.mark(wednesday))
+        assertEquals(Streaks(3, 3), changed.streaks(wednesday))
+    }
+
+    @Test
+    fun `calendar weeks are complete and start on the chosen day`() {
+        val december = monthWeeks(YearMonth.of(2026, 12), SUNDAY) // the 1st is a Tuesday
+        assertEquals(listOf(null, null, LocalDate.of(2026, 12, 1)), december.first().take(3))
+        assertEquals(listOf(LocalDate.of(2026, 12, 31), null, null), december.last().takeLast(3))
+        assertEquals(31, december.flatten().count { it != null })
+        assertEquals(4, monthWeeks(YearMonth.of(2027, 2), MONDAY).size) // exactly four weeks
+        for (first in everyDay) assertEquals(setOf(7), monthWeeks(YearMonth.of(2026, 8), first).map { it.size }.toSet())
     }
 }

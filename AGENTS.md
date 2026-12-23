@@ -5,8 +5,8 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Step 1 of the build order in `design/design.md` is done: the Today screen, adding a habit, check-off, and storage in Room.
-Habits cannot be edited or deleted yet, so do not add test habits on the phone; use the emulator.
+Steps 1 and 2 of the build order in `design/design.md` are done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Storage is Room.
+The phone holds the user's real habits.
 Update this section when that changes.
 
 ## Decisions
@@ -42,7 +42,10 @@ The SDK path is in `local.properties`, which is not committed.
 - Put user-visible text in string resources, and use start/end rather than left/right so right-to-left languages work.
 - Before calling work done, run the build, unit tests and lint, and say what was not checked on the phone.
 - Uninstalling the app or clearing its data erases habit history on the phone. Ask first. In Claude Code a hook (`.claude/hooks/protect-habit-data.ps1`) blocks the common commands; other agents have no such guard.
-- Gradle's connected tests uninstall the app when they finish. Run them only on an emulator: `$env:ANDROID_SERIAL = 'emulator-5554'; .\gradlew.bat connectedDebugAndroidTest`.
+- Never use an emulator while the phone is available (the user's rule).
+- When testing on the phone, change or delete only habits you added yourself, never the user's own.
+- Gradle's connected tests uninstall the app when they finish, so never run them on the phone. `phone-check` runs the same database tests there without uninstalling. Those tests must use their own database file, never `habits.db`.
+- Without a phone, run them on an emulator: `$env:ANDROID_SERIAL = 'emulator-5554'; .\gradlew.bat connectedDebugAndroidTest`.
 - Keep tests in proportion to this small app. Ask before following the `testing-setup` skill's defaults for Hilt, JaCoCo, Dropshots or multi-size screenshot tests.
 - `.claude/skills/android-cli` and `testing-setup` come from Google and are overwritten by updates. Put project rules here, not there.
 - Commit when a piece of work is finished or at a critical point, not after every prompt. Do not push.
