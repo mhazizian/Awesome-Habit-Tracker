@@ -5,7 +5,7 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), habit types and categories with colours (batch 3), export, import and a weekly copy (batch 4), flexible schedules with an end date (batch 5), and reminders, an evening summary and two widgets (batch 6). A settings page has the first day of the week and the Jalali calendar. Storage is Room.
+Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), habit types and categories with colours (batch 3), export, import and a weekly copy (batch 4), flexible schedules with an end date (batch 5), and reminders, an evening summary and two widgets (batch 6). A settings page has the first day of the week, the Jalali calendar, the evening summary and the backups. Storage is Room.
 What comes next, in batches: `design/roadmap.md`. Update it when a batch is done.
 The user's real habits are in Habits on the A54. The S9 used for tests has an empty Habits, and sample data in Habits Demo.
 Update this section when that changes.
