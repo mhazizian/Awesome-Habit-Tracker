@@ -3,15 +3,20 @@ package com.example.habits
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDate
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class TodayViewModel(
     private val dao: HabitDao,
+    /** The streaks of all habits are worked out here, and not on the thread that draws the screen. */
+    private val background: CoroutineDispatcher = Dispatchers.Default,
     private val currentDate: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
     private val today = MutableStateFlow(currentDate())
@@ -25,8 +30,8 @@ class TodayViewModel(
             dao.skips(),
             today,
         ) { (habits, colors), completions, pastSchedules, skips, today ->
-            habitsState(habits, completions, pastSchedules, skips, today, colors)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+            habitsState(habits, completions, pastSchedules, skips, today, colors).also { it.prepare() }
+        }.flowOn(background).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Call when the date may have changed: midnight, a new time zone, or returning to the app. */
     fun refreshDate() {

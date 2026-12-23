@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -18,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -28,15 +30,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
-fun rememberStatistics(histories: List<HabitHistory>, period: Period, today: LocalDate): Statistics {
+fun rememberStatistics(histories: List<HabitHistory>, period: Period, today: LocalDate): Statistics? {
     val firstDay = firstDayOfWeek()
     val calendar = LocalAppSettings.current.calendar
-    return remember(histories, period, today, firstDay, calendar) { Statistics(histories, period, today, firstDay, calendar) }
+    return rememberInBackground(histories, period, today, firstDay, calendar) { Statistics(histories, period, today, firstDay, calendar) }
 }
 
 @Composable
@@ -58,35 +63,42 @@ private fun periodName(period: Period) = stringResource(
     },
 )
 
+/** Null until worked out for the first time. After that the old ones stay until the new ones are ready. */
+@Composable
+private fun <T : Any> rememberInBackground(vararg keys: Any?, calculate: () -> T): T? =
+    produceState<T?>(null, *keys) { value = withContext(Dispatchers.Default) { calculate() } }.value
+
 /**
  * The statistics that one habit and all habits share.
  *
  * @param history the habit, or null for all of them together
  * @param onOpenDay offered for the day selected in the grid
  */
-@Composable
-fun StatisticsSections(
+fun LazyListScope.statisticsSections(
     statistics: Statistics,
     today: LocalDate,
     history: HabitHistory? = null,
     onOpenDay: ((LocalDate) -> Unit)? = null,
-) = key(statistics.period) {
-    TrendSection(statistics)
-    HorizontalDivider()
-    if (history != null && history.habit.type != HabitType.ONCE) {
+) {
+    val period = statistics.period
+    section("trend", period) { TrendSection(statistics) }
+    if (history != null && history.habit.type != HabitType.ONCE) section("amounts", period) {
         AmountSection(remember(history, statistics, today) { AmountTotals(history, statistics.from, today) }, history.habit)
-        HorizontalDivider()
     }
-    GridSection(statistics.days, today, history, onOpenDay)
+    section("grid", period) { GridSection(statistics.days, today, history, onOpenDay) }
+    section("weekdays", period) { WeekdaySection(statistics, today) }
+    section("months", period) { MonthSection(statistics) }
+    section("runs", period) {
+        if (history == null) PerfectDaysSection(statistics)
+        else RunSection(stringResource(R.string.streak_history), statistics.runs, R.plurals.streak_average)
+    }
+    section("recovery", period) { RecoverySection(statistics.recovery) }
+}
+
+/** Only drawn once it is scrolled to. A new [period] forgets the selected day or bar. */
+private fun LazyListScope.section(name: String, period: Period, content: @Composable () -> Unit) = item(key = name) {
+    key(period) { content() }
     HorizontalDivider()
-    WeekdaySection(statistics, today)
-    HorizontalDivider()
-    MonthSection(statistics)
-    HorizontalDivider()
-    if (history == null) PerfectDaysSection(statistics)
-    else RunSection(stringResource(R.string.streak_history), statistics.runs, R.plurals.streak_average)
-    HorizontalDivider()
-    RecoverySection(statistics.recovery)
 }
 
 @Composable
@@ -280,20 +292,29 @@ private fun AmountSection(totals: AmountTotals, habit: Habit) = Section(stringRe
 }
 
 @Composable
-fun rememberOccurrences(history: HabitHistory, period: Period, today: LocalDate): Occurrences {
+fun rememberOccurrences(history: HabitHistory, period: Period, today: LocalDate): Occurrences? {
     val firstDay = firstDayOfWeek()
     val calendar = LocalAppSettings.current.calendar
-    return remember(history, period, today, firstDay, calendar) { Occurrences(history, period, today, firstDay, calendar) }
+    return rememberInBackground(history, period, today, firstDay, calendar) { Occurrences(history, period, today, firstDay, calendar) }
 }
 
-/** Instead of [StatisticsSections] for a habit to avoid: how often it happened, without a percentage. */
-@Composable
-fun OccurrenceSections(occurrences: Occurrences, period: Period, today: LocalDate, history: HabitHistory) = key(period) {
-    val dayMonth = rememberFormatter("dMMM")
-    val monthYear = rememberFormatter("MMMyyyy")
-    val fullMonth = rememberFormatter("LLLLyyyy")
-    val locale = LocalConfiguration.current.locales[0]
+/** Instead of [statisticsSections] for a habit to avoid: how often it happened, without a percentage. */
+fun LazyListScope.occurrenceSections(occurrences: Occurrences, today: LocalDate, history: HabitHistory) {
+    val period = occurrences.period
+    section("trend", period) { OccurrenceTrend(occurrences) }
+    section("grid", period) { GridSection(occurrences.days, today, history, onOpenDay = null) }
+    section("weekdays", period) {
+        val order = weekFrom(firstDayOfWeek())
+        WeekdayCounts(order.map { occurrences.weekdays[it] ?: 0 }, order, today)
+    }
+    section("months", period) { OccurrenceMonths(occurrences) }
+    section("runs", period) { RunSection(stringResource(R.string.times_without), occurrences.runs, R.plurals.without_average) }
+}
 
+@Composable
+private fun OccurrenceTrend(occurrences: Occurrences) {
+    val period = occurrences.period
+    val dayMonth = rememberFormatter("dMMM")
     Section(stringResource(R.string.trend)) {
         Fact(stringResource(R.string.labelled, periodName(period), timesText(occurrences.total)))
         if (period != Period.ALL) {
@@ -316,12 +337,12 @@ fun OccurrenceSections(occurrences: Occurrences, period: Period, today: LocalDat
             )
         }
     }
-    HorizontalDivider()
-    GridSection(occurrences.days, today, history, onOpenDay = null)
-    HorizontalDivider()
+}
+
+@Composable
+private fun WeekdayCounts(counts: List<Int>, order: List<DayOfWeek>, today: LocalDate) {
+    val locale = LocalConfiguration.current.locales[0]
     Section(stringResource(R.string.weekdays)) {
-        val order = weekFrom(firstDayOfWeek())
-        val counts = order.map { occurrences.weekdays[it] ?: 0 }
         CountChart(
             counts,
             order.mapIndexed { index, day ->
@@ -331,7 +352,12 @@ fun OccurrenceSections(occurrences: Occurrences, period: Period, today: LocalDat
             initial = order.indexOf(today.dayOfWeek),
         )
     }
-    HorizontalDivider()
+}
+
+@Composable
+private fun OccurrenceMonths(occurrences: Occurrences) {
+    val monthYear = rememberFormatter("MMMyyyy")
+    val fullMonth = rememberFormatter("LLLLyyyy")
     Section(stringResource(R.string.months)) {
         val months = occurrences.months
         CountChart(
@@ -340,8 +366,6 @@ fun OccurrenceSections(occurrences: Occurrences, period: Period, today: LocalDat
             ends = monthYear.format(months.first().date) to stringResource(R.string.this_month),
         )
     }
-    HorizontalDivider()
-    RunSection(stringResource(R.string.times_without), occurrences.runs, R.plurals.without_average)
 }
 
 @Composable
@@ -383,7 +407,7 @@ fun CategorySection(statistics: Statistics) = Section(stringResource(R.string.by
 fun AvoidSection(histories: List<HabitHistory>, period: Period, today: LocalDate, onOpen: (habitId: Long) -> Unit) {
     Column(Modifier.padding(horizontal = 24.dp).padding(top = 18.dp)) { SectionTitle(stringResource(R.string.to_avoid)) }
     for (history in histories) {
-        val occurrences = rememberOccurrences(history, period, today)
+        val occurrences = rememberOccurrences(history, period, today) ?: continue
         Column(
             Modifier
                 .fillMaxWidth()

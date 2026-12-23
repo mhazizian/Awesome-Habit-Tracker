@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,10 +16,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -73,14 +73,14 @@ fun HabitDetailsScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     HabitColorTheme(history.color) { Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
+        val histories = remember(history) { listOf(history) }
+        val statistics = if (history.avoid) null else rememberStatistics(histories, period, today)
+        val occurrences = if (history.avoid) rememberOccurrences(history, period, today) else null
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            Row(
+            item(key = "top") { Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -89,26 +89,28 @@ fun HabitDetailsScreen(
                     Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                 }
                 TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
+            } }
+            item(key = "name") { SwipeBox(onSwipeToEnd = onPrevious, onSwipeToStart = onNext) { NameArea(history, onNext, onPrevious) } }
+            item(key = "streaks") {
+                Stats(history, today)
+                HorizontalDivider()
             }
-            SwipeBox(onSwipeToEnd = onPrevious, onSwipeToStart = onNext) { NameArea(history, onNext, onPrevious) }
-            Stats(history, today)
-            HorizontalDivider()
-            Calendar(history, today, onSetEntry)
-            HorizontalDivider()
-            PeriodSwitch(period, onPeriod, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
-            val histories = remember(history) { listOf(history) }
-            if (history.avoid) {
-                OccurrenceSections(rememberOccurrences(history, period, today), period, today, history)
-            } else {
-                StatisticsSections(rememberStatistics(histories, period, today), today, history)
+            item(key = "calendar") {
+                Calendar(history, today, onSetEntry)
+                HorizontalDivider()
             }
-            HorizontalDivider()
-            FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+            item(key = "period") {
+                PeriodSwitch(period, onPeriod, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
+            }
+            if (occurrences != null) occurrenceSections(occurrences, today, history)
+            if (statistics != null) statisticsSections(statistics, today, history)
+            // Not before the rest, or it would jump down.
+            if (occurrences != null || statistics != null) item(key = "manage") { FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
                 TextButton(onClick = { onSetArchived(!habit.archived) }) {
                     Text(stringResource(if (habit.archived) R.string.restore else R.string.archive))
                 }
                 DeleteButton(onClick = { confirmDelete = true })
-            }
+            } }
         }
     } }
 

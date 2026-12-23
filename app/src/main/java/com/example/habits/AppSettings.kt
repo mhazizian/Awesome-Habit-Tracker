@@ -70,22 +70,29 @@ const val FULL_DATE = "EEEEdMMMMyyyy"
 /** Such as "Dec 23, 2026". */
 const val MEDIUM_DATE = "dMMMyyyy"
 
+/** Making one is slow, and a calendar page needs the same one for every day. Only used on the main thread. */
+private val dateTexts = mutableMapOf<Triple<Locale, HabitCalendar, String>, DateText>()
+
 /** Writes dates in the chosen calendar, with the parts in [skeleton] in the order of the phone's language. */
-@SuppressLint("SimpleDateFormat") // Lint does not notice that the constructor is given a locale.
 @Composable
 fun rememberFormatter(skeleton: String): DateText {
     val locale = LocalConfiguration.current.locales[0]
     val calendar = LocalAppSettings.current.calendar
     return remember(locale, calendar, skeleton) {
-        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
-        when (calendar) {
-            HabitCalendar.GREGORIAN -> DateTimeFormatter.ofPattern(pattern, locale).let { DateText(it::format) }
-            HabitCalendar.JALALI -> {
-                val format = SimpleDateFormat(pattern, ULocale.forLocale(locale).setKeywordValue("calendar", "persian"))
-                // Midnight UTC stands for the date, whatever the phone's time zone.
-                format.timeZone = TimeZone.GMT_ZONE
-                DateText { format.format(Date(it.toEpochDay() * 86_400_000)) }
-            }
+        dateTexts.getOrPut(Triple(locale, calendar, skeleton)) { dateText(locale, calendar, skeleton) }
+    }
+}
+
+@SuppressLint("SimpleDateFormat") // Lint does not notice that the constructor is given a locale.
+private fun dateText(locale: Locale, calendar: HabitCalendar, skeleton: String): DateText {
+    val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+    return when (calendar) {
+        HabitCalendar.GREGORIAN -> DateTimeFormatter.ofPattern(pattern, locale).let { DateText(it::format) }
+        HabitCalendar.JALALI -> {
+            val format = SimpleDateFormat(pattern, ULocale.forLocale(locale).setKeywordValue("calendar", "persian"))
+            // Midnight UTC stands for the date, whatever the phone's time zone.
+            format.timeZone = TimeZone.GMT_ZONE
+            DateText { format.format(Date(it.toEpochDay() * 86_400_000)) }
         }
     }
 }

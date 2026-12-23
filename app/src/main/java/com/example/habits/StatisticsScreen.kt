@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -13,9 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,54 +50,55 @@ fun StatisticsScreen(
     val statistics = rememberStatistics(histories, period, today)
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
+        LazyColumn(
+            Modifier.fillMaxSize().padding(innerPadding),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            IconButton(onClick = onBack, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+            item(key = "top") { IconButton(onClick = onBack, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
                 Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
             }
             Text(
                 stringResource(R.string.statistics),
                 modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
-            )
-            Column(
+            ) }
+            item(key = "week") { Column(
                 Modifier.padding(horizontal = 24.dp, vertical = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SectionTitle(stringResource(R.string.last_7_days))
                 WeekSquares(lastDays, showCounts = true)
+            } }
+            item(key = "period") {
+                HorizontalDivider()
+                PeriodSwitch(period, onPeriod, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
             }
-            HorizontalDivider()
-            PeriodSwitch(period, onPeriod, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
-            StatisticsSections(statistics, today, onOpenDay = onOpenDay)
-            HorizontalDivider()
-            ChangesSection(statistics)
-            HorizontalDivider()
-            if (statistics.byCategory.isNotEmpty()) {
+            if (statistics == null) return@LazyColumn
+            statisticsSections(statistics, today, onOpenDay = onOpenDay)
+            item(key = "changes") {
+                ChangesSection(statistics)
+                HorizontalDivider()
+            }
+            if (statistics.byCategory.isNotEmpty()) item(key = "categories") {
                 CategorySection(statistics)
                 HorizontalDivider()
             }
             val toAvoid = histories.filter { it.avoid && !it.habit.archived }
-            if (toAvoid.isNotEmpty()) {
+            if (toAvoid.isNotEmpty()) item(key = "avoid") {
                 AvoidSection(toAvoid, period, today, onOpen)
                 HorizontalDivider()
             }
-            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp)) {
+            item(key = "habits") { Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp)) {
                 SectionTitle(stringResource(R.string.by_habit))
                 Text(
                     stringResource(R.string.by_habit_help),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium,
                 )
-            }
-            statistics.byHabit.forEach { (habit, trend, color) ->
+            } }
+            items(statistics.byHabit, key = { it.habit.id }) { (habit, trend, color) ->
                 HabitColorTheme(color) {
-                    HabitShare(habit.name, trend, compare = period != Period.ALL, onOpen = { onOpen(habit.id) })
+                    HabitShare(habit.name, trend, compare = statistics.period != Period.ALL, onOpen = { onOpen(habit.id) })
                 }
             }
         }

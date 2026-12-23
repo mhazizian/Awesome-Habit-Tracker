@@ -157,6 +157,12 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>) {
 
     val today by lazy { on(date) }
 
+    /** Works out what the Today screen needs, so that drawing does not have to wait for it. */
+    fun prepare() {
+        today
+        categoryColors
+    }
+
     fun on(day: LocalDate): DayState {
         fun row(history: HabitHistory) = HabitRow(
             id = history.habit.id,

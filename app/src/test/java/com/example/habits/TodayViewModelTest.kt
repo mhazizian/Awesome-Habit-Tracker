@@ -49,7 +49,7 @@ class TodayViewModelTest {
     /** Opens the app at [time] and adds a daily habit. */
     private fun start(time: String) {
         now = at(time)
-        viewModel = TodayViewModel(dao) { now.atZone(zone).toLocalDate() }
+        viewModel = TodayViewModel(dao, dispatcher) { now.atZone(zone).toLocalDate() }
         screen.launch { viewModel.state.collect {} }
         viewModel.addHabit(Habit(name = "  Read ", weekdays = DayOfWeek.entries.toSet(), createdOn = now.atZone(zone).toLocalDate()))
         dispatcher.scheduler.runCurrent()

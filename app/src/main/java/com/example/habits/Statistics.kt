@@ -181,7 +181,7 @@ data class DatedCount(val date: LocalDate, val count: Int)
 /** How often something to avoid happened in one [period] ending today. */
 class Occurrences(
     private val history: HabitHistory,
-    period: Period,
+    val period: Period,
     today: LocalDate,
     firstDayOfWeek: DayOfWeek,
     calendar: HabitCalendar = HabitCalendar.GREGORIAN,

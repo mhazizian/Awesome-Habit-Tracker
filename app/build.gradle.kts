@@ -22,9 +22,15 @@ android {
     }
 
     buildTypes {
+        // What is installed on the phone. Android runs debuggable apps without compiled code, which makes Compose very slow.
+        create("daily") {
+            initWith(getByName("debug"))
+            isDebuggable = false
+            matchingFallbacks += "debug"
+        }
         // "Habits Demo": installed beside the real app, with its own database full of sample data.
         create("demo") {
-            initWith(getByName("debug"))
+            initWith(getByName("daily"))
             applicationIdSuffix = ".demo"
             matchingFallbacks += "debug"
         }
