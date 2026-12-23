@@ -48,9 +48,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -61,6 +63,7 @@ fun TodayScreen(
     listState: LazyListState,
     onSetDone: (habitId: Long, date: LocalDate, done: Boolean) -> Unit,
     onOpen: (habitId: Long) -> Unit,
+    onOpenStatistics: () -> Unit,
     onAdd: () -> Unit,
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
@@ -68,6 +71,7 @@ fun TodayScreen(
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
         LazyColumn(modifier = Modifier.fillMaxSize(), state = listState, contentPadding = innerPadding) {
             item { Header(state, onAdd) }
+            if (!state.isEmpty) item { LastSevenDays(state.lastDays, onOpenStatistics) }
             if (state.isEmpty) {
                 item {
                     HorizontalDivider()
@@ -164,6 +168,40 @@ private fun Header(state: TodayState, onAdd: () -> Unit) {
         ) {
             Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.add_habit))
         }
+    }
+}
+
+/** Read by screen readers as one button with a short summary. */
+@Composable
+private fun LastSevenDays(days: List<DatedShare>, onOpenStatistics: () -> Unit) {
+    val summary = stringResource(R.string.last_7_days_summary, days.sumOf { it.share.done }, days.sumOf { it.share.due })
+    val openLabel = stringResource(R.string.open_statistics)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onOpenStatistics)
+            .clearAndSetSemantics {
+                contentDescription = summary
+                role = Role.Button
+                onClick(openLabel) { onOpenStatistics(); true }
+            }
+            .padding(start = 24.dp, end = 16.dp, top = 4.dp, bottom = 18.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(R.string.last_7_days),
+                modifier = Modifier.weight(1f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Icon(
+                painterResource(R.drawable.ic_next),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        WeekSquares(days, Modifier.padding(end = 8.dp))
     }
 }
 
@@ -274,7 +312,7 @@ private fun CheckButton(name: String, done: Boolean, onSetDone: (Boolean) -> Uni
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
 private fun TodayScreenPreview() {
     val done = DayMark.DONE
@@ -290,10 +328,14 @@ private fun TodayScreenPreview() {
                 ),
                 notScheduled = listOf(HabitRow(3, "Long run", listOf(off, off, open, off, off, off, off), 0)),
                 archived = emptyList(),
+                lastDays = listOf(0, 1, 2, 3, 4, 2, 1).mapIndexed { i, n ->
+                    DatedShare(LocalDate.of(2026, 12, 17 + i), Share(n, 4))
+                },
             ),
             listState = rememberLazyListState(),
             onSetDone = { _, _, _ -> },
             onOpen = {},
+            onOpenStatistics = {},
             onAdd = {},
         )
     }

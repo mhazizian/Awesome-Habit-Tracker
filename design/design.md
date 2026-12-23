@@ -6,6 +6,8 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 
 - Colour style: Saffron, light and dark, instead of the phone's wallpaper colours.
 - Today screen layout from the mockup: a simple list, with the past week as dots.
+- Top of the Today screen: seven squares for the last 7 days (ending today), like GitHub's chart. Stronger colour = larger share of the scheduled habits done, grey = none done, hollow = nothing scheduled.
+- Trends both on each habit's details and on a statistics page for all habits, opened by tapping the seven squares.
 - Later, not built yet: four habit types, a colour per habit, and categories. See "Planned".
 
 ## Defaults the user has not objected to
@@ -21,6 +23,8 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - Days before a habit was added show as not scheduled, not missed. They can still be marked done.
 - Changing a habit's days applies from today on. Earlier days keep the old schedule, so an edit never breaks a past streak.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
+- Trends show 12 calendar weeks as bars, and compare the last 28 days with the 28 before, in percentage points.
+- In trends, today counts only once it is done. Archived habits count for the days they were active.
 - Deleting asks first and erases the habit's history.
 
 ## Colours
@@ -49,11 +53,11 @@ The launcher icon is a white tick on #8F5200.
 
 ## Screens
 
-Today (home), Habit details (calendar, streaks, correcting past days), Add/edit habit, Settings (export and import). No bottom menu.
+Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (export and import). No bottom menu.
 
 ## Build order
 
-Steps 1 and 2 are built. Steps 3 and 4 are proposed, not approved yet.
+Steps 1 and 2 are built, and so are trends and statistics, added at the user's request. Steps 3 and 4 are proposed, not approved yet.
 
 1. Saffron theme and icon, and the Today screen with saved habits and check-off (Room). Includes adding a habit with a name and weekdays, and unit tests for streaks and dates.
 2. Habit details: calendar, correcting past days, edit, archive, delete.

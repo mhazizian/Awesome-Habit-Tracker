@@ -46,6 +46,7 @@ private fun HabitsApp(viewModel: TodayViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var openHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showForm by rememberSaveable { mutableStateOf(false) }
+    var showStatistics by rememberSaveable { mutableStateOf(false) }
     val todayListState = rememberLazyListState()
 
     DateChangeEffect(viewModel::refreshDate)
@@ -78,12 +79,21 @@ private fun HabitsApp(viewModel: TodayViewModel) {
                 openHabitId = null
             },
         )
+    } else if (showStatistics) {
+        BackHandler { showStatistics = false }
+        StatisticsScreen(
+            histories = loaded.histories,
+            today = loaded.date,
+            onBack = { showStatistics = false },
+            onOpen = { openHabitId = it },
+        )
     } else {
         TodayScreen(
             state = loaded.today,
             listState = todayListState,
             onSetDone = viewModel::setDone,
             onOpen = { openHabitId = it },
+            onOpenStatistics = { showStatistics = true },
             onAdd = {
                 openHabitId = null
                 showForm = true

@@ -50,7 +50,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -103,6 +103,8 @@ fun HabitDetailsScreen(
                 )
             }
             Stats(history, today)
+            HorizontalDivider()
+            TrendSection(listOf(history), today)
             HorizontalDivider()
             Calendar(history, today, onSetDone)
             HorizontalDivider()
@@ -286,7 +288,7 @@ private fun Day(
     }
 }
 
-@Preview
+@PreviewLightDark
 @Composable
 private fun HabitDetailsScreenPreview() {
     val today = LocalDate.of(2026, 12, 23)

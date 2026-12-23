@@ -40,6 +40,31 @@
     <string name="delete_title">Delete “%1$s”?</string>
     <string name="delete_text">This erases the habit and its whole history, and cannot be undone. Archiving hides it and keeps the history.</string>
 
+    <string name="statistics">Statistics</string>
+    <string name="open_statistics">Open statistics</string>
+    <string name="last_7_days">Last 7 days</string>
+    <string name="last_7_days_summary" tools:ignore="PluralsCandidate">Last 7 days: %1$d of %2$d done</string>
+    <string name="share_short">%1$d/%2$d</string>
+    <string name="percent">%1$d%%</string>
+    <string name="trend">Trend</string>
+    <string name="last_28_days">Last 28 days: %1$d%% done</string>
+    <string name="last_28_days_none">Last 28 days: nothing to count yet</string>
+    <plurals name="change_up">
+        <item quantity="one">Up %d point from the 28 days before</item>
+        <item quantity="other">Up %d points from the 28 days before</item>
+    </plurals>
+    <plurals name="change_down">
+        <item quantity="one">Down %d point from the 28 days before</item>
+        <item quantity="other">Down %d points from the 28 days before</item>
+    </plurals>
+    <string name="change_none">Same as the 28 days before</string>
+    <string name="change_unknown">No earlier days to compare with yet</string>
+    <string name="week_share" tools:ignore="PluralsCandidate">Week of %1$s: %2$d of %3$d done (%4$d%%)</string>
+    <string name="week_nothing">Week of %1$s: nothing to count</string>
+    <string name="this_week">This week</string>
+    <string name="by_habit">By habit</string>
+    <string name="by_habit_help">Share of scheduled days done in the last 28 days.</string>
+
     <string name="add_habit">Add habit</string>
     <string name="edit_habit">Edit habit</string>
     <string name="habit_name">Name</string>

@@ -2,7 +2,7 @@
 
 A native Android habit tracker that works offline and keeps its data on the phone.
 
-Status: you can add, edit, archive and delete habits, check them off, see streaks, and correct past days in a calendar. Export is not built yet.
+Status: you can add, edit, archive and delete habits, check them off, see streaks and trends, and correct past days in a calendar. Export is not built yet.
 
 ## Requirements
 

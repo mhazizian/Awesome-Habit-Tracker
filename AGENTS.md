@@ -5,7 +5,7 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Steps 1 and 2 of the build order in `design/design.md` are done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Storage is Room.
+Steps 1 and 2 of the build order in `design/design.md` are done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends and a statistics page are also built. Storage is Room.
 The phone holds the user's real habits.
 Update this section when that changes.
 
@@ -31,6 +31,7 @@ The SDK path is in `local.properties`, which is not committed.
 - Lint: `.\gradlew.bat lintDebug`
 - Install on the connected phone: `.\gradlew.bat installDebug`
 - Everything at once, plus opening the app, a crash check and a screenshot: `& .\.claude\skills\phone-check\phone-check.ps1` (Claude: the `phone-check` skill)
+- Render the Compose previews in light and dark with sample data, without a device: Android CLI `preview render -o <folder> --fqn com.example.habits.TodayScreenKt.TodayScreenPreview :app`
 - Android CLI (docs search, layout, emulators): `& "$env:USERPROFILE\.android\bin\android-cli.exe" --no-metrics <command>`. Always pass `--no-metrics`. Where the `android-cli` skill says `android`, use this path; do not reinstall it.
 
 ## Rules

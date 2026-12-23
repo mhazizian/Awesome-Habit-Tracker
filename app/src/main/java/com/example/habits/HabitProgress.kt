@@ -55,6 +55,7 @@ data class TodayState(
     val scheduled: List<HabitRow>,
     val notScheduled: List<HabitRow>,
     val archived: List<HabitRow>,
+    val lastDays: List<DatedShare>,
 ) {
     val doneCount get() = scheduled.count { it.doneToday }
     val isEmpty get() = scheduled.isEmpty() && notScheduled.isEmpty() && archived.isEmpty()
@@ -85,7 +86,13 @@ private fun todayState(histories: List<HabitHistory>, today: LocalDate): TodaySt
     )
     val (archived, active) = histories.partition { it.habit.archived }
     val (scheduled, notScheduled) = active.partition { today.dayOfWeek in it.habit.weekdays }
-    return TodayState(today, scheduled.map(::row), notScheduled.map(::row), archived.map(::row))
+    return TodayState(
+        date = today,
+        scheduled = scheduled.map(::row),
+        notScheduled = notScheduled.map(::row),
+        archived = archived.map(::row),
+        lastDays = lastSevenDays(histories, today),
+    )
 }
 
 /** The weeks of a calendar page, with null for the cells outside the month. */
