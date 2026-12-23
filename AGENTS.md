@@ -14,6 +14,7 @@ Update this section when that changes.
 - Data stays on the phone (Room). No account, server, analytics or `INTERNET` permission in the first version.
 - Minimum Android 10 (API 29), target API 37, compiled against 37.1 because current Compose needs it.
 - Cloud backup is off, so losing the phone loses the history until an export feature exists. Direct phone-to-phone transfer is allowed.
+- Design, colours and proposed build order: `design/design.md`. Read it before any UI work.
 - Placeholder application ID `com.example.habits`. It must be replaced before any release, and is permanent after one.
 - Tested on a physical Samsung Galaxy A54 (Android 16). An emulator, `Medium_Phone`, runs Android 17 (API 37); there is none for Android 10 yet.
 

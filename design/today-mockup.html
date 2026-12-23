@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Habits: Today screen mockup</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:24px;background:#d9dcdb;color:#1b1f1d;font:16px/1.4 Roboto,"Segoe UI",system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 4px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;margin-bottom:20px}
+.bar label{display:flex;gap:8px;align-items:center;min-height:32px}
+.styles{display:grid;grid-template-columns:repeat(3,320px);gap:28px;justify-content:start}
+h2{font-size:17px;margin:0 0 10px}
+.phone{position:relative;height:600px;margin-bottom:24px;border-radius:32px;overflow:hidden;background:var(--bg);color:var(--text);padding:36px 0 0;font-size:16px}
+.big .phone{font-size:21px}
+header{padding:0 84px 18px 24px}
+header b{display:block;font-size:1.75em;font-weight:500;line-height:1.2}
+header span{color:var(--muted)}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px 12px 24px;border-top:1px solid var(--line)}
+.info{flex:1;min-width:0}
+.name{font-size:1.06em;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;color:var(--muted);font-size:.86em}
+.dots{display:flex;gap:6px;align-items:center}
+.dots i{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--muted)}
+.dots .done{background:var(--primary);border-color:var(--primary)}
+.dots .off{height:2px;border:0;border-radius:1px;background:var(--muted);opacity:.55}
+.dots .today{outline:1.5px solid var(--primary);outline-offset:2px;margin-inline-start:3px}
+.check{flex:none;width:52px;height:52px;border-radius:50%;border:2px solid var(--muted);background:none;color:transparent;cursor:pointer;padding:0;transition:background .15s,border-color .15s}
+.check svg{width:26px;height:26px;display:block;margin:auto}
+.check[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:var(--on)}
+.check:focus-visible{outline:3px solid var(--primary);outline-offset:3px}
+.fab{position:absolute;inset-inline-end:16px;top:36px;width:52px;height:52px;border-radius:16px;display:grid;place-items:center;background:var(--box);color:var(--onbox)}
+.fab svg{width:24px}
+@media(prefers-reduced-motion:reduce){.check{transition:none}}
+</style>
+<h1>Today screen</h1>
+<div class="bar">
+  <span>Tap the circles to check habits off. Dots show the last 7 days: filled = done, ring = missed, dash = not scheduled, outlined = today.</span>
+  <label><input type="checkbox" id="big"> Large text</label>
+</div>
+<main class="styles" id="out"></main>
+<script>
+const keys=['bg','text','muted','line','primary','on','box','onbox'];
+const styles=[
+ ['1. Evergreen',['#f6faf7','#17201b','#56635c','#dce5df','#1f6f54','#ffffff','#c5ecd8','#0b3b2a'],
+                 ['#0f1512','#e0e6e1','#9daaa2','#26302b','#8cd7b5','#003826','#1f4d3a','#c5ecd8']],
+ ['2. Saffron',  ['#fff9f1','#231a10','#6b5d4d','#eee1d1','#8f5200','#ffffff','#ffddb5','#432500'],
+                 ['#17130d','#ede1d4','#b3a491','#342c22','#ffb95f','#452b00','#5c3c08','#ffddb5']],
+ ['3. Indigo',   ['#f8f9ff','#191b23','#5a5f70','#dfe2ee','#3f5aa9','#ffffff','#dbe1ff','#122c70'],
+                 ['#11131a','#e2e2ec','#a3a8ba','#292c37','#b4c5ff','#0b2978','#2c4386','#dbe1ff']]
+];
+// week: 1 done, 0 missed, null not scheduled; six past days, then today. before = streak up to yesterday.
+const start=[
+ {name:'Read 20 minutes',week:[1,1,0,1,1,1,0],before:3},
+ {name:'Walk outside',week:[1,1,1,1,1,1,1],before:11},
+ {name:'Write 200 words',week:[1,1,null,null,1,1,1],before:7},
+ {name:'Stretch before going to bed',week:[1,0,0,1,1,0,0],before:0}
+];
+const tick='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const plus='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
+function phone(colors){
+  const el=document.createElement('section'),habits=structuredClone(start);
+  el.className='phone';keys.forEach((k,i)=>el.style.setProperty('--'+k,colors[i]));
+  const draw=()=>{
+    const n=habits.filter(h=>h.week[6]).length;
+    el.innerHTML=`<header><b>Today</b><span>Wed 23 Dec · ${n===habits.length?'all done':n+' of '+habits.length+' done'}</span></header>`+
+    habits.map((h,i)=>{
+      const s=h.before+h.week[6];
+      const dots=h.week.map((d,j)=>`<i class="${d===null?'off':d?'done':''}${j===6?' today':''}"></i>`).join('');
+      return `<div class="row"><div class="info"><div class="name">${h.name}</div><div class="meta"><span class="dots" aria-hidden="true">${dots}</span><span>${s?s+'-day streak':'No streak yet'}</span></div></div><button class="check" data-i="${i}" aria-pressed="${!!h.week[6]}" aria-label="${h.name}">${tick}</button></div>`}).join('')+
+    `<div class="fab" aria-hidden="true">${plus}</div>`;
+  };
+  el.onclick=e=>{const b=e.target.closest('.check');if(!b)return;const h=habits[b.dataset.i];h.week[6]=h.week[6]?0:1;draw();el.querySelector(`[data-i="${b.dataset.i}"]`).focus({preventScroll:true})};
+  draw();return el;
+}
+for(const [name,light,dark] of styles){
+  const c=document.createElement('div');c.innerHTML=`<h2>${name}</h2>`;c.append(phone(light),phone(dark));out.append(c);
+}
+big.onchange=()=>document.body.classList.toggle('big',big.checked);
+</script>
+</html>
