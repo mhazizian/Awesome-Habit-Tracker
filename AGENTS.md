@@ -5,7 +5,7 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), and habit types, colours and categories (batch 3). Storage is Room.
+Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), and habit types and categories with colours (batch 3). A settings page has the first day of the week and the Jalali calendar. Storage is Room.
 What comes next, in batches: `design/roadmap.md`. Update it when a batch is done.
 The phone holds the user's real habits in Habits, and sample data in Habits Demo.
 Update this section when that changes.
@@ -40,6 +40,7 @@ The SDK path is in `local.properties`, which is not committed.
 - Look up current versions of Gradle, the Android Gradle Plugin, Kotlin and libraries in official docs. Do not rely on memory.
 - Keep versions in `gradle/libs.versions.toml`. Commit the Gradle wrapper, including its jar.
 - Store completions by the user's local calendar date, not a timestamp. Test streaks across midnight, time zone and daylight saving changes.
+- Show dates only through `rememberFormatter`, and take months from `HabitCalendar` and the week start from `firstDayOfWeek()`, so that the settings apply everywhere.
 - Every Room schema change needs a migration and a test. Never use destructive migration: it erases the user's history.
 - Put user-visible text in string resources, and use start/end rather than left/right so right-to-left languages work.
 - Before calling work done, run the build, unit tests and lint, and say what was not checked on the phone.

@@ -74,6 +74,16 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `a colour is saved for the category and reaches its other habits`() {
+        start("2026-12-23T12:00")
+        viewModel.editHabit(history.habit, history.habit.copy(category = " Mind "), HabitColor.BLUE)
+        viewModel.addHabit(Habit(name = "Study", weekdays = DayOfWeek.entries.toSet(), createdOn = LocalDate.of(2026, 12, 23), category = "Mind"), HabitColor.TEAL)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf(CategoryColor("Mind", HabitColor.TEAL)), dao.colors.value)
+        assertEquals(listOf(HabitColor.TEAL, HabitColor.TEAL), viewModel.state.value!!.today.scheduled.map { it.color })
+    }
+
+    @Test
     fun `check and uncheck`() {
         start("2026-12-23T12:00")
         check()
@@ -284,6 +294,12 @@ class TodayViewModelTest {
         val completions = MutableStateFlow(emptyList<Completion>())
 
         val skips = MutableStateFlow(emptyList<Skip>())
+        val colors = MutableStateFlow(emptyList<CategoryColor>())
+
+        override fun categoryColors() = colors
+
+        override suspend fun setCategoryColor(color: CategoryColor) =
+            colors.update { all -> all.filterNot { it.category == color.category } + color }
 
         override fun habits() = habits.map { all -> all.sortedBy { it.position } }
         override fun skips() = skips

@@ -94,8 +94,8 @@ fun StatisticsScreen(
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
-            statistics.byHabit.forEach { (habit, trend) ->
-                HabitColorTheme(habit.color) {
+            statistics.byHabit.forEach { (habit, trend, color) ->
+                HabitColorTheme(color) {
                     HabitShare(habit.name, trend, compare = period != Period.ALL, onOpen = { onOpen(habit.id) })
                 }
             }

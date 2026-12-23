@@ -1,9 +1,7 @@
 package com.example.habits
 
 import java.text.Collator
-import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
 /**
@@ -23,6 +21,8 @@ data class HabitHistory(
     val skipped: Set<LocalDate> = emptySet(),
     /** Every recorded day, with the target it had. Without one, a day in [done] counts as fully done. */
     val amounts: Map<LocalDate, DayEntry.Amount> = emptyMap(),
+    /** The colour of its category. */
+    val color: HabitColor = HabitColor.SAFFRON,
 ) {
     val avoid get() = habit.type == HabitType.AVOID
 
@@ -144,6 +144,12 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>) {
     /** In alphabetical order. */
     val categories: List<String> by lazy { categories(histories) }
 
+    /** The colour of each category, in the same order. */
+    val categoryColors: Map<String, HabitColor> by lazy {
+        val colors = histories.associate { it.habit.category to it.color }
+        categories.associateWith { colors.getValue(it) }
+    }
+
     /** Only the habits of [category], or all of them when it is null or no longer exists. */
     fun of(category: String?): HabitsState =
         if (category == null || category !in categories) this
@@ -160,7 +166,7 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>) {
             type = history.habit.type,
             target = history.amounts[day]?.target ?: history.habit.target,
             unit = history.habit.unit,
-            color = history.habit.color,
+            color = history.color,
             entry = history.entry(day),
         )
         val (archived, active) = histories.partition { it.habit.archived }
@@ -183,10 +189,12 @@ fun habitsState(
     pastSchedules: List<PastSchedule>,
     skips: List<Skip>,
     today: LocalDate,
+    categoryColors: List<CategoryColor> = emptyList(),
 ): HabitsState {
     val amounts = completions.groupBy { it.habitId }
     val skippedDates = skips.groupBy({ it.habitId }, { it.date })
     val schedules = pastSchedules.groupBy { it.habitId }
+    val colors = categoryColors.associate { it.category to it.color }
     return HabitsState(
         today,
         habits.map {
@@ -198,6 +206,7 @@ fun habitsState(
                 schedules[it.id].orEmpty(),
                 skippedDates[it.id].orEmpty().toSet(),
                 recorded.associate { day -> day.date to DayEntry.Amount(day.amount, day.target) },
+                colors[it.category] ?: HabitColor.SAFFRON,
             )
         },
     )
@@ -205,10 +214,3 @@ fun habitsState(
 
 fun categories(histories: List<HabitHistory>): List<String> =
     histories.map { it.habit.category }.filter { it.isNotEmpty() }.distinct().sortedWith(Collator.getInstance())
-
-/** The weeks of a calendar page, with null for the cells outside the month. */
-fun monthWeeks(month: YearMonth, firstDay: DayOfWeek): List<List<LocalDate?>> {
-    val before = Math.floorMod(month.atDay(1).dayOfWeek.value - firstDay.value, 7)
-    val days = List<LocalDate?>(before) { null } + (1..month.lengthOfMonth()).map(month::atDay)
-    return days.chunked(7) { week -> week + List(7 - week.size) { null } }
-}

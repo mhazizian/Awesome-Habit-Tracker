@@ -11,9 +11,7 @@ import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.LocalDate
-import java.time.YearMonth
 import java.util.Locale
-import java.util.TimeZone
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -116,20 +114,6 @@ class HabitProgressTest {
         assertEquals(64, converters.weekdaysToBits(setOf(SUNDAY)))
         assertEquals("2026-12-23", converters.dateToText(wednesday))
         assertEquals(wednesday, converters.textToDate("2026-12-23"))
-    }
-
-    @Test
-    fun `date picker dates do not shift with the time zone`() {
-        val zone = TimeZone.getDefault()
-        try {
-            for (id in listOf("Pacific/Kiritimati", "America/Toronto", "Asia/Tehran")) {
-                TimeZone.setDefault(TimeZone.getTimeZone(id))
-                assertEquals(wednesday, utcMillisToDate(wednesday.toUtcMillis()))
-                assertEquals(0L, LocalDate.of(1970, 1, 1).toUtcMillis())
-            }
-        } finally {
-            TimeZone.setDefault(zone)
-        }
     }
 
     @Test
@@ -249,6 +233,17 @@ class HabitProgressTest {
     }
 
     @Test
+    fun `habits have the colour of their category`() {
+        val habits = listOf("Work", "", "Health").mapIndexed { index, category -> habit(id = index.toLong()).copy(category = category) }
+        val colors = listOf(CategoryColor("Work", HabitColor.BLUE), CategoryColor("Gone", HabitColor.RED))
+        val state = habitsState(habits, emptyList(), emptyList(), emptyList(), wednesday, colors)
+        assertEquals(listOf(HabitColor.BLUE, HabitColor.SAFFRON, HabitColor.SAFFRON), state.today.scheduled.map { it.color })
+        assertEquals(listOf("Health" to HabitColor.SAFFRON, "Work" to HabitColor.BLUE), state.categoryColors.toList())
+        assertEquals(HabitColor.PINK, unusedColor(listOf(HabitColor.RED, HabitColor.BLUE)))
+        assertEquals(HabitColor.SAFFRON, unusedColor(HabitColor.entries))
+    }
+
+    @Test
     fun `typed amounts are read in any script`() {
         assertEquals(1.5, parseAmount("1,5", wholeOnly = false)!!, 0.0)
         assertEquals(12.5, parseAmount("\u06F1\u06F2\u066B\u06F5", wholeOnly = false)!!, 0.0)
@@ -275,11 +270,11 @@ class HabitProgressTest {
 
     @Test
     fun `calendar weeks are complete and start on the chosen day`() {
-        val december = monthWeeks(YearMonth.of(2026, 12), SUNDAY) // the 1st is a Tuesday
+        val december = monthWeeks(LocalDate.of(2026, 12, 23), SUNDAY) // the 1st is a Tuesday
         assertEquals(listOf(null, null, LocalDate.of(2026, 12, 1)), december.first().take(3))
         assertEquals(listOf(LocalDate.of(2026, 12, 31), null, null), december.last().takeLast(3))
         assertEquals(31, december.flatten().count { it != null })
-        assertEquals(4, monthWeeks(YearMonth.of(2027, 2), MONDAY).size) // exactly four weeks
-        for (first in everyDay) assertEquals(setOf(7), monthWeeks(YearMonth.of(2026, 8), first).map { it.size }.toSet())
+        assertEquals(4, monthWeeks(LocalDate.of(2027, 2, 1), MONDAY).size) // exactly four weeks
+        for (first in everyDay) assertEquals(setOf(7), monthWeeks(LocalDate.of(2026, 8, 31), first).map { it.size }.toSet())
     }
 }

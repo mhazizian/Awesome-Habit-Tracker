@@ -2,7 +2,6 @@ package com.example.habits
 
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
 import kotlin.math.abs
@@ -72,17 +71,23 @@ fun recovery(histories: List<HabitHistory>, from: LocalDate, today: LocalDate): 
 fun firstDay(histories: List<HabitHistory>, today: LocalDate): LocalDate =
     minOf(today, histories.minOfOrNull { minOf(it.habit.createdOn, it.done.minOrNull() ?: today) } ?: today)
 
-data class HabitTrend(val habit: Habit, val trend: Trend)
+data class HabitTrend(val habit: Habit, val trend: Trend, val color: HabitColor = HabitColor.SAFFRON)
 
 /** Everything the statistics show about [histories] in one [period] ending today. */
-class Statistics(histories: List<HabitHistory>, val period: Period, today: LocalDate, firstDayOfWeek: DayOfWeek) {
+class Statistics(
+    histories: List<HabitHistory>,
+    val period: Period,
+    today: LocalDate,
+    firstDayOfWeek: DayOfWeek,
+    calendar: HabitCalendar = HabitCalendar.GREGORIAN,
+) {
     val from: LocalDate = period.days?.let { today.minusDays(it - 1) } ?: firstDay(histories, today)
 
-    private val firstMonth = minOf(YearMonth.from(from), YearMonth.from(today).minusMonths(1))
+    private val firstMonth = minOf(calendar.monthStart(from), calendar.previousMonth(today))
 
     /** Whole months, so it starts before the period. An open today is left out. */
     private val allDays: List<DatedShare> =
-        dates(minOf(from.with(TemporalAdjusters.previousOrSame(firstDayOfWeek)), firstMonth.atDay(1)), today)
+        dates(minOf(from.with(TemporalAdjusters.previousOrSame(firstDayOfWeek)), firstMonth), today)
             .map { DatedShare(it, share(histories, it, it, today)) }
 
     /** One share per day of the period. Today shows the progress so far. */
@@ -102,9 +107,9 @@ class Statistics(histories: List<HabitHistory>, val period: Period, today: Local
     }
 
     /** Whole calendar months, at least this one and the last. */
-    val months: List<DatedShare> = allDays.filter { it.date >= firstMonth.atDay(1) }
-        .groupBy { YearMonth.from(it.date) }
-        .map { (month, days) -> DatedShare(month.atDay(1), days.total()) }
+    val months: List<DatedShare> = allDays.filter { it.date >= firstMonth }
+        .groupBy { calendar.monthStart(it.date) }
+        .map { (month, days) -> DatedShare(month, days.total()) }
 
     val weekdays: Map<DayOfWeek, Share> = allDays.filter { it.date >= from }
         .groupBy { it.date.dayOfWeek }
@@ -127,7 +132,7 @@ class Statistics(histories: List<HabitHistory>, val period: Period, today: Local
 
     /** Active habits, the best first. Without enough days a habit comes last. Those to avoid have no share. */
     val byHabit: List<HabitTrend> = histories.filterNot { it.habit.archived || it.avoid }
-        .map { HabitTrend(it.habit, trendOf(listOf(it), today)) }
+        .map { HabitTrend(it.habit, trendOf(listOf(it), today), it.color) }
         .sortedByDescending { it.trend.recent.reliablePercent ?: -1 }
 
     val improved: List<HabitTrend> = byHabit.filter { (it.trend.change ?: 0) > 0 }
@@ -174,7 +179,13 @@ class AmountTotals(history: HabitHistory, from: LocalDate, today: LocalDate) {
 data class DatedCount(val date: LocalDate, val count: Int)
 
 /** How often something to avoid happened in one [period] ending today. */
-class Occurrences(private val history: HabitHistory, period: Period, today: LocalDate, firstDayOfWeek: DayOfWeek) {
+class Occurrences(
+    private val history: HabitHistory,
+    period: Period,
+    today: LocalDate,
+    firstDayOfWeek: DayOfWeek,
+    calendar: HabitCalendar = HabitCalendar.GREGORIAN,
+) {
     private val beginning = minOf(history.habit.createdOn, history.amounts.keys.minOrNull() ?: today)
     val from: LocalDate = period.days?.let { today.minusDays(it - 1) } ?: beginning
     val total: Int = count(from, today)
@@ -198,9 +209,9 @@ class Occurrences(private val history: HabitHistory, period: Period, today: Loca
     }
 
     val months: List<DatedCount> =
-        generateSequence(minOf(YearMonth.from(from), YearMonth.from(today).minusMonths(1))) { it.plusMonths(1) }
-            .takeWhile { it <= YearMonth.from(today) }
-            .map { DatedCount(it.atDay(1), count(it.atDay(1), it.atEndOfMonth())) }.toList()
+        generateSequence(minOf(calendar.monthStart(from), calendar.previousMonth(today)), calendar::nextMonth)
+            .takeWhile { it <= today }
+            .map { DatedCount(it, count(it, calendar.nextMonth(it).minusDays(1))) }.toList()
 
     val weekdays: Map<DayOfWeek, Int> = DayOfWeek.entries.associateWith { day ->
         history.amounts.filterKeys { it in from..today && it.dayOfWeek == day }.values.sumOf { it.amount }.toInt()

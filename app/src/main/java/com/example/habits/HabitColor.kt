@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.lerp
 
 /**
  * A fixed set that stays readable on both backgrounds, with a tick on it. The stored names are permanent.
- * [SAFFRON] is the colour of the app itself.
+ * [SAFFRON] is the colour of the app itself, and of habits without a category.
  */
 enum class HabitColor(val light: Color, val dark: Color) {
     SAFFRON(Color(0xFF8F5200), Color(0xFFFFB95F)),
@@ -23,7 +23,11 @@ enum class HabitColor(val light: Color, val dark: Color) {
     GREY(Color(0xFF5C5F62), Color(0xFFBFC3C7)),
 }
 
-/** Everything inside uses the habit's colour wherever the app's own colour would be. */
+/** Suggested for a new category: one that no other category has, if there is any left. */
+fun unusedColor(used: Collection<HabitColor>): HabitColor =
+    HabitColor.entries.find { it != HabitColor.SAFFRON && it !in used } ?: HabitColor.SAFFRON
+
+/** Everything inside uses the category's colour wherever the app's own colour would be. */
 @Composable
 fun HabitColorTheme(color: HabitColor, content: @Composable () -> Unit) {
     if (color == HabitColor.SAFFRON) return content()

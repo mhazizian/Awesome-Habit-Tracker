@@ -17,7 +17,10 @@ import androidx.room3.Room
 import androidx.room3.RoomDatabase
 import androidx.room3.Transaction
 import androidx.room3.Update
+import androidx.room3.migration.Migration
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import androidx.sqlite.execSQL
 import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
@@ -51,10 +54,13 @@ data class Habit(
     @ColumnInfo(defaultValue = "1") val target: Double = 1.0,
     /** Such as "pages". May be empty. */
     @ColumnInfo(defaultValue = "") val unit: String = "",
-    @ColumnInfo(defaultValue = "SAFFRON") val color: HabitColor = HabitColor.SAFFRON,
     /** The user's own name for a group of habits, or empty. */
     @ColumnInfo(defaultValue = "") val category: String = "",
 )
+
+/** The colour of a category. It stays when the category has no habits left, in case the name is used again. */
+@Entity(tableName = "category_colors")
+data class CategoryColor(@PrimaryKey val category: String, val color: HabitColor)
 
 /** An archived habit keeps its weekdays for when it is restored, but is not scheduled on any day. */
 val Habit.activeWeekdays: Set<DayOfWeek> get() = if (archived) emptySet() else weekdays
@@ -132,6 +138,12 @@ interface HabitDao {
 
     @Query("SELECT * FROM skips")
     fun skips(): Flow<List<Skip>>
+
+    @Query("SELECT * FROM category_colors")
+    fun categoryColors(): Flow<List<CategoryColor>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun setCategoryColor(color: CategoryColor)
 
     @Insert
     suspend fun add(habit: Habit): Long
@@ -222,9 +234,35 @@ class Converters {
         DayOfWeek.entries.filterTo(mutableSetOf()) { bits and (1 shl it.ordinal) != 0 }
 }
 
+/**
+ * Moves the colours from the habits to their categories. A category gets the colour of its first habit,
+ * but rather a chosen one than the default. Written by hand because the old column must be read before it goes,
+ * and SQLite on Android 10 cannot drop a column.
+ */
+val MIGRATION_4_5 = object : Migration(4, 5) {
+    override suspend fun migrate(connection: SQLiteConnection) {
+        connection.execSQL("CREATE TABLE `category_colors` (`category` TEXT NOT NULL, `color` TEXT NOT NULL, PRIMARY KEY(`category`))")
+        connection.execSQL(
+            "INSERT INTO category_colors SELECT DISTINCT category, (SELECT color FROM habits h WHERE h.category = habits.category " +
+                "ORDER BY color = 'SAFFRON', archived, position, id LIMIT 1) FROM habits WHERE category <> ''",
+        )
+        connection.execSQL(
+            "CREATE TABLE `habits_new` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, " +
+                "`weekdays` INTEGER NOT NULL, `createdOn` TEXT NOT NULL, `archived` INTEGER NOT NULL DEFAULT 0, " +
+                "`position` INTEGER NOT NULL DEFAULT 0, `type` TEXT NOT NULL DEFAULT 'ONCE', `target` REAL NOT NULL DEFAULT 1, " +
+                "`unit` TEXT NOT NULL DEFAULT '', `category` TEXT NOT NULL DEFAULT '')",
+        )
+        val columns = "id, name, weekdays, createdOn, archived, position, type, target, unit, category"
+        connection.execSQL("INSERT INTO habits_new ($columns) SELECT $columns FROM habits")
+        // Foreign keys are off during a migration, so this does not delete the completions.
+        connection.execSQL("DROP TABLE habits")
+        connection.execSQL("ALTER TABLE habits_new RENAME TO habits")
+    }
+}
+
 @Database(
-    entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class],
-    version = 4,
+    entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class],
+    version = 5,
     autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @ColumnTypeConverters(Converters::class)
@@ -235,6 +273,7 @@ abstract class HabitDatabase : RoomDatabase() {
         fun open(context: Context, name: String = "habits.db"): HabitDatabase =
             Room.databaseBuilder<HabitDatabase>(context, name)
                 .setDriver(AndroidSQLiteDriver())
+                .addMigrations(MIGRATION_4_5)
                 .build()
     }
 }

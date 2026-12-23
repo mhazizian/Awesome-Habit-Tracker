@@ -169,10 +169,51 @@ class HabitDatabaseTest {
             assertEquals(listOf(Skip(7, date.minusDays(2))), skips().first())
             assertEquals(listOf(PastSchedule(9, date.minusDays(1), setOf(DayOfWeek.MONDAY))), pastSchedules().first())
             val water = read.copy(
-                type = HabitType.COUNT, target = 2.5, unit = "l", color = HabitColor.BLUE, category = "Health",
+                type = HabitType.COUNT, target = 2.5, unit = "l", category = "Health",
             )
             update(water)
             assertEquals(water, habits().first().last())
+        }
+        database.close()
+    }
+
+    @Test
+    fun version4MovesColorsToCategoriesAndKeepsHistory() = runTest {
+        val old = helper.createDatabase(4)
+        old.execSQL(
+            "INSERT INTO habits (id, name, weekdays, createdOn, archived, position, type, target, unit, color, category) VALUES " +
+                "(7, 'Read', 127, '2026-12-01', 0, 1, 'AMOUNT', 2.5, 'pages', 'BLUE', 'Mind'), " +
+                "(8, 'Study', 127, '2026-12-01', 0, 0, 'ONCE', 1, '', 'SAFFRON', 'Mind'), " +
+                "(9, 'Walk', 1, '2026-12-02', 1, 2, 'ONCE', 1, '', 'RED', '')",
+        )
+        old.execSQL("INSERT INTO completions (habitId, date, amount, target) VALUES (7, '2026-12-22', 1.5, 2.5)")
+        old.execSQL("INSERT INTO skips (habitId, date) VALUES (8, '2026-12-21')")
+        old.execSQL("INSERT INTO past_schedules (habitId, until, weekdays) VALUES (9, '2026-12-22', 1)")
+        old.close()
+        helper.runMigrationsAndValidate(5, listOf(MIGRATION_4_5)).close()
+
+        val database = HabitDatabase.open(context, name)
+        with(database.habitDao()) {
+            val start = LocalDate.of(2026, 12, 1)
+            val everyDay = DayOfWeek.entries.toSet()
+            assertEquals(
+                listOf(
+                    Habit(8, "Study", everyDay, start, category = "Mind"),
+                    Habit(7, "Read", everyDay, start, false, 1, HabitType.AMOUNT, 2.5, "pages", "Mind"),
+                    Habit(9, "Walk", setOf(DayOfWeek.MONDAY), start.plusDays(1), archived = true, position = 2),
+                ),
+                habits().first(),
+            )
+            assertEquals(listOf(CategoryColor("Mind", HabitColor.BLUE)), categoryColors().first())
+            assertEquals(listOf(Completion(7, date.minusDays(1), 1.5, 2.5)), completions().first())
+            assertEquals(listOf(Skip(8, date.minusDays(2))), skips().first())
+            assertEquals(listOf(PastSchedule(9, date.minusDays(1), setOf(DayOfWeek.MONDAY))), pastSchedules().first())
+            setCategoryColor(CategoryColor("Mind", HabitColor.TEAL))
+            assertEquals(listOf(CategoryColor("Mind", HabitColor.TEAL)), categoryColors().first())
+            // Deleting must still remove the history, and new habits must not reuse an old number.
+            delete(7)
+            assertEquals(emptyList<Completion>(), completions().first())
+            assertEquals(10L, addLast(Habit(name = "New", weekdays = everyDay, createdOn = start)))
         }
         database.close()
     }

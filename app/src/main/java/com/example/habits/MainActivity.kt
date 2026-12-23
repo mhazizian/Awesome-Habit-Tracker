@@ -12,6 +12,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -38,14 +39,21 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             HabitsTheme {
-                HabitsApp(viewModel)
+                val store = remember { AppSettingsStore(this) }
+                var settings by remember { mutableStateOf(store.load()) }
+                CompositionLocalProvider(LocalAppSettings provides settings) {
+                    HabitsApp(viewModel) {
+                        settings = it
+                        store.save(it)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
-private fun HabitsApp(viewModel: TodayViewModel) {
+private fun HabitsApp(viewModel: TodayViewModel, onSettings: (AppSettings) -> Unit) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var openHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showForm by rememberSaveable { mutableStateOf(false) }
@@ -59,6 +67,7 @@ private fun HabitsApp(viewModel: TodayViewModel) {
     val optionsStore = remember { HomeOptionsStore(context) }
     var options by remember { mutableStateOf(optionsStore.load()) }
     var showStatistics by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val todayListState = rememberLazyListState()
 
     DateChangeEffect(viewModel::refreshDate)
@@ -84,12 +93,12 @@ private fun HabitsApp(viewModel: TodayViewModel) {
         HabitFormScreen(
             habit = habit,
             today = loaded.date,
-            categories = loaded.categories,
+            categories = loaded.categoryColors,
             // A new habit would otherwise not show up in the filtered list.
             category = options.category?.takeIf { it in loaded.categories }.orEmpty(),
             typeLocked = history != null && (history.amounts.isNotEmpty() || history.skipped.isNotEmpty()),
-            onSave = {
-                if (habit == null) viewModel.addHabit(it) else viewModel.editHabit(habit, it)
+            onSave = { new, color ->
+                if (habit == null) viewModel.addHabit(new, color) else viewModel.editHabit(habit, new, color)
                 showForm = false
             },
             onCancel = { showForm = false },
@@ -128,6 +137,9 @@ private fun HabitsApp(viewModel: TodayViewModel) {
             onReorder = { ids -> viewModel.reorder(ids + archived.map { it.id }) },
             onBack = { showReorder = false },
         )
+    } else if (showSettings) {
+        BackHandler { showSettings = false }
+        SettingsScreen(LocalAppSettings.current, loaded.date, onSettings, onBack = { showSettings = false })
     } else if (showStatistics) {
         BackHandler { showStatistics = false }
         StatisticsScreen(
@@ -149,7 +161,7 @@ private fun HabitsApp(viewModel: TodayViewModel) {
             state = remember(shown, day) { if (day == null) shown.today else shown.on(day) },
             options = options,
             listState = todayListState,
-            categories = loaded.categories,
+            categories = loaded.categoryColors,
             actions = HabitActions(
                 open = { openHabitId = it },
                 edit = { edit(it) },
@@ -165,6 +177,7 @@ private fun HabitsApp(viewModel: TodayViewModel) {
             onOptions = ::setOptions,
             onOpenDay = { earlierDay = it.takeIf { it < loaded.date } },
             onOpenStatistics = { showStatistics = true },
+            onOpenSettings = { showSettings = true },
             onAdd = { edit(null) },
         )
     }

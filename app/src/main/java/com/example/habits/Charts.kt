@@ -26,7 +26,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,8 +59,6 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
 /** The darker (or, in dark mode, brighter), the more was done. Grey = nothing done. */
@@ -137,10 +134,7 @@ fun WeekSquares(
 /** Such as "Wednesday, 23 December 2026: 2 of 4 done". */
 @Composable
 fun describeDay(date: LocalDate, share: Share): String {
-    val locale = LocalConfiguration.current.locales[0]
-    val fullDate = remember(date, locale) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(date)
-    }
+    val fullDate = rememberFormatter(FULL_DATE).format(date)
     return if (share.due == 0) stringResource(R.string.day_nothing, fullDate)
     else stringResource(R.string.day_share, fullDate, share.done, share.due)
 }
@@ -278,9 +272,10 @@ fun DayGrid(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
+    val calendar = LocalAppSettings.current.calendar
+    val monthName = rememberFormatter("LLL")
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val firstDay = firstDayOfWeek(locale)
+    val firstDay = firstDayOfWeek()
     val first = days.first().date
     val columns = gridCell(days.last().date, first, firstDay).column + 1
     val labelStyle = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
@@ -328,8 +323,9 @@ fun DayGrid(
                 val start = column * side
                 val topLeft = Offset(if (rtl) size.width - start - square.width else start, labelHeight.toPx() + row * side)
                 // A first month that is nearly over would leave no room for the name of the next one.
-                if (day.date.dayOfMonth == 1 || day.date == first && first.dayOfMonth <= 14) {
-                    val name = day.date.month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)
+                val dayOfMonth = calendar.dayOfMonth(day.date)
+                if (dayOfMonth == 1 || day.date == first && dayOfMonth <= 14) {
+                    val name = monthName.format(day.date)
                     val label = measurer.measure(name, labelStyle)
                     if (start >= labelledUntil && start + label.size.width <= size.width) {
                         drawText(label, topLeft = Offset(if (rtl) size.width - start - label.size.width else start, 0f))

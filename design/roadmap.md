@@ -15,32 +15,50 @@ Batch 2, detailed statistics (2026-12-23), for one habit and for all together: a
 
 Batch 3, habit types, colours and categories (2026-12-23): once a day, several times a day, an amount with a unit, and something to avoid; a counter button with a progress ring; ten colours; categories with a filter on the home screen and totals in statistics; totals and averages for amounts, and occurrences and days without for habits to avoid. Database version 4.
 
-## Batch 4: keeping the data safe
+Settings and category colours (2026-12-23) **[asked]**: a colour belongs to a category instead of a habit; a settings page with the first day of the week (Saturday at first) and the Jalali calendar for every date, month and calendar page. Database version 5.
 
-- Export everything to a file the user chooses, and import it again. The file has a version number, so later changes can still read old files.
-- CSV export for analysis in Stata, R or Python.
+## Batch 4: keeping the data safe (next)
+
+- Export everything to a file the user chooses, with category colours and settings, and import it again. The file has a version number, so later changes can still read old files.
+- CSV export for analysis in Stata, R or Python. Dates stay Gregorian (ISO) there.
 - An automatic weekly copy to a folder the user chooses.
 
 Until this exists, losing the phone loses the history.
 
-## Batch 5: reminders and widgets
+## Batch 5: flexible schedules
 
-- One optional reminder time per habit, with "Done" and "Skip" in the notification. No reminder once it is done.
+The largest gap found when comparing with HabitNow. Needs a database migration, so it comes after the export.
+
+- Every N days, and days of the month (in the chosen calendar).
+- A number of times a week or month, on any day. Streaks then count weeks or months that reached the number.
+- An optional end date, such as for a 30-day challenge.
+
+## Batch 6: reminders and widgets
+
+- One or more optional reminder times per habit, on chosen days, with "Done" and "Skip" in the notification. No reminder once it is done.
 - An optional evening summary of what is left.
 - A widget for the phone's home screen: today's habits with check buttons, and one with the seven squares.
 
-## Batch 6: comfort
+## Batch 7: comfort
 
 - A note on a day.
 - Pause everything for a holiday without breaking streaks.
-- Goals, such as 20 times this month, and habits due a number of times a week on any day.
-- Persian translation, with a Persian calendar option.
+- Goals, such as 20 times this month.
+- A stopwatch and a countdown that fill in the amount of a habit measured in time.
+- Persian translation.
 
-## Batch 7: release
+## Batch 8: release
 
 - Final name, application ID and signing key. A new ID is a new app to Android, so data moves through export and import: batch 4 comes first.
 - Checks on Android 10, with TalkBack, with the largest text and right to left.
 - Then choose: Google Play or a file to install.
+
+## Later, if wanted
+
+- Checklist habits, with a name for every step. A count covers most of this.
+- App lock.
+
+Left out on purpose: tasks and to-do lists, accounts and cloud backup, priorities, many themes, an interval timer.
 
 ## Defaults for open questions
 
@@ -50,8 +68,8 @@ Until this exists, losing the phone loses the history.
 | Does a partly finished day count? | The ring and statistics show the part done. Only reaching the target counts for the streak. |
 | What does tapping do for a count? | Adds one. |
 | Categories | The user's own names, one per habit, optional. |
-| Colours | A fixed set of about ten that stay readable in light and dark. |
-| Language | English first. Persian in batch 6. |
+| Colours | One per category (the user's choice), from a fixed set of about ten that stay readable in light and dark. |
+| Language | English first. Persian in batch 7. |
 
 ## Working faster
 

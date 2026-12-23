@@ -18,8 +18,15 @@ class TodayViewModel(
 
     /** Null until the saved habits have been read. */
     val state: StateFlow<HabitsState?> =
-        combine(dao.habits(), dao.completions(), dao.pastSchedules(), dao.skips(), today, ::habitsState)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        combine(
+            dao.habits().combine(dao.categoryColors(), ::Pair),
+            dao.completions(),
+            dao.pastSchedules(),
+            dao.skips(),
+            today,
+        ) { (habits, colors), completions, pastSchedules, skips, today ->
+            habitsState(habits, completions, pastSchedules, skips, today, colors)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Call when the date may have changed: midnight, a new time zone, or returning to the app. */
     fun refreshDate() {
@@ -39,29 +46,43 @@ class TodayViewModel(
         viewModelScope.launch { dao.reorder(habitIds) }
     }
 
-    fun addHabit(habit: Habit) {
-        viewModelScope.launch { dao.addLast(habit.trimmed()) }
+    /** [color] is for the habit's category, so it also applies to the other habits in it. */
+    fun addHabit(habit: Habit, color: HabitColor? = null) {
+        viewModelScope.launch {
+            saveColor(habit, color)
+            dao.addLast(habit.trimmed())
+        }
     }
 
-    fun editHabit(old: Habit, new: Habit) = change(old, new.trimmed())
+    fun editHabit(old: Habit, new: Habit, color: HabitColor? = null) {
+        viewModelScope.launch {
+            saveColor(new, color)
+            change(old, new.trimmed())
+        }
+    }
+
+    private suspend fun saveColor(habit: Habit, color: HabitColor?) {
+        val category = habit.trimmed().category
+        if (color != null && category.isNotEmpty()) dao.setCategoryColor(CategoryColor(category, color))
+    }
 
     private fun Habit.trimmed() = copy(name = name.trim(), unit = unit.trim(), category = category.trim())
 
-    fun setArchived(habit: Habit, archived: Boolean) = change(habit, habit.copy(archived = archived))
+    fun setArchived(habit: Habit, archived: Boolean) {
+        viewModelScope.launch { change(habit, habit.copy(archived = archived)) }
+    }
 
     fun deleteHabit(habitId: Long) {
         viewModelScope.launch { dao.delete(habitId) }
     }
 
     /** A new schedule or target applies from today; earlier days keep the old one. */
-    private fun change(old: Habit, new: Habit) {
-        viewModelScope.launch {
-            if (old.activeWeekdays == new.activeWeekdays) {
-                dao.update(new)
-            } else {
-                dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), old.activeWeekdays))
-            }
-            if (old.target != new.target) dao.changeTarget(old.id, currentDate(), new.target)
+    private suspend fun change(old: Habit, new: Habit) {
+        if (old.activeWeekdays == new.activeWeekdays) {
+            dao.update(new)
+        } else {
+            dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), old.activeWeekdays))
         }
+        if (old.target != new.target) dao.changeTarget(old.id, currentDate(), new.target)
     }
 }

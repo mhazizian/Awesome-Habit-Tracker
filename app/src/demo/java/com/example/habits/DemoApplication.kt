@@ -85,22 +85,25 @@ private suspend fun addSampleData(database: HabitDatabase, today: LocalDate) {
     }
 }
 
-/** One habit of each newer type, and colours and categories for the others. Also reaches sample data made before these existed. */
+/** One habit of each newer type, and categories with colours for the others. Also reaches sample data made before these existed. */
 private suspend fun addTypedSampleData(database: HabitDatabase, today: LocalDate) = database.withWriteTransaction {
     val dao = database.habitDao()
     val existing = dao.habits().first()
     if (existing.any { it.type != HabitType.ONCE }) return@withWriteTransaction
-    val looks = mapOf(
-        "Read 20 minutes" to (HabitColor.INDIGO to "Mind"),
-        "Morning walk" to (HabitColor.GREEN to "Health"),
-        "Gym" to (HabitColor.RED to "Health"),
-        "Meditate" to (HabitColor.PURPLE to "Mind"),
-        "Call family" to (HabitColor.PINK to "People"),
+    val categories = mapOf(
+        "Read 20 minutes" to "Mind",
+        "Morning walk" to "Health",
+        "Gym" to "Health",
+        "Meditate" to "Mind",
+        "Call family" to "People",
     )
     for (habit in existing) {
-        val (color, category) = looks[habit.name] ?: continue
-        dao.update(habit.copy(color = color, category = category))
+        val category = categories[habit.name] ?: continue
+        dao.update(habit.copy(category = category))
     }
+    dao.setCategoryColor(CategoryColor("Health", HabitColor.GREEN))
+    dao.setCategoryColor(CategoryColor("Mind", HabitColor.INDIGO))
+    dao.setCategoryColor(CategoryColor("People", HabitColor.PINK))
     val random = Random(2)
 
     suspend fun add(habit: Habit, amount: (daysAgo: Long) -> Double) {
@@ -112,20 +115,20 @@ private suspend fun addTypedSampleData(database: HabitDatabase, today: LocalDate
     add(
         Habit(
             name = "Drink water", weekdays = everyDay, createdOn = today.minusDays(200), type = HabitType.COUNT,
-            target = 8.0, unit = "glasses", color = HabitColor.BLUE, category = "Health",
+            target = 8.0, unit = "glasses", category = "Health",
         ),
     ) { ago -> if (ago == 0L) 3.0 else random.nextInt(3, 11).toDouble() }
     add(
         Habit(
             name = "Study", weekdays = everyDay - SUNDAY, createdOn = today.minusDays(120), type = HabitType.AMOUNT,
-            target = 1.5, unit = "hours", color = HabitColor.TEAL, category = "Mind",
+            target = 1.5, unit = "hours", category = "Mind",
         ),
     ) { ago -> if (ago == 0L || today.minusDays(ago).dayOfWeek == SUNDAY) 0.0 else random.nextInt(0, 11) / 4.0 }
     // Less and less often.
     add(
         Habit(
             name = "Bite my nails", weekdays = everyDay, createdOn = today.minusDays(150), type = HabitType.AVOID,
-            color = HabitColor.GREY, category = "Health",
+            category = "Health",
         ),
     ) { ago -> if (random.nextDouble() < 0.05 + 0.5 * ago / 150) random.nextInt(1, 4).toDouble() else 0.0 }
 }

@@ -1,0 +1,91 @@
+package com.example.habits
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.icu.text.SimpleDateFormat
+import android.icu.util.TimeZone
+import android.icu.util.ULocale
+import android.text.format.DateFormat
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.core.content.edit
+import androidx.core.text.util.LocalePreferences
+import java.time.DayOfWeek
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Date
+import java.util.Locale
+
+data class AppSettings(
+    /** Null follows the phone's regional setting. */
+    val weekStart: DayOfWeek? = DayOfWeek.SATURDAY,
+    val calendar: HabitCalendar = HabitCalendar.GREGORIAN,
+)
+
+val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
+
+/** Remembers the settings on this phone. */
+class AppSettingsStore(context: Context) {
+    private val preferences = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+    fun load(): AppSettings {
+        val default = AppSettings()
+        val weekStart = preferences.getString("weekStart", null)
+        return AppSettings(
+            weekStart = if (weekStart == PHONE) null else DayOfWeek.entries.find { it.name == weekStart } ?: default.weekStart,
+            calendar = HabitCalendar.entries.find { it.name == preferences.getString("calendar", null) } ?: default.calendar,
+        )
+    }
+
+    fun save(settings: AppSettings) = preferences.edit {
+        putString("weekStart", settings.weekStart?.name ?: PHONE)
+        putString("calendar", settings.calendar.name)
+    }
+
+    private companion object {
+        const val PHONE = "PHONE"
+    }
+}
+
+@Composable
+fun firstDayOfWeek(): DayOfWeek =
+    LocalAppSettings.current.weekStart ?: phoneFirstDayOfWeek(LocalConfiguration.current.locales[0])
+
+/** The library names days "mon", "tue" and so on. */
+fun phoneFirstDayOfWeek(locale: Locale): DayOfWeek {
+    val name = LocalePreferences.getFirstDayOfWeek(locale)
+    return DayOfWeek.entries.firstOrNull { name.isNotEmpty() && it.name.startsWith(name, ignoreCase = true) }
+        ?: DayOfWeek.MONDAY
+}
+
+fun interface DateText {
+    fun format(date: LocalDate): String
+}
+
+/** Such as "Wednesday, December 23, 2026". */
+const val FULL_DATE = "EEEEdMMMMyyyy"
+
+/** Such as "Dec 23, 2026". */
+const val MEDIUM_DATE = "dMMMyyyy"
+
+/** Writes dates in the chosen calendar, with the parts in [skeleton] in the order of the phone's language. */
+@SuppressLint("SimpleDateFormat") // Lint does not notice that the constructor is given a locale.
+@Composable
+fun rememberFormatter(skeleton: String): DateText {
+    val locale = LocalConfiguration.current.locales[0]
+    val calendar = LocalAppSettings.current.calendar
+    return remember(locale, calendar, skeleton) {
+        val pattern = DateFormat.getBestDateTimePattern(locale, skeleton)
+        when (calendar) {
+            HabitCalendar.GREGORIAN -> DateTimeFormatter.ofPattern(pattern, locale).let { DateText(it::format) }
+            HabitCalendar.JALALI -> {
+                val format = SimpleDateFormat(pattern, ULocale.forLocale(locale).setKeywordValue("calendar", "persian"))
+                // Midnight UTC stands for the date, whatever the phone's time zone.
+                format.timeZone = TimeZone.GMT_ZONE
+                DateText { format.format(Date(it.toEpochDay() * 86_400_000)) }
+            }
+        }
+    }
+}

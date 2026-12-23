@@ -8,7 +8,8 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Today screen layout from the mockup: a simple list, with the past week as dots.
 - Top of the Today screen: seven squares for the last 7 days (ending today), like GitHub's chart. Stronger colour = larger share of the scheduled habits done, grey = none done, hollow = nothing scheduled.
 - Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the seven squares, or the options menu.
-- Four habit types, a colour per habit, and categories.
+- Four habit types, and categories with a colour each.
+- Settings: the first day of the week, with Saturday as a choice, and the Jalali calendar.
 
 ## Defaults the user has not objected to
 
@@ -23,13 +24,15 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - Habits to avoid are due every day and cannot be skipped. They are left out of all totals, squares and percentages: only occurrences and days without are shown. Today counts as a day without only once it is over.
 - One optional category per habit, a name typed by the user. The filter on the home screen also applies to the header and the squares. A new habit gets the category being shown.
 - English only. Layouts must still work right to left.
-- Week starts on the day set by the phone's region.
+- The colour is chosen in the habit form, below the category, and applies to every habit in it. A new category is offered a colour that no other one has. Habits without a category have the app's own colour.
+- The week starts on Saturday unless Sunday, Monday or the phone's region is chosen in Settings.
+- The Jalali calendar is off at first. It changes how dates are shown and where months begin and end, also in statistics, but never what is stored. The app has its own date picker, because the one of the Material library is Gregorian only.
 - Habits not scheduled today are listed below the others, without a check button, and do not count in "2 of 4 done".
 - Each habit has a start date: today by default, never in the future, and editable. Days before it show as not scheduled and can still be marked done; unmarked days after it count as missed.
 - Changing a habit's days applies from today on. Earlier days keep the old schedule, so an edit never breaks a past streak.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
 - Statistics cover 4 weeks, 3 months (13 weeks), 1 year (52 weeks) or everything, 3 months at first. The switch applies to the whole page, except the last 7 days and the calendar. Changes are against the equal period before, in percentage points; "everything" has none.
-- Weeks are shown as bars for the two short periods only. Months are always whole calendar months, and at least this one and the last.
+- Weeks are shown as bars for the two short periods only. Months are always whole months of the chosen calendar, and at least this one and the last.
 - A percentage needs at least 7 scheduled days behind it. Below that only the counts are shown, and the bar is pale.
 - A streak belongs to a period when it ended in it or still runs, and keeps its real length and dates.
 - "After a miss" counts in scheduled days. A single miss with no later scheduled day yet is left out.
@@ -53,7 +56,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 | primaryContainer (add button) | #FFDDB5 | #5C3C08 |
 | onPrimaryContainer | #432500 | #FFDDB5 |
 
-Each habit has one of ten colours, listed in `HabitColor.kt`. It takes the place of primary in the habit's row, details page and bars. A unit test keeps every one at a contrast of at least 4.5 with both backgrounds and with the tick.
+Each category has one of ten colours, listed in `HabitColor.kt`. It takes the place of primary in the rows, details pages and bars of its habits, and in its filter chip. A unit test keeps every one at a contrast of at least 4.5 with both backgrounds and with the tick.
 
 The launcher icon is a white tick on #8F5200.
 
@@ -70,7 +73,7 @@ The launcher icon is a white tick on #8F5200.
 
 ## Screens
 
-Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (export and import). No bottom menu.
+Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar; later export and import), opened from the options menu. No bottom menu.
 
 ## What comes next
 

@@ -1,6 +1,5 @@
 package com.example.habits
 
-import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,11 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -52,14 +49,10 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.YearMonth
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 import java.time.format.TextStyle
 
 @Composable
@@ -79,7 +72,7 @@ fun HabitDetailsScreen(
     val habit = history.habit
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
-    HabitColorTheme(habit.color) { Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
+    HabitColorTheme(history.color) { Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -161,7 +154,7 @@ private fun NameArea(history: HabitHistory, onNext: (() -> Unit)?, onPrevious: (
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
-            stringResource(R.string.since, mediumDate(habit.createdOn, LocalConfiguration.current.locales[0])).let {
+            stringResource(R.string.since, rememberFormatter(MEDIUM_DATE).format(habit.createdOn)).let {
                 if (habit.category.isEmpty()) it else stringResource(R.string.today_subtitle, it, habit.category)
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -189,7 +182,7 @@ private fun targetText(habit: Habit): String =
 private fun scheduleText(weekdays: Set<DayOfWeek>): String {
     if (weekdays.size == 7) return stringResource(R.string.every_day)
     val locale = LocalConfiguration.current.locales[0]
-    return weekFrom(firstDayOfWeek(locale))
+    return weekFrom(firstDayOfWeek())
         .filter { it in weekdays }
         .joinToString { it.getDisplayName(TextStyle.SHORT_STANDALONE, locale) }
 }
@@ -230,59 +223,23 @@ private fun Stat(value: Int, @StringRes label: Int, modifier: Modifier) {
 private fun Calendar(history: HabitHistory, today: LocalDate, onSetEntry: (LocalDate, DayEntry?) -> Unit) {
     var enteringDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     val habit = history.habit
-    val locale = LocalConfiguration.current.locales[0]
-    val firstDay = firstDayOfWeek(locale)
-    val currentMonth = YearMonth.from(today)
-    var month by rememberSaveable { mutableStateOf(currentMonth) }
-    val title = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "LLLLyyyy"), locale)
-    }
+    var month by rememberSaveable { mutableStateOf(today) }
 
     Column(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title.format(month),
-                modifier = Modifier.weight(1f).padding(start = 12.dp).semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
+        MonthView(month, today, onShow = { month = it }) { date, modifier ->
+            Day(
+                date = date,
+                history = history,
+                today = today,
+                onTap = {
+                    when {
+                        habit.type != HabitType.ONCE -> enteringDate = date
+                        date in history.done -> onSetEntry(date, null)
+                        else -> onSetEntry(date, DayEntry.Amount(1.0))
+                    }
+                },
+                modifier = modifier,
             )
-            IconButton(onClick = { month = month.minusMonths(1) }) {
-                Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.previous_month))
-            }
-            IconButton(onClick = { month = month.plusMonths(1) }, enabled = month < currentMonth) {
-                Icon(painterResource(R.drawable.ic_next), stringResource(R.string.next_month))
-            }
-        }
-        // Each day announces its full date, so the column headings are only visual.
-        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).clearAndSetSemantics {}) {
-            weekFrom(firstDay).forEach { day ->
-                Text(
-                    day.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
-                    modifier = Modifier.weight(1f),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    textAlign = TextAlign.Center,
-                )
-            }
-        }
-        monthWeeks(month, firstDay).forEach { week ->
-            Row(Modifier.fillMaxWidth()) {
-                week.forEach { date ->
-                    val cell = Modifier.weight(1f).height(48.dp)
-                    if (date == null) Spacer(cell) else Day(
-                        date = date,
-                        history = history,
-                        today = today,
-                        onTap = {
-                            when {
-                                habit.type != HabitType.ONCE -> enteringDate = date
-                                date in history.done -> onSetEntry(date, null)
-                                else -> onSetEntry(date, DayEntry.Amount(1.0))
-                            }
-                        },
-                        modifier = cell,
-                    )
-                }
-            }
         }
         Text(
             stringResource(
@@ -301,7 +258,7 @@ private fun Calendar(history: HabitHistory, today: LocalDate, onSetEntry: (Local
     val entering = enteringDate
     if (entering != null) {
         AmountDialog(
-            title = mediumDate(entering, locale),
+            title = rememberFormatter(MEDIUM_DATE).format(entering),
             type = habit.type,
             unit = habit.unit,
             amount = history.amount(entering),
@@ -347,12 +304,9 @@ private fun Day(
 ) {
     val mark = history.mark(date)
     val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
     val done = mark == DayMark.DONE || mark == DayMark.CLEAN && date <= today
     val future = date > today
-    val fullDate = remember(date, locale) {
-        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(date)
-    }
+    val fullDate = rememberFormatter(FULL_DATE).format(date)
     val state = dayText(history, date, today)
     val ring = when {
         mark == DayMark.OCCURRED -> Modifier.border(2.5.dp, colors.error, CircleShape)
@@ -392,7 +346,7 @@ private fun Day(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                date.dayOfMonth.toString(),
+                LocalAppSettings.current.calendar.dayOfMonth(date).toString(),
                 modifier = Modifier.clearAndSetSemantics {},
                 color = when {
                     done -> colors.onPrimary

@@ -1,6 +1,5 @@
 package com.example.habits
 
-import android.text.format.DateFormat
 import androidx.annotation.PluralsRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,14 +29,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import kotlin.math.abs
 
 @Composable
 fun rememberStatistics(histories: List<HabitHistory>, period: Period, today: LocalDate): Statistics {
-    val firstDay = firstDayOfWeek(LocalConfiguration.current.locales[0])
-    return remember(histories, period, today, firstDay) { Statistics(histories, period, today, firstDay) }
+    val firstDay = firstDayOfWeek()
+    val calendar = LocalAppSettings.current.calendar
+    return remember(histories, period, today, firstDay, calendar) { Statistics(histories, period, today, firstDay, calendar) }
 }
 
 @Composable
@@ -115,14 +114,6 @@ private fun Note(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
-private fun rememberFormatter(skeleton: String): DateTimeFormatter {
-    val locale = LocalConfiguration.current.locales[0]
-    return remember(locale, skeleton) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale)
-    }
-}
-
-@Composable
 fun changeText(change: Int?): String = when {
     change == null -> stringResource(R.string.change_unknown)
     change > 0 -> pluralStringResource(R.plurals.change_up, change, change)
@@ -186,7 +177,7 @@ private fun GridSection(
 @Composable
 private fun WeekdaySection(statistics: Statistics, today: LocalDate) = Section(stringResource(R.string.weekdays)) {
     val locale = LocalConfiguration.current.locales[0]
-    val order = weekFrom(firstDayOfWeek(locale))
+    val order = weekFrom(firstDayOfWeek())
     val extremes = extremeWeekdays(statistics.weekdays)
     if (extremes == null) {
         val known = statistics.weekdays.values.count { it.reliablePercent != null }
@@ -290,8 +281,9 @@ private fun AmountSection(totals: AmountTotals, habit: Habit) = Section(stringRe
 
 @Composable
 fun rememberOccurrences(history: HabitHistory, period: Period, today: LocalDate): Occurrences {
-    val firstDay = firstDayOfWeek(LocalConfiguration.current.locales[0])
-    return remember(history, period, today, firstDay) { Occurrences(history, period, today, firstDay) }
+    val firstDay = firstDayOfWeek()
+    val calendar = LocalAppSettings.current.calendar
+    return remember(history, period, today, firstDay, calendar) { Occurrences(history, period, today, firstDay, calendar) }
 }
 
 /** Instead of [StatisticsSections] for a habit to avoid: how often it happened, without a percentage. */
@@ -328,7 +320,7 @@ fun OccurrenceSections(occurrences: Occurrences, period: Period, today: LocalDat
     GridSection(occurrences.days, today, history, onOpenDay = null)
     HorizontalDivider()
     Section(stringResource(R.string.weekdays)) {
-        val order = weekFrom(firstDayOfWeek(locale))
+        val order = weekFrom(firstDayOfWeek())
         val counts = order.map { occurrences.weekdays[it] ?: 0 }
         CountChart(
             counts,

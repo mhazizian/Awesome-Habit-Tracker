@@ -1,6 +1,5 @@
 package com.example.habits
 
-import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -80,7 +79,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import kotlinx.coroutines.launch
 
@@ -100,11 +98,12 @@ fun TodayScreen(
     state: DayState,
     options: HomeOptions,
     listState: LazyListState,
-    categories: List<String>,
+    categories: Map<String, HabitColor>,
     actions: HabitActions,
     onOptions: (HomeOptions) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenStatistics: () -> Unit,
+    onOpenSettings: () -> Unit,
     onAdd: () -> Unit,
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
@@ -183,7 +182,7 @@ fun TodayScreen(
                     onOpenDay = onOpenDay,
                     onAdd = onAdd,
                     menu = { close ->
-                        OptionsMenu(state, options, onOptions, onOpenDay, onOpenStatistics, actions.reorder, close)
+                        OptionsMenu(state, options, onOptions, onOpenDay, onOpenStatistics, onOpenSettings, actions.reorder, close)
                     },
                 )
             }
@@ -275,16 +274,18 @@ private class EntryActions(
 )
 
 @Composable
-private fun CategoryFilter(categories: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+private fun CategoryFilter(categories: Map<String, HabitColor>, selected: String?, onSelect: (String?) -> Unit) {
     LazyRow(
         Modifier.fillMaxWidth().padding(bottom = 10.dp).selectableGroup(),
         contentPadding = PaddingValues(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items(listOf<String?>(null) + categories) { category ->
+        items(listOf<String?>(null) + categories.keys) { category ->
             // A category that no longer exists shows everything.
             val isSelected = category == selected?.takeIf { it in categories }
-            HabitsChip(category ?: stringResource(R.string.all_categories), isSelected) { onSelect(category) }
+            HabitColorTheme(categories[category] ?: HabitColor.SAFFRON) {
+                HabitsChip(category ?: stringResource(R.string.all_categories), isSelected) { onSelect(category) }
+            }
         }
     }
 }
@@ -298,9 +299,7 @@ private fun Header(
     menu: @Composable (close: () -> Unit) -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) {
-        DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "EEEdMMM"), locale)
-    }
+    val formatter = rememberFormatter("EEEdMMM")
     val isToday = state.date == state.today
     val title = when (state.date) {
         state.today -> stringResource(R.string.today_title)
@@ -339,13 +338,11 @@ private fun Header(
                         style = MaterialTheme.typography.bodyLarge,
                     )
                 }
-                if (!state.isEmpty) {
-                    Box {
-                        IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(52.dp)) {
-                            Icon(painterResource(R.drawable.ic_more), stringResource(R.string.options))
-                        }
-                        HabitsMenu(menuOpen, onClose = { menuOpen = false }) { menu { menuOpen = false } }
+                Box {
+                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(52.dp)) {
+                        Icon(painterResource(R.drawable.ic_more), stringResource(R.string.options))
                     }
+                    HabitsMenu(menuOpen, onClose = { menuOpen = false }) { menu { menuOpen = false } }
                 }
                 FilledIconButton(
                     onClick = onAdd,
@@ -378,12 +375,18 @@ private fun OptionsMenu(
     onOptions: (HomeOptions) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenStatistics: () -> Unit,
+    onOpenSettings: () -> Unit,
     onReorder: () -> Unit,
     close: () -> Unit,
 ) {
+    if (state.isEmpty) {
+        MenuItem(R.string.settings) { close(); onOpenSettings() }
+        return
+    }
     MenuItem(R.string.previous_day) { close(); onOpenDay(state.date.minusDays(1)) }
     if (state.date != state.today) MenuItem(R.string.next_day) { close(); onOpenDay(state.date.plusDays(1)) }
     MenuItem(R.string.statistics) { close(); onOpenStatistics() }
+    MenuItem(R.string.settings) { close(); onOpenSettings() }
     HorizontalDivider(Modifier.padding(vertical = 4.dp))
     MenuHeading(R.string.sort_by)
     for (order in HabitOrder.entries) {
@@ -446,13 +449,10 @@ private fun Squares(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStati
     val days = state.squares
     val summary = stringResource(R.string.last_7_days_summary, days.sumOf { it.share.done }, days.sumOf { it.share.due })
     val openLabel = stringResource(R.string.open_statistics)
-    val locale = LocalConfiguration.current.locales[0]
     val title = if (days.last().date == state.today) {
         stringResource(R.string.last_7_days)
     } else {
-        val formatter = remember(locale) {
-            DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMM"), locale)
-        }
+        val formatter = rememberFormatter("dMMM")
         stringResource(R.string.date_range, formatter.format(days.first().date), formatter.format(days.last().date))
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
@@ -783,11 +783,12 @@ private fun TodayScreenPreview() {
             ),
             listState = rememberLazyListState(),
             options = HomeOptions(),
-            categories = listOf("Health", "Work"),
+            categories = mapOf("Health" to HabitColor.GREEN, "Work" to HabitColor.BLUE),
             actions = HabitActions({}, {}, { _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}),
             onOptions = {},
             onOpenDay = {},
             onOpenStatistics = {},
+            onOpenSettings = {},
             onAdd = {},
         )
     }
