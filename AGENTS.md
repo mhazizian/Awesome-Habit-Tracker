@@ -15,7 +15,7 @@ Update this section when that changes.
 - Minimum Android 10 (API 29), target API 37, compiled against 37.1 because current Compose needs it.
 - Cloud backup is off, so losing the phone loses the history until an export feature exists. Direct phone-to-phone transfer is allowed.
 - Placeholder application ID `com.example.habits`. It must be replaced before any release, and is permanent after one.
-- Tested on a physical Samsung Galaxy A54. The emulator is not set up on this laptop.
+- Tested on a physical Samsung Galaxy A54 (Android 16). An emulator, `Medium_Phone`, runs Android 17 (API 37); there is none for Android 10 yet.
 
 Not decided yet: feature list, final name. Ask the user; do not assume.
 
@@ -28,6 +28,8 @@ The SDK path is in `local.properties`, which is not committed.
 - Unit tests: `.\gradlew.bat testDebugUnitTest`
 - Lint: `.\gradlew.bat lintDebug`
 - Install on the connected phone: `.\gradlew.bat installDebug`
+- Everything at once, plus opening the app, a crash check and a screenshot: `& .\.claude\skills\phone-check\phone-check.ps1` (Claude: the `phone-check` skill)
+- Android CLI (docs search, layout, emulators): `& "$env:USERPROFILE\.android\bin\android-cli.exe" --no-metrics <command>`. Always pass `--no-metrics`. Where the `android-cli` skill says `android`, use this path; do not reinstall it.
 
 ## Rules
 
@@ -37,6 +39,9 @@ The SDK path is in `local.properties`, which is not committed.
 - Every Room schema change needs a migration and a test. Never use destructive migration: it erases the user's history.
 - Put user-visible text in string resources, and use start/end rather than left/right so right-to-left languages work.
 - Before calling work done, run the build, unit tests and lint, and say what was not checked on the phone.
-- Uninstalling the app or clearing its data erases habit history on the phone. Ask first.
+- Uninstalling the app or clearing its data erases habit history on the phone. Ask first. In Claude Code a hook (`.claude/hooks/protect-habit-data.ps1`) blocks the common commands; other agents have no such guard.
+- Gradle's connected tests uninstall the app when they finish. Run them only on an emulator: `$env:ANDROID_SERIAL = 'emulator-5554'; .\gradlew.bat connectedDebugAndroidTest`.
+- Keep tests in proportion to this small app. Ask before following the `testing-setup` skill's defaults for Hilt, JaCoCo, Dropshots or multi-size screenshot tests.
+- `.claude/skills/android-cli` and `testing-setup` come from Google and are overwritten by updates. Put project rules here, not there.
 - Commit when a piece of work is finished or at a critical point, not after every prompt. Do not push.
 - Never commit keystores, passwords or `local.properties`.

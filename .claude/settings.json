@@ -14,5 +14,19 @@
       "Read(./**/*.keystore)",
       "Read(./**/keystore.properties)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|MultiEdit|mcp__terminal__run_in_terminal",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/protect-habit-data.ps1\"",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
