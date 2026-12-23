@@ -2,6 +2,7 @@ package com.example.habits
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -13,6 +14,7 @@ data class Backup(
     val skips: List<Skip>,
     val pastSchedules: List<PastSchedule>,
     val categoryColors: List<CategoryColor>,
+    val reminders: List<Reminder> = emptyList(),
     val settings: AppSettings? = null,
     val homeOptions: HomeOptions? = null,
 )
@@ -21,7 +23,7 @@ data class Backup(
 class BackupException(val newer: Boolean, cause: Throwable? = null) : Exception(cause)
 
 /** Raise it whenever a file of the new form would be misread by an older app, and keep reading all older ones. */
-const val BACKUP_FORMAT = 2
+const val BACKUP_FORMAT = 3
 
 private const val PHONE_WEEK_START = "PHONE"
 
@@ -52,9 +54,17 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
             .put("schedule", pattern(it.pattern))
     })
     .put("categories", array(categoryColors) { JSONObject().put("name", it.category).put("color", it.color.name) })
+    .put("reminders", array(reminders) {
+        JSONObject().put("habit", it.habitId).put("time", it.time.toString()).put("weekdays", weekdayNames(it.weekdays))
+    })
     .apply {
         settings?.let {
-            put("settings", JSONObject().put("weekStart", it.weekStart?.name ?: PHONE_WEEK_START).put("calendar", it.calendar.name))
+            put(
+                "settings",
+                JSONObject().put("weekStart", it.weekStart?.name ?: PHONE_WEEK_START).put("calendar", it.calendar.name)
+                    // Left out when null.
+                    .put("summaryAt", it.summaryAt?.toString()),
+            )
         }
         homeOptions?.let {
             put(
@@ -94,11 +104,16 @@ fun parseBackup(text: String): Backup = try {
         skips = root.list("skips") { Skip(getLong("habit"), date("date")) },
         pastSchedules = root.list("pastSchedules") { PastSchedule(getLong("habit"), date("until"), weekdays("weekdays"), pattern()) },
         categoryColors = root.list("categories") { CategoryColor(getString("name"), HabitColor.valueOf(getString("color"))) },
+        // New in format 3.
+        reminders = if (format < 3) emptyList() else root.list("reminders") {
+            Reminder(getLong("habit"), LocalTime.parse(getString("time")), weekdays("weekdays"))
+        },
         settings = root.optJSONObject("settings")?.run {
             val weekStart = getString("weekStart")
             AppSettings(
                 weekStart = if (weekStart == PHONE_WEEK_START) null else DayOfWeek.valueOf(weekStart),
                 calendar = HabitCalendar.valueOf(getString("calendar")),
+                summaryAt = if (has("summaryAt")) LocalTime.parse(getString("summaryAt")) else null,
             )
         },
         homeOptions = root.optJSONObject("home")?.run {
@@ -128,6 +143,8 @@ private fun check(backup: Backup) {
     unique(backup.skips.map { it.habitId to it.date })
     unique(backup.pastSchedules.map { it.habitId to it.until })
     unique(backup.categoryColors.map { it.category })
+    unique(backup.reminders.map { it.habitId to it.time })
+    require(backup.reminders.all { it.habitId in ids && it.weekdays.isNotEmpty() })
     // A day is never both done and skipped.
     unique(backup.completions.map { it.habitId to it.date } + backup.skips.map { it.habitId to it.date })
     require((backup.completions.map { it.habitId } + backup.skips.map { it.habitId } + backup.pastSchedules.map { it.habitId }).all { it in ids })

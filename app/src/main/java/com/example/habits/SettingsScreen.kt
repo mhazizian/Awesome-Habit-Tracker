@@ -121,6 +121,8 @@ fun SettingsScreen(
                 Switch(checked = jalali, onCheckedChange = null)
             }
             HorizontalDivider()
+            SummaryPicker(settings.summaryAt, onChange = { onChange(settings.copy(summaryAt = it)) })
+            HorizontalDivider()
             BackupSection(backup, today, backupActions)
             HorizontalDivider()
         }

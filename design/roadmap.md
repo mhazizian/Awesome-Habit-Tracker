@@ -25,13 +25,9 @@ Batch 5, flexible schedules (2026-12-23): every few days, days of the month, a n
 
 Week chart and menu (2026-12-23) **[asked]**: the seven squares became columns with a count and five distinct colours, also on the statistics page; the options menu has three items, with sorting and display options in a sheet.
 
-## Batch 6: reminders and widgets (next)
+Batch 6, reminders and widgets (2026-12-23): reminder times per habit on chosen days, with "Done" and "Skip" in the notification; an optional evening summary; two widgets, today's habits with check buttons and the week chart. Database version 7, backup format 3.
 
-- One or more optional reminder times per habit, on chosen days, with "Done" and "Skip" in the notification. No reminder once it is done.
-- An optional evening summary of what is left.
-- A widget for the phone's home screen: today's habits with check buttons, and one with the week chart.
-
-## Batch 7: comfort
+## Batch 7: comfort (next)
 
 - A note on a day.
 - Pause everything for a holiday without breaking streaks.

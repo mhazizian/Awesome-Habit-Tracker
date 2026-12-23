@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        (application as HabitsApplication).watch()
         backupViewModel.copyIfDue()
     }
 
@@ -105,8 +106,9 @@ private fun HabitsApp(
             // A new habit would otherwise not show up in the filtered list.
             category = options.category?.takeIf { it in loaded.categories }.orEmpty(),
             typeLocked = history != null && (history.amounts.isNotEmpty() || history.skipped.isNotEmpty()),
-            onSave = { new, color ->
-                if (habit == null) viewModel.addHabit(new, color) else viewModel.editHabit(habit, new, color)
+            reminders = history?.reminders.orEmpty(),
+            onSave = { new, color, reminders ->
+                if (habit == null) viewModel.addHabit(new, color, reminders) else viewModel.editHabit(habit, new, color, reminders)
                 showForm = false
             },
             onCancel = { showForm = false },

@@ -61,10 +61,14 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.kotlinx.coroutines.android)
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.compose.ui.tooling)
     constraints {
+        implementation(libs.androidx.work.runtime) {
+            because("Glance updates widgets with it, but asks for a version from 2021")
+        }
         implementation(libs.kotlinx.serialization.core) {
             because("room3-testing needs this version, and the tests share the app's libraries")
         }

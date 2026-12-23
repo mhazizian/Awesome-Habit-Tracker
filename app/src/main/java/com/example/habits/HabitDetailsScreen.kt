@@ -166,6 +166,13 @@ private fun NameArea(history: HabitHistory, onNext: (() -> Unit)?, onPrevious: (
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
+        if (history.reminders.isNotEmpty() && !habit.archived) {
+            Text(
+                stringResource(R.string.reminder_at, history.reminders.map { reminderText(it) }.joinToString("; ")),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
     }
 }
 

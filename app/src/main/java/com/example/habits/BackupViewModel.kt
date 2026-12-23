@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.DocumentsContract
 import android.util.Log
 import androidx.annotation.StringRes
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.edit
 import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
@@ -165,6 +166,8 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
                 // Only now, because an import that fails must not cost the copy from the one before.
                 if (!new.renameTo(beforeImport)) throw IOException("Cannot keep the replaced data")
             }
+            // They may be about habits that no longer exist.
+            NotificationManagerCompat.from(app).cancelAll()
             pending.backup.settings?.let(app.settings::save)
             pending.backup.homeOptions?.let(app.homeOptions::save)
             current.update { it.copy(canUndoImport = true, message = if (pending.undo) R.string.import_undone else R.string.imported) }

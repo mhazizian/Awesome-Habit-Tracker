@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -106,6 +107,7 @@ class HabitDatabaseTest {
             listOf(Skip(1, date)),
             listOf(PastSchedule(5, date.minusDays(1), everyDay, Pattern(Rhythm.PER_WEEK, 3, endsOn = date))),
             listOf(CategoryColor("Mind", HabitColor.BLUE)),
+            listOf(Reminder(1, LocalTime.of(8, 0)), Reminder(1, LocalTime.of(21, 30), setOf(DayOfWeek.FRIDAY))),
         )
         // Through the file, because Android has its own JSON library.
         dao.replaceAll(parseBackup(new.toJson(date)))
@@ -275,6 +277,40 @@ class HabitDatabaseTest {
             ),
             database.backupDao().read(),
         )
+        database.close()
+    }
+
+    @Test
+    fun version6KeepsEverythingAndTakesReminders() = runTest {
+        val old = helper.createDatabase(6)
+        old.execSQL(
+            "INSERT INTO habits (id, name, weekdays, createdOn, rhythm, times, endsOn) VALUES " +
+                "(7, 'Swim', 127, '2026-12-01', 'PER_WEEK', 3, '2027-01-31')",
+        )
+        old.execSQL("INSERT INTO completions (habitId, date) VALUES (7, '2026-12-22')")
+        old.execSQL("INSERT INTO skips (habitId, date) VALUES (7, '2026-12-21')")
+        old.execSQL("INSERT INTO past_schedules (habitId, until, weekdays, rhythm, times) VALUES (7, '2026-12-20', 127, 'INTERVAL', 2)")
+        old.close()
+        helper.runMigrationsAndValidate(7, emptyList()).close()
+
+        val database = HabitDatabase.open(context, name)
+        val everyDay = DayOfWeek.entries.toSet()
+        val pattern = Pattern(Rhythm.PER_WEEK, 3, endsOn = LocalDate.of(2027, 1, 31))
+        val expected = Backup(
+            listOf(Habit(7, "Swim", everyDay, LocalDate.of(2026, 12, 1), pattern = pattern)),
+            listOf(Completion(7, date.minusDays(1))),
+            listOf(Skip(7, date.minusDays(2))),
+            listOf(PastSchedule(7, date.minusDays(3), everyDay, Pattern(Rhythm.INTERVAL, 2))),
+            emptyList(),
+        )
+        assertEquals(expected, database.backupDao().read())
+        val dao = database.habitDao()
+        dao.setReminders(7, listOf(Reminder(0, LocalTime.of(8, 0))))
+        val evening = Reminder(7, LocalTime.of(20, 0), setOf(DayOfWeek.MONDAY))
+        dao.setReminders(7, listOf(evening))
+        assertEquals(listOf(evening), dao.reminders().first())
+        dao.delete(7)
+        assertEquals(emptyList<Reminder>(), dao.reminders().first())
         database.close()
     }
 }

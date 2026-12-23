@@ -30,6 +30,7 @@ data class HabitHistory(
     val weekStart: DayOfWeek = DayOfWeek.MONDAY,
     /** What the months are of a habit with a number of times a month. */
     val calendar: HabitCalendar = HabitCalendar.GREGORIAN,
+    val reminders: List<Reminder> = emptyList(),
 ) {
     private val past = pastSchedules.sortedBy { it.until }
 
@@ -271,6 +272,7 @@ fun habitsState(
     categoryColors: List<CategoryColor> = emptyList(),
     weekStart: DayOfWeek = DayOfWeek.MONDAY,
     calendar: HabitCalendar = HabitCalendar.GREGORIAN,
+    reminders: List<Reminder> = emptyList(),
 ): HabitsState {
     val amounts = completions.groupBy { it.habitId }
     val skippedDates = skips.groupBy({ it.habitId }, { it.date })
@@ -290,6 +292,7 @@ fun habitsState(
                 colors[it.category] ?: HabitColor.SAFFRON,
                 weekStart,
                 calendar,
+                reminders.filter { reminder -> reminder.habitId == it.id },
             )
         },
     )

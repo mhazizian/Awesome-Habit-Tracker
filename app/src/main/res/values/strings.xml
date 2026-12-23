@@ -384,6 +384,31 @@
         <item quantity="other">%d recorded days</item>
     </plurals>
 
+    <string name="reminders">Reminders</string>
+    <string name="reminder">Reminder</string>
+    <string name="reminders_optional">Reminders (optional)</string>
+    <string name="add_reminder">Add a reminder</string>
+    <string name="reminder_help">Only on days when the habit is due and not done yet.</string>
+    <string name="reminder_at">Reminder: %1$s</string>
+    <string name="evening_summary">Evening summary</string>
+    <string name="evening_summary_help">A notification with what is left of the day. None when everything is done.</string>
+    <plurals name="left_today">
+        <item quantity="one">%d habit left today</item>
+        <item quantity="other">%d habits left today</item>
+    </plurals>
+    <string name="notifications_off">Notifications are turned off for this app, so nothing will be shown.</string>
+    <string name="open_phone_settings">Open the phone\'s settings</string>
+    <string name="reminders_late">Android may show reminders up to an hour late.</string>
+    <string name="allow_on_time">Allow them to be on time</string>
+
+    <string name="widget_today">Today\'s habits</string>
+    <string name="widget_today_help">Today\'s habits with check buttons</string>
+    <string name="widget_week_help">How the last 7 days went</string>
+    <string name="widget_nothing">Nothing scheduled today</string>
+    <string name="widget_all_done">Everything is done</string>
+    <!-- A check button for screen readers, such as "Read: Not done" -->
+    <string name="widget_check">%1$s: %2$s</string>
+
     <string name="ok">OK</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>

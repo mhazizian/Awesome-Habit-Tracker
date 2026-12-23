@@ -81,7 +81,8 @@ fun HabitFormScreen(
     categories: Map<String, HabitColor>,
     category: String,
     typeLocked: Boolean,
-    onSave: (habit: Habit, categoryColor: HabitColor?) -> Unit,
+    reminders: List<Reminder>,
+    onSave: (habit: Habit, categoryColor: HabitColor?, reminders: List<Reminder>) -> Unit,
     onCancel: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
@@ -101,6 +102,7 @@ fun HabitFormScreen(
     var monthDays by rememberSaveable { mutableStateOf(before.monthDays) }
     var endDate by rememberSaveable { mutableStateOf(before.endsOn) }
     var startDate by rememberSaveable { mutableStateOf(habit?.createdOn ?: today) }
+    var chosenReminders by rememberSaveable { mutableStateOf(reminders) }
     var group by rememberSaveable { mutableStateOf(habit?.category ?: category) }
     /** Null until the user chooses one for the category. */
     var chosenColor by rememberSaveable { mutableStateOf<HabitColor?>(null) }
@@ -205,6 +207,7 @@ fun HabitFormScreen(
             }
             StartDatePicker(startDate, today, type, onChange = { startDate = it })
             EndDatePicker(endDate, startDate, today, datesFit, onChange = { endDate = it })
+            ReminderPicker(chosenReminders, onChange = { chosenReminders = it })
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 fun setGroup(name: String) {
                     group = name
@@ -228,7 +231,7 @@ fun HabitFormScreen(
             ) {
                 TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
                 Button(
-                    onClick = { result?.let { onSave(it, color.takeIf { group.isNotBlank() }) } },
+                    onClick = { result?.let { onSave(it, color.takeIf { group.isNotBlank() }, chosenReminders) } },
                     enabled = name.isNotBlank() && result != null && datesFit,
                 ) {
                     Text(stringResource(R.string.save))
@@ -394,7 +397,7 @@ private fun TimesField(value: String, onChange: (String) -> Unit, @StringRes lab
 }
 
 @Composable
-private fun FormError(text: String) =
+fun FormError(text: String) =
     Text(text, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 
 @Composable
@@ -466,7 +469,7 @@ private fun EndDatePicker(date: LocalDate?, start: LocalDate, today: LocalDate, 
 }
 
 @Composable
-private fun WeekdayPicker(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) {
+fun WeekdayPicker(selected: Set<DayOfWeek>, onChange: (Set<DayOfWeek>) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.habit_days), style = MaterialTheme.typography.titleSmall)
@@ -533,6 +536,6 @@ private fun StartDatePicker(date: LocalDate, today: LocalDate, type: HabitType, 
 @Composable
 private fun HabitFormScreenPreview() {
     HabitsTheme {
-        HabitFormScreen(null, LocalDate.of(2026, 12, 23), mapOf("Health" to HabitColor.GREEN), "Health", false, onSave = { _, _ -> }, onCancel = {})
+        HabitFormScreen(null, LocalDate.of(2026, 12, 23), mapOf("Health" to HabitColor.GREEN), "Health", false, reminders = emptyList(), onSave = { _, _, _ -> }, onCancel = {})
     }
 }

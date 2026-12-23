@@ -5,7 +5,7 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), habit types and categories with colours (batch 3), export, import and a weekly copy (batch 4), and flexible schedules with an end date (batch 5). A settings page has the first day of the week and the Jalali calendar. Storage is Room.
+Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), habit types and categories with colours (batch 3), export, import and a weekly copy (batch 4), flexible schedules with an end date (batch 5), and reminders, an evening summary and two widgets (batch 6). A settings page has the first day of the week and the Jalali calendar. Storage is Room.
 What comes next, in batches: `design/roadmap.md`. Update it when a batch is done.
 The user's real habits are in Habits on the A54. The S9 used for tests has an empty Habits, and sample data in Habits Demo.
 Update this section when that changes.
@@ -20,6 +20,7 @@ Update this section when that changes.
 - Placeholder application ID `com.example.habits`. It must be replaced before any release, and is permanent after one.
 - The main target is a Samsung Galaxy A54 (Android 16). Since 2026-12-23, tests run on a Galaxy S9 (Android 10). An emulator, `Medium_Phone`, runs Android 17 (API 37).
 - Phones get the build type `daily`: the same app and data as `debug`, but not debuggable, because debuggable Compose is far slower. `demo` is based on it.
+- Reminders use one alarm for the next moment (`ReminderScheduler.kt`), planned again after every change. Widgets are made with Glance. Both read `HabitsApplication.states`, so that nothing is calculated twice in different ways.
 
 Not decided yet: feature list, final name. Ask the user; do not assume.
 

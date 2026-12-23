@@ -314,6 +314,14 @@ class TodayViewModelTest {
 
         override fun categoryColors() = colors
 
+        val reminders = MutableStateFlow(emptyList<Reminder>())
+
+        override fun reminders() = reminders
+
+        override suspend fun addReminders(reminders: List<Reminder>) = this.reminders.update { it + reminders }
+
+        override suspend fun deleteReminders(habitId: Long) = reminders.update { all -> all.filter { it.habitId != habitId } }
+
         override suspend fun setCategoryColor(color: CategoryColor) =
             colors.update { all -> all.filterNot { it.category == color.category } + color }
 

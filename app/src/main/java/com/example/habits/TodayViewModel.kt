@@ -13,8 +13,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** Everything that is stored, worked out anew after every change. */
+fun habitsStates(dao: HabitDao, settings: Flow<AppSettings>, today: Flow<LocalDate>): Flow<HabitsState> = combine(
+    combine(dao.habits(), dao.categoryColors(), dao.reminders(), ::Triple),
+    dao.completions(),
+    dao.pastSchedules(),
+    dao.skips(),
+    today.combine(settings, ::Pair),
+) { (habits, colors, reminders), completions, pastSchedules, skips, (today, settings) ->
+    val weekStart = settings.weekStart ?: phoneFirstDayOfWeek(Locale.getDefault())
+    habitsState(habits, completions, pastSchedules, skips, today, colors, weekStart, settings.calendar, reminders)
+}
 
 class TodayViewModel(
     private val dao: HabitDao,
@@ -27,16 +40,7 @@ class TodayViewModel(
 
     /** Null until the saved habits have been read. */
     val state: StateFlow<HabitsState?> =
-        combine(
-            dao.habits().combine(dao.categoryColors(), ::Pair),
-            dao.completions(),
-            dao.pastSchedules(),
-            dao.skips(),
-            today.combine(settings, ::Pair),
-        ) { (habits, colors), completions, pastSchedules, skips, (today, settings) ->
-            val weekStart = settings.weekStart ?: phoneFirstDayOfWeek(Locale.getDefault())
-            habitsState(habits, completions, pastSchedules, skips, today, colors, weekStart, settings.calendar).also { it.prepare() }
-        }.flowOn(background).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+        habitsStates(dao, settings, today).onEach { it.prepare() }.flowOn(background).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Call when the date may have changed: midnight, a new time zone, or returning to the app. */
     fun refreshDate() {
@@ -57,17 +61,20 @@ class TodayViewModel(
     }
 
     /** [color] is for the habit's category, so it also applies to the other habits in it. */
-    fun addHabit(habit: Habit, color: HabitColor? = null) {
+    fun addHabit(habit: Habit, color: HabitColor? = null, reminders: List<Reminder> = emptyList()) {
         viewModelScope.launch {
             saveColor(habit, color)
-            dao.addLast(habit.trimmed())
+            val id = dao.addLast(habit.trimmed())
+            if (reminders.isNotEmpty()) dao.setReminders(id, reminders)
         }
     }
 
-    fun editHabit(old: Habit, new: Habit, color: HabitColor? = null) {
+    /** Null [reminders] stay as they are. */
+    fun editHabit(old: Habit, new: Habit, color: HabitColor? = null, reminders: List<Reminder>? = null) {
         viewModelScope.launch {
             saveColor(new, color)
             change(old, new.trimmed())
+            if (reminders != null) dao.setReminders(old.id, reminders)
         }
     }
 

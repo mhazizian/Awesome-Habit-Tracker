@@ -14,6 +14,7 @@ import androidx.core.content.edit
 import androidx.core.text.util.LocalePreferences
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
@@ -25,6 +26,8 @@ data class AppSettings(
     /** Null follows the phone's regional setting. */
     val weekStart: DayOfWeek? = DayOfWeek.SATURDAY,
     val calendar: HabitCalendar = HabitCalendar.GREGORIAN,
+    /** When to tell what is left of the day, or null for never. */
+    val summaryAt: LocalTime? = null,
 )
 
 val LocalAppSettings = staticCompositionLocalOf { AppSettings() }
@@ -42,6 +45,7 @@ class AppSettingsStore(context: Context) {
         return AppSettings(
             weekStart = if (weekStart == PHONE) null else DayOfWeek.entries.find { it.name == weekStart } ?: default.weekStart,
             calendar = HabitCalendar.entries.find { it.name == preferences.getString("calendar", null) } ?: default.calendar,
+            summaryAt = preferences.getString("summaryAt", null)?.let(LocalTime::parse),
         )
     }
 
@@ -50,6 +54,7 @@ class AppSettingsStore(context: Context) {
         preferences.edit {
             putString("weekStart", settings.weekStart?.name ?: PHONE)
             putString("calendar", settings.calendar.name)
+            putString("summaryAt", settings.summaryAt?.toString())
         }
     }
 

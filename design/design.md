@@ -39,6 +39,11 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - An import replaces everything, asks first, and can be undone. The export is one readable JSON file; CSV has one row per habit and day, with Gregorian dates.
 - The weekly copy is off at first. It is made when the app is opened and the last one is at least 7 days old, because this needs no background work. Old copies are never deleted.
 - Changing a habit's days applies from today on. Earlier days keep the old schedule, so an edit never breaks a past streak.
+- A habit has no reminder at first. One is shown only when the habit is due and not finished, and disappears when it is finished elsewhere. "Done" fills a count or amount up to its target. Habits to avoid get neither button, those with a number of times a week or month no "Skip".
+- A reminder that comes late still counts on its own day, and up to an hour later past midnight. Several missed ones for a habit give one notification.
+- The evening summary is off at first, and 21:00 when turned on. It lists the scheduled habits that are still open, and is not shown when there are none.
+- From Android 12 on, reminders can be up to an hour late unless the user allows exact alarms. The app says so below the time, with a button for it, and never asks by itself.
+- The list widget follows the sorting and "Hide finished" of the app. Its button does the same as in the app, except that amounts and habits to avoid open the app: an amount must be typed, and there is no undo in a widget.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
 - Statistics cover 4 weeks, 3 months (13 weeks), 1 year (52 weeks) or everything, 3 months at first. The switch applies to the whole page, except the last 7 days and the calendar. Changes are against the equal period before, in percentage points; "everything" has none.
 - Weeks are shown as bars for the two short periods only. Months are always whole months of the chosen calendar, and at least this one and the last.
@@ -75,6 +80,10 @@ One column per day, filled from the bottom as far as the day went, with "8/11" a
 The colour comes in five steps, in `DayLevel`: red below a quarter, orange below half, yellow below three quarters, light green, and green with a tick only when everything was done. A hollow column had nothing scheduled.
 Number, height and colour say the same, so the chart also works for colour-blind people. The statistics page uses the same chart; its grid of days keeps the shades of one colour.
 
+## Widgets
+
+Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in the colours of the app, light and dark. A tap beside the buttons opens the app. The week widget keeps the counts, colours and tick of the week chart, but not its rounded corners before Android 12.
+
 ## Today screen
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
@@ -89,7 +98,7 @@ Number, height and colour say the same, so the chart also works for colour-blind
 
 ## Screens
 
-Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar, export, import and weekly copy), opened from the options menu. No bottom menu.
+Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar, evening summary, export, import and weekly copy), opened from the options menu. No bottom menu.
 
 ## What comes next
 

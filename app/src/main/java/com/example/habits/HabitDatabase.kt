@@ -24,6 +24,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import androidx.sqlite.execSQL
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import kotlinx.coroutines.flow.Flow
 
 /** The stored names are permanent. */
@@ -136,6 +137,25 @@ data class PastSchedule(
     val schedule get() = Schedule(weekdays, pattern)
 }
 
+/** Asks for the habit at [time], on those of the [weekdays] on which it is due and not finished. */
+@Entity(
+    tableName = "reminders",
+    primaryKeys = ["habitId", "time"],
+    foreignKeys = [
+        ForeignKey(
+            entity = Habit::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class Reminder(
+    val habitId: Long,
+    val time: LocalTime,
+    val weekdays: Set<DayOfWeek> = DayOfWeek.entries.toSet(),
+) : java.io.Serializable // so that the form can keep them while the screen turns
+
 @Dao
 interface HabitDao {
     @Query("SELECT * FROM habits ORDER BY position, id")
@@ -152,6 +172,22 @@ interface HabitDao {
 
     @Query("SELECT * FROM category_colors")
     fun categoryColors(): Flow<List<CategoryColor>>
+
+    @Query("SELECT * FROM reminders ORDER BY habitId, time")
+    fun reminders(): Flow<List<Reminder>>
+
+    @Insert
+    suspend fun addReminders(reminders: List<Reminder>)
+
+    @Query("DELETE FROM reminders WHERE habitId = :habitId")
+    suspend fun deleteReminders(habitId: Long)
+
+    /** Replaces all reminders of the habit. The number of the habit in [reminders] does not matter. */
+    @Transaction
+    suspend fun setReminders(habitId: Long, reminders: List<Reminder>) {
+        deleteReminders(habitId)
+        addReminders(reminders.map { it.copy(habitId = habitId) })
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun setCategoryColor(color: CategoryColor)
@@ -184,7 +220,7 @@ interface HabitDao {
         update(habit)
     }
 
-    /** Also deletes the habit's completions, skips and past schedules. */
+    /** Also deletes the habit's completions, skips, past schedules and reminders. */
     @Query("DELETE FROM habits WHERE id = :habitId")
     suspend fun delete(habitId: Long)
 
@@ -245,10 +281,13 @@ interface BackupDao {
     @Query("SELECT * FROM category_colors ORDER BY category")
     suspend fun categoryColors(): List<CategoryColor>
 
-    @Transaction
-    suspend fun read() = Backup(habits(), completions(), skips(), pastSchedules(), categoryColors())
+    @Query("SELECT * FROM reminders ORDER BY habitId, time")
+    suspend fun reminders(): List<Reminder>
 
-    /** Also deletes all completions, skips and past schedules. */
+    @Transaction
+    suspend fun read() = Backup(habits(), completions(), skips(), pastSchedules(), categoryColors(), reminders())
+
+    /** Also deletes all completions, skips, past schedules and reminders. */
     @Query("DELETE FROM habits")
     suspend fun deleteHabits()
 
@@ -270,6 +309,9 @@ interface BackupDao {
     @Insert
     suspend fun addCategoryColors(colors: List<CategoryColor>)
 
+    @Insert
+    suspend fun addReminders(reminders: List<Reminder>)
+
     /** Either everything is replaced or, when anything fails, nothing. */
     @Transaction
     suspend fun replaceAll(backup: Backup) {
@@ -280,6 +322,7 @@ interface BackupDao {
         addSkips(backup.skips)
         addPastSchedules(backup.pastSchedules)
         addCategoryColors(backup.categoryColors)
+        addReminders(backup.reminders)
     }
 }
 
@@ -291,6 +334,13 @@ class Converters {
 
     @ColumnTypeConverter
     fun textToDate(text: String): LocalDate = LocalDate.parse(text)
+
+    /** Such as 08:30. */
+    @ColumnTypeConverter
+    fun timeToText(time: LocalTime): String = time.toString()
+
+    @ColumnTypeConverter
+    fun textToTime(text: String): LocalTime = LocalTime.parse(text)
 
     /** One bit per day, Monday lowest. */
     @ColumnTypeConverter
@@ -335,13 +385,14 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 }
 
 @Database(
-    entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class],
-    version = 6,
+    entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class, Reminder::class],
+    version = 7,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
         AutoMigration(from = 3, to = 4),
         AutoMigration(from = 5, to = 6),
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @ColumnTypeConverters(Converters::class)

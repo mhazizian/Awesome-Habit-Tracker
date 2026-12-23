@@ -2,6 +2,7 @@ package com.example.habits
 
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.LocalTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -20,7 +21,8 @@ class BackupTest {
         skips = listOf(Skip(7, day)),
         pastSchedules = listOf(PastSchedule(3, day.minusDays(1), emptySet(), Pattern(Rhythm.MONTH_DAYS, monthDays = setOf(1, 31), calendar = HabitCalendar.JALALI))),
         categoryColors = listOf(CategoryColor("Health", HabitColor.TEAL)),
-        settings = AppSettings(weekStart = null, calendar = HabitCalendar.JALALI),
+        reminders = listOf(Reminder(7, LocalTime.of(8, 0)), Reminder(7, LocalTime.of(21, 30), setOf(DayOfWeek.FRIDAY))),
+        settings = AppSettings(weekStart = null, calendar = HabitCalendar.JALALI, summaryAt = LocalTime.of(20, 15)),
         homeOptions = HomeOptions(HabitOrder.NAME, hideFinished = true, compact = true, showSquares = false),
     )
 
@@ -53,8 +55,31 @@ class BackupTest {
                 listOf(Skip(7, LocalDate.of(2026, 12, 18))),
                 listOf(PastSchedule(7, LocalDate.of(2026, 12, 10), setOf(DayOfWeek.SUNDAY))),
                 listOf(CategoryColor("Mind", HabitColor.BLUE)),
-                AppSettings(),
-                HomeOptions(onlyDue = true),
+                settings = AppSettings(),
+                homeOptions = HomeOptions(onlyDue = true),
+            ),
+            parseBackup(file),
+        )
+    }
+
+    /** Never change this text either. */
+    @Test
+    fun `files of format 2 can still be read`() {
+        val file = """{"app":"habits","format":2,"exportedOn":"2026-12-23",
+            "habits":[{"id":7,"name":"Swim","weekdays":["MONDAY"],"start":"2026-12-01","archived":false,"position":0,
+            "type":"ONCE","target":1,"unit":"","category":"",
+            "schedule":{"rhythm":"MONTH_DAYS","times":1,"monthDays":[1,31],"calendar":"JALALI","endsOn":"2027-01-01"}}],
+            "completions":[],"skips":[],"pastSchedules":[{"habit":7,"until":"2026-12-10","weekdays":["SUNDAY"],
+            "schedule":{"rhythm":"INTERVAL","times":3,"monthDays":[],"calendar":"GREGORIAN","anchor":"2026-12-02"}}],"categories":[]}"""
+        val pattern = Pattern(Rhythm.MONTH_DAYS, monthDays = setOf(1, 31), calendar = HabitCalendar.JALALI, endsOn = LocalDate.of(2027, 1, 1))
+        val before = Pattern(Rhythm.INTERVAL, 3, anchor = LocalDate.of(2026, 12, 2))
+        assertEquals(
+            Backup(
+                listOf(Habit(7, "Swim", setOf(DayOfWeek.MONDAY), LocalDate.of(2026, 12, 1), pattern = pattern)),
+                emptyList(),
+                emptyList(),
+                listOf(PastSchedule(7, LocalDate.of(2026, 12, 10), setOf(DayOfWeek.SUNDAY), before)),
+                emptyList(),
             ),
             parseBackup(file),
         )
@@ -70,6 +95,8 @@ class BackupTest {
             good.replace("AMOUNT", "NEW"),
             good.replace("\"times\":3", "\"times\":0"),
             good.replace("[1,31]", "[1,32]"),
+            good.replace("21:30", "25:30"),
+            backup.copy(reminders = listOf(Reminder(99, LocalTime.NOON))).toJson(day),
             backup.copy(habits = backup.habits.take(1)).toJson(day), // a schedule without its habit
             backup.copy(habits = backup.habits + backup.habits).toJson(day),
             backup.copy(skips = listOf(Skip(7, day.minusDays(1)))).toJson(day), // done and skipped

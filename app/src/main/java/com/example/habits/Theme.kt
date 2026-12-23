@@ -8,7 +8,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-private val LightColors = lightColorScheme().saffron(
+val LightColors = lightColorScheme().saffron(
     background = Color(0xFFFFF9F1),
     text = Color(0xFF231A10),
     muted = Color(0xFF6B5D4D),
@@ -19,7 +19,7 @@ private val LightColors = lightColorScheme().saffron(
     onContainer = Color(0xFF432500),
 )
 
-private val DarkColors = darkColorScheme().saffron(
+val DarkColors = darkColorScheme().saffron(
     background = Color(0xFF17130D),
     text = Color(0xFFEDE1D4),
     muted = Color(0xFFB3A491),
