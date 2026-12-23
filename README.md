@@ -2,7 +2,7 @@
 
 A native Android habit tracker that works offline and keeps its data on the phone.
 
-Status: repository set up; the Android project has not been created yet.
+Status: the project builds an empty app; habit features have not been started.
 
 ## Requirements
 
