@@ -13,15 +13,7 @@ Batch 1, home screen and swiping (2026-12-23): swipe a habit to finish or skip i
 
 Batch 2, detailed statistics (2026-12-23), for one habit and for all together: a period switch, one square per day with weeks as columns, weekday pattern, months, streak history (one habit) or perfect days (all), what changed (all), and how quickly a miss is followed by a done day.
 
-## Batch 3: habit types, colours and categories [asked]
-
-The largest batch, with a database migration.
-
-- Types: once a day, many times a day (target count), an amount with a unit, and negative (each occurrence is a negative point).
-- The check button becomes a counter with a progress ring for counts and amounts. A long press enters a number.
-- A colour for each habit, used in its dots, calendar and charts.
-- Categories, with a filter on the home screen and totals in statistics.
-- Statistics learn the new types: average amount, total, and days since the last occurrence for negative habits.
+Batch 3, habit types, colours and categories (2026-12-23): once a day, several times a day, an amount with a unit, and something to avoid; a counter button with a progress ring; ten colours; categories with a filter on the home screen and totals in statistics; totals and averages for amounts, and occurrences and days without for habits to avoid. Database version 4.
 
 ## Batch 4: keeping the data safe
 
@@ -29,7 +21,7 @@ The largest batch, with a database migration.
 - CSV export for analysis in Stata, R or Python.
 - An automatic weekly copy to a folder the user chooses.
 
-Until this exists, losing the phone loses the history. It can move ahead of batch 3 if that matters more.
+Until this exists, losing the phone loses the history.
 
 ## Batch 5: reminders and widgets
 

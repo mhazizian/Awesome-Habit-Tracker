@@ -1,6 +1,8 @@
 package com.example.habits
 
 import android.text.format.DateFormat
+import androidx.annotation.PluralsRes
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -9,8 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,16 +44,7 @@ fun rememberStatistics(histories: List<HabitHistory>, period: Period, today: Loc
 fun PeriodSwitch(period: Period, onPeriod: (Period) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (option in Period.entries) {
-            FilterChip(
-                selected = option == period,
-                onClick = { onPeriod(option) },
-                label = { Text(periodName(option)) },
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = option == period,
-                    borderColor = MaterialTheme.colorScheme.outline,
-                ),
-            )
+            HabitsChip(periodName(option), option == period) { onPeriod(option) }
         }
     }
 }
@@ -83,13 +74,18 @@ fun StatisticsSections(
 ) = key(statistics.period) {
     TrendSection(statistics)
     HorizontalDivider()
-    GridSection(statistics, today, history, onOpenDay)
+    if (history != null && history.habit.type != HabitType.ONCE) {
+        AmountSection(remember(history, statistics, today) { AmountTotals(history, statistics.from, today) }, history.habit)
+        HorizontalDivider()
+    }
+    GridSection(statistics.days, today, history, onOpenDay)
     HorizontalDivider()
     WeekdaySection(statistics, today)
     HorizontalDivider()
     MonthSection(statistics)
     HorizontalDivider()
-    if (history == null) PerfectDaysSection(statistics) else StreakSection(statistics)
+    if (history == null) PerfectDaysSection(statistics)
+    else RunSection(stringResource(R.string.streak_history), statistics.runs, R.plurals.streak_average)
     HorizontalDivider()
     RecoverySection(statistics.recovery)
 }
@@ -153,20 +149,19 @@ private fun TrendSection(statistics: Statistics) = Section(stringResource(R.stri
 /** Explains the pale bars when there are any. The current week or month is left out: it is short for an obvious reason. */
 @Composable
 private fun PaleNote(bars: List<Bar>) {
-    if (bars.any { it.share.due > 0 && it.share.reliablePercent == null }) {
+    if (bars.any { it.pale }) {
         Note(stringResource(R.string.pale_bars, Share.MIN_DAYS), Modifier.padding(top = 8.dp))
     }
 }
 
 @Composable
 private fun GridSection(
-    statistics: Statistics,
+    days: List<DatedShare>,
     today: LocalDate,
     history: HabitHistory?,
     onOpenDay: ((LocalDate) -> Unit)?,
 ) = Section(stringResource(R.string.day_by_day)) {
     var selected by rememberSaveable { mutableStateOf(today) }
-    val days = statistics.days
     // The selected day can fall outside the period when the date changes.
     val shown = days.find { it.date == selected } ?: days.last()
 
@@ -177,7 +172,7 @@ private fun GridSection(
         stringResource(
             R.string.labelled,
             rememberFormatter("EEEdMMMyyyy").format(day.date),
-            stringResource(markText(history.mark(day.date), isPast = day.date < today)),
+            dayText(history, day.date, today),
         )
     }
 
@@ -244,15 +239,14 @@ private fun MonthSection(statistics: Statistics) = Section(stringResource(R.stri
 }
 
 @Composable
-private fun StreakSection(statistics: Statistics) = Section(stringResource(R.string.streak_history)) {
-    val runs = statistics.runs
+private fun RunSection(title: String, runs: List<Run>, @PluralsRes average: Int) = Section(title) {
     if (runs.isEmpty()) {
         Fact(stringResource(R.string.streak_history_none))
         return@Section
     }
     Fact(
         pluralStringResource(
-            R.plurals.streak_average,
+            average,
             runs.size,
             runs.size,
             oneDecimal(runs.sumOf { it.length }.toDouble() / runs.size),
@@ -277,6 +271,139 @@ private fun runDates(run: Run): String {
         run.ongoing -> stringResource(R.string.date_since, start)
         run.start == run.end -> start
         else -> stringResource(R.string.date_range, start, formatter.format(run.end))
+    }
+}
+
+/** The total, the average and the best day of a habit with a count or an amount. */
+@Composable
+private fun AmountSection(totals: AmountTotals, habit: Habit) = Section(stringResource(R.string.amounts)) {
+    @Composable
+    fun withUnit(amount: Double) =
+        if (habit.unit.isEmpty()) amountText(amount) else stringResource(R.string.with_unit, amountText(amount), habit.unit)
+
+    Fact(stringResource(R.string.amount_total, withUnit(totals.total)))
+    Note(totals.average?.let { stringResource(R.string.amount_average, withUnit(it)) } ?: stringResource(R.string.average_unknown))
+    totals.best?.let { (date, amount) ->
+        Note(stringResource(R.string.amount_best, withUnit(amount), rememberFormatter("dMMMyyyy").format(date)))
+    }
+}
+
+@Composable
+fun rememberOccurrences(history: HabitHistory, period: Period, today: LocalDate): Occurrences {
+    val firstDay = firstDayOfWeek(LocalConfiguration.current.locales[0])
+    return remember(history, period, today, firstDay) { Occurrences(history, period, today, firstDay) }
+}
+
+/** Instead of [StatisticsSections] for a habit to avoid: how often it happened, without a percentage. */
+@Composable
+fun OccurrenceSections(occurrences: Occurrences, period: Period, today: LocalDate, history: HabitHistory) = key(period) {
+    val dayMonth = rememberFormatter("dMMM")
+    val monthYear = rememberFormatter("MMMyyyy")
+    val fullMonth = rememberFormatter("LLLLyyyy")
+    val locale = LocalConfiguration.current.locales[0]
+
+    Section(stringResource(R.string.trend)) {
+        Fact(stringResource(R.string.labelled, periodName(period), timesText(occurrences.total)))
+        if (period != Period.ALL) {
+            val change = occurrences.before?.let { occurrences.total - it }
+            Note(
+                when {
+                    change == null -> stringResource(R.string.change_unknown)
+                    change > 0 -> pluralStringResource(R.plurals.more_than_before, change, change)
+                    change < 0 -> pluralStringResource(R.plurals.fewer_than_before, -change, -change)
+                    else -> stringResource(R.string.change_none)
+                },
+            )
+        }
+        Note(lastTimeText(occurrences.daysSinceLast))
+        occurrences.weeks?.let { weeks ->
+            CountChart(
+                weeks.map { it.count },
+                weeks.map { stringResource(R.string.week_of, dayMonth.format(it.date), timesText(it.count)) },
+                ends = dayMonth.format(weeks.first().date) to stringResource(R.string.this_week),
+            )
+        }
+    }
+    HorizontalDivider()
+    GridSection(occurrences.days, today, history, onOpenDay = null)
+    HorizontalDivider()
+    Section(stringResource(R.string.weekdays)) {
+        val order = weekFrom(firstDayOfWeek(locale))
+        val counts = order.map { occurrences.weekdays[it] ?: 0 }
+        CountChart(
+            counts,
+            order.mapIndexed { index, day ->
+                stringResource(R.string.labelled, day.getDisplayName(TextStyle.FULL_STANDALONE, locale), timesText(counts[index]))
+            },
+            labels = order.map { it.getDisplayName(TextStyle.NARROW_STANDALONE, locale) },
+            initial = order.indexOf(today.dayOfWeek),
+        )
+    }
+    HorizontalDivider()
+    Section(stringResource(R.string.months)) {
+        val months = occurrences.months
+        CountChart(
+            months.map { it.count },
+            months.map { stringResource(R.string.labelled, fullMonth.format(it.date), timesText(it.count)) },
+            ends = monthYear.format(months.first().date) to stringResource(R.string.this_month),
+        )
+    }
+    HorizontalDivider()
+    RunSection(stringResource(R.string.times_without), occurrences.runs, R.plurals.without_average)
+}
+
+@Composable
+fun lastTimeText(daysSince: Int?): String = when (daysSince) {
+    null -> stringResource(R.string.last_time_never)
+    0 -> stringResource(R.string.last_time_today)
+    else -> pluralStringResource(R.plurals.last_time, daysSince, daysSince)
+}
+
+/** Bars for whole numbers, with an axis that ends on an even one so that its middle is whole too. */
+@Composable
+private fun CountChart(
+    counts: List<Int>,
+    descriptions: List<String>,
+    labels: List<String>? = null,
+    initial: Int = counts.lastIndex,
+    ends: Pair<String, String>? = null,
+) {
+    val top = maxOf(2, (counts.maxOrNull() ?: 0).let { it + it % 2 })
+    val bars = counts.mapIndexed { index, count -> Bar(count.toFloat() / top, descriptions[index], labels?.get(index)) }
+    val axis = listOf(top, top / 2, 0).map { amountText(it.toDouble()) }
+    BarChart(bars, Modifier.padding(top = 12.dp), initial, ends, axis)
+}
+
+/** For all habits together. */
+@Composable
+fun CategorySection(statistics: Statistics) = Section(stringResource(R.string.by_category)) {
+    for ((category, trend) in statistics.byCategory) {
+        Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}) {
+            Fact(category.ifEmpty { stringResource(R.string.no_category) })
+            Note(shareText(trend.recent))
+            if (statistics.period != Period.ALL) Note(changeText(trend.change))
+        }
+    }
+}
+
+/** For all habits together: the ones to avoid, which have no percentage. */
+@Composable
+fun AvoidSection(histories: List<HabitHistory>, period: Period, today: LocalDate, onOpen: (habitId: Long) -> Unit) {
+    Column(Modifier.padding(horizontal = 24.dp).padding(top = 18.dp)) { SectionTitle(stringResource(R.string.to_avoid)) }
+    for (history in histories) {
+        val occurrences = rememberOccurrences(history, period, today)
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = stringResource(R.string.open_details)) { onOpen(history.habit.id) }
+                .padding(horizontal = 24.dp, vertical = 12.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(history.habit.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Fact(timesText(occurrences.total))
+            }
+            Note(lastTimeText(occurrences.daysSinceLast))
+        }
     }
 }
 

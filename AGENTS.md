@@ -5,7 +5,7 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), and detailed statistics with a period switch (batch 2). Storage is Room.
+Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), and habit types, colours and categories (batch 3). Storage is Room.
 What comes next, in batches: `design/roadmap.md`. Update it when a batch is done.
 The phone holds the user's real habits in Habits, and sample data in Habits Demo.
 Update this section when that changes.

@@ -157,6 +157,53 @@ class StatisticsTest {
         assertEquals(4L, statistics.byHabit.last().habit.id) // too new for a percentage
     }
 
+    private fun typed(type: HabitType, amounts: Map<Long, Double>, target: Double = 2.0, age: Long = 1000) = habitsState(
+        listOf(Habit(1, "Read", everyDay, wednesday.minusDays(age), type = type, target = target)),
+        amounts.map { (ago, amount) -> Completion(1, wednesday.minusDays(ago), amount, target) },
+        emptyList(),
+        emptyList(),
+        wednesday,
+    ).histories.single()
+
+    @Test
+    fun `amounts are averaged over scheduled days and an unfinished today is left out`() {
+        val history = typed(HabitType.AMOUNT, mapOf(0L to 1.0, 1L to 2.0, 2L to 0.5, 9L to 5.0))
+        val totals = AmountTotals(history, wednesday.minusDays(10), wednesday)
+        assertEquals(8.5, totals.total, 1e-9)
+        assertEquals(0.75, totals.average!!, 1e-9) // 7.5 over ten days
+        assertEquals(wednesday.minusDays(9) to 5.0, totals.best)
+        assertNull(AmountTotals(history, wednesday.minusDays(5), wednesday).average)
+        assertEquals(Share(2, 27, 2.25), statistics(history).trend.recent)
+    }
+
+    @Test
+    fun `occurrences are counted per period and compared only with a whole one`() {
+        val history = typed(HabitType.AVOID, mapOf(5L to 2.0, 27L to 1.0, 28L to 4.0, 60L to 1.0))
+        val month = Occurrences(history, Period.WEEKS_4, wednesday, MONDAY)
+        assertEquals(3, month.total)
+        assertEquals(4, month.before)
+        assertEquals(5, month.daysSinceLast)
+        assertEquals(7, month.weeks!!.sumOf { it.count }) // whole weeks, so they begin before the period
+        assertEquals(3, month.weekdays.values.sum())
+        assertEquals(26, month.days.count { it.share == Share(1, 1) })
+        assertEquals(listOf(21, 4), month.runs.map { it.length })
+        val young = typed(HabitType.AVOID, mapOf(5L to 2.0), age = 40)
+        assertNull(Occurrences(young, Period.WEEKS_4, wednesday, MONDAY).before)
+        assertEquals(41, Occurrences(young, Period.ALL, wednesday, MONDAY).days.size)
+        assertNull(Occurrences(typed(HabitType.AVOID, emptyMap()), Period.YEAR, wednesday, MONDAY).daysSinceLast)
+        // It has no place among the shares.
+        assertEquals(emptyList<HabitTrend>(), statistics(history).byHabit)
+    }
+
+    @Test
+    fun `categories are totalled, also for the habits without one`() {
+        fun of(id: Long, category: String, done: Iterable<Long>) =
+            history(done, id = id).let { it.copy(habit = it.habit.copy(category = category)) }
+        val byCategory = statistics(of(1, "Health", 0L..27L), of(2, "Health", emptyList()), of(3, "", 0L..27L)).byCategory
+        assertEquals(listOf("" to Share(28, 28), "Health" to Share(28, 55)), byCategory.map { (name, trend) -> name to trend.recent })
+        assertEquals(emptyList<Any>(), statistics(of(1, "", 0L..3L)).byCategory)
+    }
+
     @Test
     fun `grid has weeks as columns, across daylight saving and new year`() {
         assertEquals(GridCell(0, 2), gridCell(wednesday, wednesday, MONDAY))

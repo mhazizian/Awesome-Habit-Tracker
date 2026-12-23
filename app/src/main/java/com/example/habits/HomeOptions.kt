@@ -13,16 +13,18 @@ data class HomeOptions(
     val onlyDue: Boolean = false,
     val compact: Boolean = false,
     val showSquares: Boolean = true,
+    /** Only this category, or null for all habits. */
+    val category: String? = null,
 ) {
     /** [rows] come in the user's own order. */
     fun sort(rows: List<HabitRow>): List<HabitRow> = when (order) {
         HabitOrder.OWN -> rows
         HabitOrder.NAME -> rows.sortedWith(compareBy(Collator.getInstance()) { it.name })
-        HabitOrder.UNFINISHED_FIRST -> rows.sortedBy { it.entry != null }
+        HabitOrder.UNFINISHED_FIRST -> rows.sortedBy { it.finished }
     }
 
     /** Skipped habits are finished too: there is nothing left to do for them. */
-    fun shows(row: HabitRow) = !hideFinished || row.entry == null
+    fun shows(row: HabitRow) = !hideFinished || !row.finished
 }
 
 /** Remembers the options on this phone. */
@@ -37,6 +39,7 @@ class HomeOptionsStore(context: Context) {
             onlyDue = preferences.getBoolean("onlyDue", default.onlyDue),
             compact = preferences.getBoolean("compact", default.compact),
             showSquares = preferences.getBoolean("showSquares", default.showSquares),
+            category = preferences.getString("category", default.category),
         )
     }
 
@@ -46,5 +49,6 @@ class HomeOptionsStore(context: Context) {
         putBoolean("onlyDue", options.onlyDue)
         putBoolean("compact", options.compact)
         putBoolean("showSquares", options.showSquares)
+        putString("category", options.category)
     }
 }

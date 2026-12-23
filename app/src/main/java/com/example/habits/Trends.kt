@@ -3,10 +3,21 @@ package com.example.habits
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** How many of the [due] habit days were [done]. */
-data class Share(val done: Int, val due: Int) {
+/**
+ * How many of the [due] habit days were [done].
+ *
+ * @param achieved like [done], but a partly finished day counts for the part that was reached
+ */
+data class Share(val done: Int, val due: Int, val achieved: Double = done.toDouble()) {
+    val fraction: Double get() = if (due == 0) 0.0 else achieved / due
+
+    /** Whether partly finished days raise the percentage above what [done] suggests. */
+    val hasParts: Boolean get() = achieved > done + 0.001
+
     /** Null when nothing was due, which is not the same as 0%. */
-    val percent: Int? get() = if (due == 0) null else (100.0 * done / due).roundToInt()
+    val percent: Int? get() = if (due == 0) null else (100 * fraction).roundToInt()
+
+    operator fun plus(other: Share) = Share(done + other.done, due + other.due, achieved + other.achieved)
 
     /** Null as well when so few days are behind it that a percentage would mislead. */
     val reliablePercent: Int? get() = percent.takeIf { due >= MIN_DAYS }
@@ -25,6 +36,7 @@ data class Trend(val recent: Share, val before: Share) {
 
 /**
  * Counts scheduled days up to today. Days done without being scheduled count too, skipped days do not.
+ * Habits to avoid are left out: they have no share to reach.
  * An open today is left out unless [countOpenToday], because it is not missed yet.
  */
 fun share(
@@ -36,18 +48,19 @@ fun share(
 ): Share {
     var done = 0
     var due = 0
+    var achieved = 0.0
     var date = from
     while (date <= minOf(to, today)) {
         for (history in histories) {
             when (history.mark(date)) {
-                DayMark.DONE -> { done++; due++ }
-                DayMark.OPEN -> if (date != today || countOpenToday) due++
-                DayMark.SKIPPED, DayMark.NOT_SCHEDULED -> Unit
+                DayMark.DONE -> { done++; due++; achieved++ }
+                DayMark.OPEN -> if (date != today || countOpenToday) { due++; achieved += history.fraction(date) }
+                DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.OCCURRED -> Unit
             }
         }
         date = date.plusDays(1)
     }
-    return Share(done, due)
+    return Share(done, due, achieved)
 }
 
 /** One share per day for seven days, oldest first. Today shows the progress so far. */

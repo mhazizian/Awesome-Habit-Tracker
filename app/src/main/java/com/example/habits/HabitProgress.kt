@@ -1,12 +1,17 @@
 package com.example.habits
 
+import java.text.Collator
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.temporal.ChronoUnit
 
-/** [OPEN] is a scheduled day without a completion: missed, or still to do if it is today. [SKIPPED] days count as neither. */
-enum class DayMark { DONE, OPEN, SKIPPED, NOT_SCHEDULED }
+/**
+ * [OPEN] is a scheduled day on which the target was not reached: missed, or still to do if it is today.
+ * [SKIPPED] days count as neither. Habits to avoid only have [CLEAN] days, days on which it [OCCURRED],
+ * and [NOT_SCHEDULED] ones before their start or while archived.
+ */
+enum class DayMark { DONE, OPEN, SKIPPED, NOT_SCHEDULED, CLEAN, OCCURRED }
 
 data class Streaks(val current: Int, val longest: Int)
 
@@ -16,7 +21,26 @@ data class HabitHistory(
     val done: Set<LocalDate>,
     val pastSchedules: List<PastSchedule>,
     val skipped: Set<LocalDate> = emptySet(),
+    /** Every recorded day, with the target it had. Without one, a day in [done] counts as fully done. */
+    val amounts: Map<LocalDate, DayEntry.Amount> = emptyMap(),
 ) {
+    val avoid get() = habit.type == HabitType.AVOID
+
+    fun amount(date: LocalDate): Double = amounts[date]?.amount ?: 0.0
+
+    /** The part of the target that was reached, up to 1. */
+    fun fraction(date: LocalDate): Double = when {
+        date in done -> 1.0
+        else -> amounts[date]?.let { (it.amount / it.target).coerceIn(0.0, 1.0) } ?: 0.0
+    }
+
+    fun entry(date: LocalDate): DayEntry? = when {
+        date in amounts -> amounts[date]
+        date in done -> DayEntry.Amount(habit.target, habit.target)
+        date in skipped -> DayEntry.Skipped
+        else -> null
+    }
+
     private fun isScheduled(date: LocalDate): Boolean {
         val past = pastSchedules.filter { it.until >= date }.minByOrNull { it.until }
         return date.dayOfWeek in (past?.weekdays ?: habit.activeWeekdays)
@@ -27,6 +51,7 @@ data class HabitHistory(
 
     /** Days before the start date count as not scheduled, unless they were marked done. */
     fun mark(date: LocalDate): DayMark = when {
+        avoid -> if (amount(date) > 0) DayMark.OCCURRED else if (isDue(date)) DayMark.CLEAN else DayMark.NOT_SCHEDULED
         date in done -> DayMark.DONE
         !isDue(date) -> DayMark.NOT_SCHEDULED
         date in skipped -> DayMark.SKIPPED
@@ -35,7 +60,7 @@ data class HabitHistory(
 
     /**
      * Scheduled days done in a row, as they stood on [until]. Skipped days neither break nor add to a streak,
-     * and today does not break the current one while it is still open.
+     * and today does not break the current one while it is still open. For habits to avoid: finished days without one.
      */
     fun streaks(today: LocalDate, until: LocalDate = today): Streaks {
         val runs = runs(today, until)
@@ -44,6 +69,7 @@ data class HabitHistory(
 
     /** All streaks up to [until], oldest first. */
     fun runs(today: LocalDate, until: LocalDate = today): List<Run> {
+        if (avoid) return cleanRuns(today, until)
         val first = done.minOrNull()?.takeIf { it <= until } ?: return emptyList()
         return runs(
             dates(first, until).map { date ->
@@ -52,6 +78,19 @@ data class HabitHistory(
                     date in done -> true
                     date == today || date in skipped -> null
                     else -> false
+                }
+            },
+        )
+    }
+
+    private fun cleanRuns(today: LocalDate, until: LocalDate): List<Run> {
+        val first = minOf(habit.createdOn, amounts.keys.minOrNull() ?: habit.createdOn)
+        return runs(
+            dates(first, until).map { date ->
+                date to when (mark(date)) {
+                    DayMark.OCCURRED -> false
+                    DayMark.CLEAN -> if (date == today) null else true
+                    else -> null
                 }
             },
         )
@@ -65,14 +104,21 @@ data class HabitRow(
     val week: List<DayMark>,
     /** As it stood at the end of the day on screen. */
     val streak: Int,
+    val type: HabitType = HabitType.ONCE,
+    /** The amount to reach on the day on screen. */
+    val target: Double = 1.0,
+    val unit: String = "",
+    val color: HabitColor = HabitColor.SAFFRON,
+    /** What is recorded for the day on screen. */
+    val entry: DayEntry? = null,
 ) {
     val mark get() = week.last()
     val done get() = mark == DayMark.DONE
-    val entry get() = when (mark) {
-        DayMark.DONE -> DayEntry.DONE
-        DayMark.SKIPPED -> DayEntry.SKIPPED
-        else -> null
-    }
+    val skipped get() = mark == DayMark.SKIPPED
+
+    /** Nothing is left to do. A habit to avoid never is. */
+    val finished get() = done || skipped
+    val amount get() = (entry as? DayEntry.Amount)?.amount ?: 0.0
 }
 
 /** The habits for [date], which is [today] or an earlier day, split by whether they are scheduled on that day. */
@@ -87,13 +133,22 @@ data class DayState(
 ) {
     val doneCount get() = scheduled.count { it.done }
 
-    /** Skipped habits are neither done nor left to do. */
-    val dueCount get() = scheduled.count { it.mark != DayMark.SKIPPED }
+    /** Skipped habits are neither done nor left to do, and neither are those to avoid. */
+    val dueCount get() = scheduled.count { it.done || it.mark == DayMark.OPEN }
+    val skippedCount get() = scheduled.count { it.skipped }
     val isEmpty get() = scheduled.isEmpty() && notScheduled.isEmpty() && archived.isEmpty()
 }
 
 /** [date] is today. The histories are in the user's own order. */
 data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>) {
+    /** In alphabetical order. */
+    val categories: List<String> by lazy { categories(histories) }
+
+    /** Only the habits of [category], or all of them when it is null or no longer exists. */
+    fun of(category: String?): HabitsState =
+        if (category == null || category !in categories) this
+        else copy(histories = histories.filter { it.habit.category == category })
+
     val today by lazy { on(date) }
 
     fun on(day: LocalDate): DayState {
@@ -102,6 +157,11 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>) {
             name = history.habit.name,
             week = (6L downTo 0L).map { history.mark(day.minusDays(it)) },
             streak = history.streaks(date, until = day).current,
+            type = history.habit.type,
+            target = history.amounts[day]?.target ?: history.habit.target,
+            unit = history.habit.unit,
+            color = history.habit.color,
+            entry = history.entry(day),
         )
         val (archived, active) = histories.partition { it.habit.archived }
         val (scheduled, notScheduled) = active.partition { it.isDue(day) }
@@ -124,21 +184,27 @@ fun habitsState(
     skips: List<Skip>,
     today: LocalDate,
 ): HabitsState {
-    val doneDates = completions.groupBy({ it.habitId }, { it.date })
+    val amounts = completions.groupBy { it.habitId }
     val skippedDates = skips.groupBy({ it.habitId }, { it.date })
     val schedules = pastSchedules.groupBy { it.habitId }
     return HabitsState(
         today,
         habits.map {
+            val recorded = amounts[it.id].orEmpty()
+            val done = if (it.type == HabitType.AVOID) emptyList() else recorded.filter { day -> day.amount >= day.target }
             HabitHistory(
                 it,
-                doneDates[it.id].orEmpty().toSet(),
+                done.map { day -> day.date }.toSet(),
                 schedules[it.id].orEmpty(),
                 skippedDates[it.id].orEmpty().toSet(),
+                recorded.associate { day -> day.date to DayEntry.Amount(day.amount, day.target) },
             )
         },
     )
 }
+
+fun categories(histories: List<HabitHistory>): List<String> =
+    histories.map { it.habit.category }.filter { it.isNotEmpty() }.distinct().sortedWith(Collator.getInstance())
 
 /** The weeks of a calendar page, with null for the cells outside the month. */
 fun monthWeeks(month: YearMonth, firstDay: DayOfWeek): List<List<LocalDate?>> {

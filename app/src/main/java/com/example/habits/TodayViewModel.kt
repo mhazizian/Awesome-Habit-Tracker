@@ -2,7 +2,6 @@ package com.example.habits
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,18 +31,21 @@ class TodayViewModel(
         viewModelScope.launch { dao.setEntry(habitId, date, entry) }
     }
 
+    fun addOne(habitId: Long, date: LocalDate, target: Double) {
+        viewModelScope.launch { dao.addOne(habitId, date, target) }
+    }
+
     fun reorder(habitIds: List<Long>) {
         viewModelScope.launch { dao.reorder(habitIds) }
     }
 
-    fun addHabit(name: String, weekdays: Set<DayOfWeek>, startDate: LocalDate) {
-        viewModelScope.launch {
-            dao.addLast(Habit(name = name.trim(), weekdays = weekdays, createdOn = startDate))
-        }
+    fun addHabit(habit: Habit) {
+        viewModelScope.launch { dao.addLast(habit.trimmed()) }
     }
 
-    fun editHabit(habit: Habit, name: String, weekdays: Set<DayOfWeek>, startDate: LocalDate) =
-        change(habit, habit.copy(name = name.trim(), weekdays = weekdays, createdOn = startDate))
+    fun editHabit(old: Habit, new: Habit) = change(old, new.trimmed())
+
+    private fun Habit.trimmed() = copy(name = name.trim(), unit = unit.trim(), category = category.trim())
 
     fun setArchived(habit: Habit, archived: Boolean) = change(habit, habit.copy(archived = archived))
 
@@ -51,7 +53,7 @@ class TodayViewModel(
         viewModelScope.launch { dao.delete(habitId) }
     }
 
-    /** A new schedule applies from today; earlier days keep the old one. */
+    /** A new schedule or target applies from today; earlier days keep the old one. */
     private fun change(old: Habit, new: Habit) {
         viewModelScope.launch {
             if (old.activeWeekdays == new.activeWeekdays) {
@@ -59,6 +61,7 @@ class TodayViewModel(
             } else {
                 dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), old.activeWeekdays))
             }
+            if (old.target != new.target) dao.changeTarget(old.id, currentDate(), new.target)
         }
     }
 }

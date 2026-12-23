@@ -8,7 +8,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Today screen layout from the mockup: a simple list, with the past week as dots.
 - Top of the Today screen: seven squares for the last 7 days (ending today), like GitHub's chart. Stronger colour = larger share of the scheduled habits done, grey = none done, hollow = nothing scheduled.
 - Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the seven squares, or the options menu.
-- Later, not built yet: four habit types, a colour per habit, and categories. See the roadmap.
+- Four habit types, a colour per habit, and categories.
 
 ## Defaults the user has not objected to
 
@@ -16,7 +16,12 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 
 - Finished habits stay in place, so the list does not jump.
 - The add button is at the top, beside the title. At the bottom it covered check circles with large text.
-- Done, skipped or open only, until the planned habit types are built.
+- Types: once a day, a count, an amount with a unit, and something to avoid. The type is fixed once anything is recorded, because the numbers would mean something else.
+- A tap adds one to a count, and asks for the number of an amount. A long press always asks for the number; zero clears the day. Swiping towards the end fills a count or amount up to its target.
+- Only reaching the target counts for streaks and "3 of 4 done". Percentages and squares also count the part that was reached.
+- Each day keeps the target it had, so a new target applies from today.
+- Habits to avoid are due every day and cannot be skipped. They are left out of all totals, squares and percentages: only occurrences and days without are shown. Today counts as a day without only once it is over.
+- One optional category per habit, a name typed by the user. The filter on the home screen also applies to the header and the squares. A new habit gets the category being shown.
 - English only. Layouts must still work right to left.
 - Week starts on the day set by the phone's region.
 - Habits not scheduled today are listed below the others, without a check button, and do not count in "2 of 4 done".
@@ -48,13 +53,15 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 | primaryContainer (add button) | #FFDDB5 | #5C3C08 |
 | onPrimaryContainer | #432500 | #FFDDB5 |
 
+Each habit has one of ten colours, listed in `HabitColor.kt`. It takes the place of primary in the habit's row, details page and bars. A unit test keeps every one at a contrast of at least 4.5 with both backgrounds and with the tick.
+
 The launcher icon is a white tick on #8F5200.
 
 ## Today screen
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
-- Row: habit name, seven dots, streak, and a 52 dp check button. Long names wrap.
-- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, small dot = skipped, outlined = the day on screen.
+- Row: habit name, seven dots, streak, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap.
+- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, small dot = skipped, thick ring in the error colour = something to avoid happened, outlined = the day on screen.
 - Streak counts scheduled days only. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.
 - Swiping a row towards the end toggles done, towards the start toggles skipped. A long press opens a menu with both, and edit, archive and reorder.
@@ -67,4 +74,4 @@ Today (home), Habit details (streaks, trend, calendar, correcting past days), St
 
 ## What comes next
 
-The order of work, the planned habit types, colours and categories, and the defaults for open questions are in [roadmap.md](roadmap.md).
+The order of work and the defaults for open questions are in [roadmap.md](roadmap.md).

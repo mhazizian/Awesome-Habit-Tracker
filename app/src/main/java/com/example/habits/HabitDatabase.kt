@@ -22,6 +22,21 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 
+/** The stored names are permanent. */
+enum class HabitType {
+    /** Done or not done. */
+    ONCE,
+
+    /** Done when it happened [Habit.target] times in a day. */
+    COUNT,
+
+    /** Done when the day's amount, in [Habit.unit], reaches [Habit.target]. */
+    AMOUNT,
+
+    /** Something to avoid. Occurrences are counted, and it is never done or missed. */
+    AVOID,
+}
+
 @Entity(tableName = "habits")
 data class Habit(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -32,12 +47,23 @@ data class Habit(
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
     /** The user's own order, lowest first. Equal positions keep the order in which the habits were added. */
     @ColumnInfo(defaultValue = "0") val position: Int = 0,
+    @ColumnInfo(defaultValue = "ONCE") val type: HabitType = HabitType.ONCE,
+    @ColumnInfo(defaultValue = "1") val target: Double = 1.0,
+    /** Such as "pages". May be empty. */
+    @ColumnInfo(defaultValue = "") val unit: String = "",
+    @ColumnInfo(defaultValue = "SAFFRON") val color: HabitColor = HabitColor.SAFFRON,
+    /** The user's own name for a group of habits, or empty. */
+    @ColumnInfo(defaultValue = "") val category: String = "",
 )
 
 /** An archived habit keeps its weekdays for when it is restored, but is not scheduled on any day. */
 val Habit.activeWeekdays: Set<DayOfWeek> get() = if (archived) emptySet() else weekdays
 
-/** A row means the habit was done on that local calendar date. */
+/**
+ * What was done on that local calendar date. The habit counts as done when [amount] reaches [target],
+ * which is stored for each day so that a new target does not change the past.
+ * For habits to avoid, [amount] is the number of occurrences and [target] means nothing.
+ */
 @Entity(
     tableName = "completions",
     primaryKeys = ["habitId", "date"],
@@ -50,10 +76,18 @@ val Habit.activeWeekdays: Set<DayOfWeek> get() = if (archived) emptySet() else w
         ),
     ],
 )
-data class Completion(val habitId: Long, val date: LocalDate)
+data class Completion(
+    val habitId: Long,
+    val date: LocalDate,
+    @ColumnInfo(defaultValue = "1") val amount: Double = 1.0,
+    @ColumnInfo(defaultValue = "1") val target: Double = 1.0,
+)
 
 /** What the user recorded for a habit on one day. */
-enum class DayEntry { DONE, SKIPPED }
+sealed interface DayEntry {
+    data class Amount(val amount: Double, val target: Double = 1.0) : DayEntry
+    data object Skipped : DayEntry
+}
 
 /** A row means the habit was deliberately skipped on that local calendar date. A day is never both done and skipped. */
 @Entity(
@@ -131,8 +165,22 @@ interface HabitDao {
     @Query("DELETE FROM habits WHERE id = :habitId")
     suspend fun delete(habitId: Long)
 
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    /** Replaces the amount of that day, if there is one. */
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun markDone(completion: Completion)
+
+    @Query("SELECT * FROM completions WHERE habitId = :habitId AND date = :date")
+    suspend fun completion(habitId: Long, date: LocalDate): Completion?
+
+    @Query("UPDATE completions SET target = :target WHERE habitId = :habitId AND date = :date")
+    suspend fun changeTarget(habitId: Long, date: LocalDate, target: Double)
+
+    /** Reads the stored amount instead of the one on screen, so that quick taps are all counted. */
+    @Transaction
+    suspend fun addOne(habitId: Long, date: LocalDate, target: Double) {
+        val before = completion(habitId, date)?.amount ?: 0.0
+        setEntry(habitId, date, DayEntry.Amount(before + 1, target))
+    }
 
     @Query("DELETE FROM completions WHERE habitId = :habitId AND date = :date")
     suspend fun markNotDone(habitId: Long, date: LocalDate)
@@ -146,11 +194,11 @@ interface HabitDao {
     /** Replaces whatever was recorded for the day. Null leaves it open. */
     @Transaction
     suspend fun setEntry(habitId: Long, date: LocalDate, entry: DayEntry?) {
-        if (entry != DayEntry.DONE) markNotDone(habitId, date)
-        if (entry != DayEntry.SKIPPED) markNotSkipped(habitId, date)
+        markNotDone(habitId, date)
+        markNotSkipped(habitId, date)
         when (entry) {
-            DayEntry.DONE -> markDone(Completion(habitId, date))
-            DayEntry.SKIPPED -> markSkipped(Skip(habitId, date))
+            is DayEntry.Amount -> if (entry.amount > 0) markDone(Completion(habitId, date, entry.amount, entry.target))
+            DayEntry.Skipped -> markSkipped(Skip(habitId, date))
             null -> Unit
         }
     }
@@ -176,8 +224,8 @@ class Converters {
 
 @Database(
     entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 @ColumnTypeConverters(Converters::class)
 abstract class HabitDatabase : RoomDatabase() {

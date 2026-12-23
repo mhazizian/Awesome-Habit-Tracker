@@ -65,6 +65,7 @@ private fun HabitsApp(viewModel: TodayViewModel) {
 
     // Blank for the moment it takes to read the saved habits.
     val loaded = state ?: return
+    val shown = remember(loaded, options.category) { loaded.of(options.category) }
     fun find(habitId: Long?) = loaded.histories.find { it.habit.id == habitId }
     val open = find(openHabitId)
     fun edit(habitId: Long?) {
@@ -78,26 +79,27 @@ private fun HabitsApp(viewModel: TodayViewModel) {
 
     if (showForm) {
         BackHandler { showForm = false }
-        val habit = find(formHabitId)?.habit
+        val history = find(formHabitId)
+        val habit = history?.habit
         HabitFormScreen(
             habit = habit,
             today = loaded.date,
-            onSave = { name, weekdays, startDate ->
-                if (habit == null) {
-                    viewModel.addHabit(name, weekdays, startDate)
-                } else {
-                    viewModel.editHabit(habit, name, weekdays, startDate)
-                }
+            categories = loaded.categories,
+            // A new habit would otherwise not show up in the filtered list.
+            category = options.category?.takeIf { it in loaded.categories }.orEmpty(),
+            typeLocked = history != null && (history.amounts.isNotEmpty() || history.skipped.isNotEmpty()),
+            onSave = {
+                if (habit == null) viewModel.addHabit(it) else viewModel.editHabit(habit, it)
                 showForm = false
             },
             onCancel = { showForm = false },
         )
     } else if (open != null) {
         BackHandler { openHabitId = null }
-        val ids = remember(loaded, options.order) {
+        val ids = remember(shown, options.order) {
             // Finishing a habit must not change what comes next, so "unfinished first" is ignored here.
             val order = if (options.order == HabitOrder.NAME) options else options.copy(order = HabitOrder.OWN)
-            with(loaded.today) { order.sort(scheduled) + order.sort(notScheduled) + archived }.map { it.id }
+            with(shown.today) { order.sort(scheduled) + order.sort(notScheduled) + archived }.map { it.id }
         }
         val index = ids.indexOf(open.habit.id)
         key(open.habit.id) {
@@ -108,15 +110,13 @@ private fun HabitsApp(viewModel: TodayViewModel) {
                 onPeriod = { period = it },
                 onBack = { openHabitId = null },
                 onEdit = { edit(open.habit.id) },
-                onSetDone = { date, done ->
-                    viewModel.setEntry(open.habit.id, date, if (done) DayEntry.DONE else null)
-                },
+                onSetEntry = { date, entry -> viewModel.setEntry(open.habit.id, date, entry) },
                 onSetArchived = { viewModel.setArchived(open.habit, it) },
                 onDelete = {
                     viewModel.deleteHabit(open.habit.id)
                     openHabitId = null
                 },
-                onNext = ids.getOrNull(index + 1)?.let { { openHabitId = it } },
+                onNext = ids.getOrNull(index + 1)?.takeIf { index >= 0 }?.let { { openHabitId = it } },
                 onPrevious = ids.getOrNull(index - 1)?.let { { openHabitId = it } },
             )
         }
@@ -146,13 +146,15 @@ private fun HabitsApp(viewModel: TodayViewModel) {
         val day = earlierDay?.takeIf { it < loaded.date }
         BackHandler(enabled = day != null) { earlierDay = null }
         TodayScreen(
-            state = remember(loaded, day) { if (day == null) loaded.today else loaded.on(day) },
+            state = remember(shown, day) { if (day == null) shown.today else shown.on(day) },
             options = options,
             listState = todayListState,
+            categories = loaded.categories,
             actions = HabitActions(
                 open = { openHabitId = it },
                 edit = { edit(it) },
                 setEntry = viewModel::setEntry,
+                addOne = viewModel::addOne,
                 setArchived = { id, archived -> find(id)?.let { viewModel.setArchived(it.habit, archived) } },
                 reorder = {
                     // The order made there would otherwise not be visible.

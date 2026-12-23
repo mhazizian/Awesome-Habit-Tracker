@@ -19,7 +19,10 @@ import kotlinx.coroutines.launch
 class DemoApplication : HabitsApplication() {
     override fun onCreate() {
         super.onCreate()
-        CoroutineScope(Dispatchers.IO).launch { addSampleData(database, LocalDate.now()) }
+        CoroutineScope(Dispatchers.IO).launch {
+            addSampleData(database, LocalDate.now())
+            addTypedSampleData(database, LocalDate.now())
+        }
     }
 }
 
@@ -52,7 +55,7 @@ private suspend fun addSampleData(database: HabitDatabase, today: LocalDate) {
                 dao.markDone(Completion(id, date))
             }
         }
-        for (daysAgo in skippedDaysAgo) dao.setEntry(id, today.minusDays(daysAgo), DayEntry.SKIPPED)
+        for (daysAgo in skippedDaysAgo) dao.setEntry(id, today.minusDays(daysAgo), DayEntry.Skipped)
     }
 
     database.withWriteTransaction {
@@ -80,4 +83,49 @@ private suspend fun addSampleData(database: HabitDatabase, today: LocalDate) {
         add("Started today", 0) { _, _ -> 0.0 }
         add("Learn guitar", 300, archivedDaysAgo = 90) { ago, _ -> if (ago > 180) 0.8 else 0.35 }
     }
+}
+
+/** One habit of each newer type, and colours and categories for the others. Also reaches sample data made before these existed. */
+private suspend fun addTypedSampleData(database: HabitDatabase, today: LocalDate) = database.withWriteTransaction {
+    val dao = database.habitDao()
+    val existing = dao.habits().first()
+    if (existing.any { it.type != HabitType.ONCE }) return@withWriteTransaction
+    val looks = mapOf(
+        "Read 20 minutes" to (HabitColor.INDIGO to "Mind"),
+        "Morning walk" to (HabitColor.GREEN to "Health"),
+        "Gym" to (HabitColor.RED to "Health"),
+        "Meditate" to (HabitColor.PURPLE to "Mind"),
+        "Call family" to (HabitColor.PINK to "People"),
+    )
+    for (habit in existing) {
+        val (color, category) = looks[habit.name] ?: continue
+        dao.update(habit.copy(color = color, category = category))
+    }
+    val random = Random(2)
+
+    suspend fun add(habit: Habit, amount: (daysAgo: Long) -> Double) {
+        val id = dao.addLast(habit)
+        for (daysAgo in 0L..(today.toEpochDay() - habit.createdOn.toEpochDay())) {
+            dao.setEntry(id, today.minusDays(daysAgo), DayEntry.Amount(amount(daysAgo), habit.target))
+        }
+    }
+    add(
+        Habit(
+            name = "Drink water", weekdays = everyDay, createdOn = today.minusDays(200), type = HabitType.COUNT,
+            target = 8.0, unit = "glasses", color = HabitColor.BLUE, category = "Health",
+        ),
+    ) { ago -> if (ago == 0L) 3.0 else random.nextInt(3, 11).toDouble() }
+    add(
+        Habit(
+            name = "Study", weekdays = everyDay - SUNDAY, createdOn = today.minusDays(120), type = HabitType.AMOUNT,
+            target = 1.5, unit = "hours", color = HabitColor.TEAL, category = "Mind",
+        ),
+    ) { ago -> if (ago == 0L || today.minusDays(ago).dayOfWeek == SUNDAY) 0.0 else random.nextInt(0, 11) / 4.0 }
+    // Less and less often.
+    add(
+        Habit(
+            name = "Bite my nails", weekdays = everyDay, createdOn = today.minusDays(150), type = HabitType.AVOID,
+            color = HabitColor.GREY, category = "Health",
+        ),
+    ) { ago -> if (random.nextDouble() < 0.05 + 0.5 * ago / 150) random.nextInt(1, 4).toDouble() else 0.0 }
 }

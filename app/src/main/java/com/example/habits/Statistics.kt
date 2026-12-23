@@ -56,7 +56,7 @@ private fun missLengths(history: HabitHistory, from: LocalDate, today: LocalDate
                 if (length > 0) lengths += length
                 length = 0
             }
-            DayMark.SKIPPED, DayMark.NOT_SCHEDULED -> Unit
+            DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.OCCURRED -> Unit
         }
     }
     if (length > 1) lengths += length
@@ -125,8 +125,8 @@ class Statistics(histories: List<HabitHistory>, val period: Period, today: Local
 
     val recovery: Recovery = recovery(histories, from, today)
 
-    /** Active habits, the best first. Without enough days a habit comes last. */
-    val byHabit: List<HabitTrend> = histories.filterNot { it.habit.archived }
+    /** Active habits, the best first. Without enough days a habit comes last. Those to avoid have no share. */
+    val byHabit: List<HabitTrend> = histories.filterNot { it.habit.archived || it.avoid }
         .map { HabitTrend(it.habit, trendOf(listOf(it), today)) }
         .sortedByDescending { it.trend.recent.reliablePercent ?: -1 }
 
@@ -134,6 +134,13 @@ class Statistics(histories: List<HabitHistory>, val period: Period, today: Local
         .sortedByDescending { it.trend.change }.take(3)
     val worsened: List<HabitTrend> = byHabit.filter { (it.trend.change ?: 0) < 0 }
         .sortedBy { it.trend.change }.take(3)
+
+    /** Every category with its archived habits, and "" for the habits without one. Empty when none is used. */
+    val byCategory: List<Pair<String, Trend>> = histories.filterNot { it.avoid }
+        .groupBy { it.habit.category }
+        .takeIf { groups -> groups.keys.any { it.isNotEmpty() } }.orEmpty()
+        .map { (category, group) -> category to trendOf(group, today) }
+        .sortedByDescending { (_, trend) -> trend.recent.reliablePercent ?: -1 }
 
     private fun trendOf(histories: List<HabitHistory>, today: LocalDate) = Trend(
         recent = share(histories, from, today, today),
@@ -143,7 +150,80 @@ class Statistics(histories: List<HabitHistory>, val period: Period, today: Local
 
 private val DatedShare.isPerfect get() = share.due > 0 && share.done == share.due
 
-private fun List<DatedShare>.total() = Share(sumOf { it.share.done }, sumOf { it.share.due })
+private fun List<DatedShare>.total() = fold(Share(0, 0)) { sum, day -> sum + day.share }
+
+/** How much of a habit with a count or an amount was done from [from] to [today]. */
+class AmountTotals(history: HabitHistory, from: LocalDate, today: LocalDate) {
+    private val recorded = history.amounts.filterKeys { it in from..today }
+    val total: Double = recorded.values.sumOf { it.amount }
+    val best: Pair<LocalDate, Double>? = recorded.maxByOrNull { it.value.amount }?.let { it.key to it.value.amount }
+
+    /** Days it was due, or done without being due. Today only counts once the target is reached. */
+    private val days: List<LocalDate> = dates(from, today).filter {
+        when (history.mark(it)) {
+            DayMark.DONE -> true
+            DayMark.OPEN -> it != today
+            else -> false
+        }
+    }
+
+    /** Per scheduled day, null when there are too few of them. */
+    val average: Double? = if (days.size < Share.MIN_DAYS) null else days.sumOf { history.amount(it) } / days.size
+}
+
+data class DatedCount(val date: LocalDate, val count: Int)
+
+/** How often something to avoid happened in one [period] ending today. */
+class Occurrences(private val history: HabitHistory, period: Period, today: LocalDate, firstDayOfWeek: DayOfWeek) {
+    private val beginning = minOf(history.habit.createdOn, history.amounts.keys.minOrNull() ?: today)
+    val from: LocalDate = period.days?.let { today.minusDays(it - 1) } ?: beginning
+    val total: Int = count(from, today)
+
+    /** In the period before. Null when the habit did not exist for all of it. */
+    val before: Int? = period.days?.let { days ->
+        val start = from.minusDays(days)
+        if (beginning <= start) count(start, from.minusDays(1)) else null
+    }
+
+    /** Null when it never happened. */
+    val daysSinceLast: Int? = history.amounts.filter { it.key <= today && it.value.amount > 0 }.keys.maxOrNull()
+        ?.let { ChronoUnit.DAYS.between(it, today).toInt() }
+
+    val weeks: List<DatedCount>? = if (period == Period.WEEKS_4 || period == Period.MONTHS_3) {
+        val first = from.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
+        generateSequence(first) { it.plusWeeks(1) }.takeWhile { it <= today }
+            .map { DatedCount(it, count(it, it.plusDays(6))) }.toList()
+    } else {
+        null
+    }
+
+    val months: List<DatedCount> =
+        generateSequence(minOf(YearMonth.from(from), YearMonth.from(today).minusMonths(1))) { it.plusMonths(1) }
+            .takeWhile { it <= YearMonth.from(today) }
+            .map { DatedCount(it.atDay(1), count(it.atDay(1), it.atEndOfMonth())) }.toList()
+
+    val weekdays: Map<DayOfWeek, Int> = DayOfWeek.entries.associateWith { day ->
+        history.amounts.filterKeys { it in from..today && it.dayOfWeek == day }.values.sumOf { it.amount }.toInt()
+    }
+
+    /** Clean days are full, days with an occurrence are empty, as everywhere else in the app. */
+    val days: List<DatedShare> = dates(from, today).map {
+        DatedShare(
+            it,
+            when (history.mark(it)) {
+                DayMark.CLEAN -> Share(1, 1)
+                DayMark.OCCURRED -> Share(0, 1)
+                else -> Share(0, 0)
+            },
+        )
+    }
+
+    /** The times without it that reached into the period. */
+    val runs: List<Run> = history.runs(today).filter { it.end >= from }
+
+    private fun count(from: LocalDate, to: LocalDate) =
+        history.amounts.filterKeys { it in from..to }.values.sumOf { it.amount }.toInt()
+}
 
 /** The place of a day in a chart with weeks as columns. */
 data class GridCell(val column: Int, val row: Int)

@@ -40,6 +40,30 @@
     <string name="marked_archived">%1$s: archived</string>
     <string name="marked_restored">%1$s: restored</string>
     <string name="undo">Undo</string>
+    <string name="occurred_once">%1$s: one more</string>
+    <string name="add_occurrence">It happened</string>
+    <string name="add_one">Add one</string>
+    <string name="enter_number">Enter a number</string>
+    <string name="amount">Amount</string>
+    <string name="how_many_times">How many times</string>
+    <string name="not_a_number">Not a valid number</string>
+    <string name="amount_of">%1$s of %2$s</string>
+    <string name="amount_of_unit">%1$s of %2$s %3$s</string>
+    <string name="with_unit">%1$s %2$s</string>
+    <string name="per_day">%1$s a day</string>
+    <string name="per_day_unit">%1$s %2$s a day</string>
+    <plurals name="times">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
+    </plurals>
+    <plurals name="days_without">
+        <item quantity="one">%d day without</item>
+        <item quantity="other">%d days without</item>
+    </plurals>
+    <string name="week_summary_avoid" tools:ignore="PluralsCandidate">Previous 6 days: %1$d without, %2$d with</string>
+    <string name="state_clean">Without</string>
+    <string name="state_occurred">It happened</string>
+    <string name="all_categories">All</string>
     <string name="more_actions">More actions</string>
 
     <string name="options">Options</string>
@@ -74,6 +98,11 @@
     <string name="longest_streak">Longest streak</string>
     <string name="days_done">Days done</string>
     <string name="calendar_help">Tap a day to correct it. Grey days were skipped.</string>
+    <string name="calendar_help_amount">Tap a day to enter its number. Pale days were partly done, grey ones skipped.</string>
+    <string name="calendar_help_avoid">Tap a day to enter how often it happened. Filled days were without.</string>
+    <string name="current_without">Days without</string>
+    <string name="longest_without">Longest without</string>
+    <string name="times_in_total">Times in total</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
     <string name="archive">Archive</string>
@@ -100,6 +129,7 @@
     <string name="share_nothing">nothing to count</string>
     <string name="nothing_to_count">Nothing to count yet</string>
     <string name="share_percent" tools:ignore="PluralsCandidate">%1$d of %2$d done (%3$d%%)</string>
+    <string name="share_parts" tools:ignore="PluralsCandidate">%1$d of %2$d done, %3$d%% counting parts</string>
     <string name="share_few_days" tools:ignore="PluralsCandidate">%1$d of %2$d done, too few for a percentage</string>
     <plurals name="change_up">
         <item quantity="one">Up %d point from the period before</item>
@@ -115,6 +145,33 @@
     <string name="this_week">This week</string>
     <string name="this_month">This month</string>
     <string name="pale_bars" tools:ignore="PluralsCandidate">Pale bars have fewer than %1$d scheduled days behind them.</string>
+    <string name="amounts">Amounts</string>
+    <string name="amount_total">Total: %1$s</string>
+    <string name="amount_average">On average %1$s a scheduled day</string>
+    <string name="average_unknown">Too few days for an average</string>
+    <string name="amount_best">Most in a day: %1$s (%2$s)</string>
+    <plurals name="more_than_before">
+        <item quantity="one">%d more than in the period before</item>
+        <item quantity="other">%d more than in the period before</item>
+    </plurals>
+    <plurals name="fewer_than_before">
+        <item quantity="one">%d fewer than in the period before</item>
+        <item quantity="other">%d fewer than in the period before</item>
+    </plurals>
+    <string name="last_time_never">Never recorded</string>
+    <string name="last_time_today">Last time: today</string>
+    <plurals name="last_time">
+        <item quantity="one">Last time: %d day ago</item>
+        <item quantity="other">Last time: %d days ago</item>
+    </plurals>
+    <string name="times_without">Longest times without</string>
+    <plurals name="without_average">
+        <item quantity="one">%1$d stretch, %2$s days long</item>
+        <item quantity="other">%1$d stretches, %2$s days long on average</item>
+    </plurals>
+    <string name="by_category">By category</string>
+    <string name="no_category">Without a category</string>
+    <string name="to_avoid">To avoid</string>
     <string name="day_by_day">Day by day</string>
     <string name="open_day">Open this day</string>
     <string name="weekdays">Weekdays</string>
@@ -172,6 +229,34 @@
     <string name="add_habit">Add habit</string>
     <string name="edit_habit">Edit habit</string>
     <string name="habit_name">Name</string>
+    <string name="habit_type">Type</string>
+    <string name="type_locked">The type is fixed once something is recorded.</string>
+    <string name="type_once">Once a day</string>
+    <string name="type_once_help">Done or not done.</string>
+    <string name="type_count">Several times a day</string>
+    <string name="type_count_help">Each tap adds one, such as glasses of water.</string>
+    <string name="type_amount">An amount</string>
+    <string name="type_amount_help">You enter a number, such as pages or minutes.</string>
+    <string name="type_avoid">Something to avoid</string>
+    <string name="type_avoid_help">Counts how often it happens, and the days without.</string>
+    <string name="target">Target a day</string>
+    <string name="unit_count">Of what (optional)</string>
+    <string name="unit_amount">Unit (optional)</string>
+    <string name="target_help">Reaching the target counts as done.</string>
+    <string name="target_from_today">A new target applies from today. Earlier days keep the old one.</string>
+    <string name="color">Colour</string>
+    <string name="color_saffron">Saffron</string>
+    <string name="color_red">Red</string>
+    <string name="color_pink">Pink</string>
+    <string name="color_purple">Purple</string>
+    <string name="color_indigo">Indigo</string>
+    <string name="color_blue">Blue</string>
+    <string name="color_teal">Teal</string>
+    <string name="color_green">Green</string>
+    <string name="color_olive">Olive</string>
+    <string name="color_grey">Grey</string>
+    <string name="category_optional">Category (optional)</string>
+    <string name="start_date_help_avoid">Days from this date on count as days without, unless you record one.</string>
     <string name="habit_days">Days</string>
     <string name="habit_days_required">Choose at least one day</string>
     <string name="habit_days_from_today">The new days apply from today. Earlier days stay as they were.</string>

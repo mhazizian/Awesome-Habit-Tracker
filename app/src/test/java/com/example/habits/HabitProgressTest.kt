@@ -1,5 +1,7 @@
 package com.example.habits
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import com.example.habits.DayMark.DONE
 import com.example.habits.DayMark.NOT_SCHEDULED
 import com.example.habits.DayMark.OPEN
@@ -10,8 +12,10 @@ import java.time.DayOfWeek.SATURDAY
 import java.time.DayOfWeek.SUNDAY
 import java.time.LocalDate
 import java.time.YearMonth
+import java.util.Locale
 import java.util.TimeZone
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HabitProgressTest {
@@ -182,18 +186,91 @@ class HabitProgressTest {
         val monday = state.on(wednesday.minusDays(9))
         assertEquals(wednesday.minusDays(7), monday.squares.last().date)
         assertEquals(1, monday.dueCount) // the other one was skipped
-        assertEquals(listOf(null, DayEntry.SKIPPED), monday.scheduled.map { it.entry })
+        assertEquals(listOf(null, DayEntry.Skipped), monday.scheduled.map { it.entry })
     }
 
     @Test
     fun `sorting and hiding`() {
-        fun row(name: String, mark: DayMark) = HabitRow(0, name, listOf(mark), 0)
+        fun row(name: String, mark: DayMark) = HabitRow(0, name, listOf(mark), 0, entry = null)
         val rows = listOf(row("b", DONE), row("C", OPEN), row("a", SKIPPED), row("d", OPEN))
         fun names(options: HomeOptions) = options.sort(rows).filter(options::shows).joinToString("") { it.name }
         assertEquals("bCad", names(HomeOptions()))
         assertEquals("abCd", names(HomeOptions(HabitOrder.NAME)))
         assertEquals("Cdba", names(HomeOptions(HabitOrder.UNFINISHED_FIRST)))
         assertEquals("Cd", names(HomeOptions(hideFinished = true)))
+    }
+
+    private fun typed(type: HabitType, amounts: Map<Long, DayEntry.Amount>, target: Double = 8.0, createdOn: LocalDate = wednesday.minusDays(30)) =
+        habitsState(
+            listOf(habit(createdOn = createdOn).copy(type = type, target = target)),
+            amounts.map { (ago, day) -> Completion(1, wednesday.minusDays(ago), day.amount, day.target) },
+            emptyList(),
+            emptyList(),
+            wednesday,
+        ).histories.single()
+
+    @Test
+    fun `only reaching the target counts for the streak but parts count in the share`() {
+        fun glasses(amount: Double, target: Double = 8.0) = DayEntry.Amount(amount, target)
+        // The target was 4 until three days ago.
+        val history = typed(HabitType.COUNT, mapOf(0L to glasses(6.0), 1L to glasses(9.0), 2L to glasses(8.0), 3L to glasses(4.0, 4.0), 4L to glasses(2.0, 4.0)))
+        assertEquals(Streaks(3, 3), history.streaks(wednesday))
+        assertEquals(OPEN, history.mark(wednesday.minusDays(4)))
+        assertEquals(Share(3, 4, 3.5), share(listOf(history), wednesday.minusDays(4), wednesday, wednesday))
+        assertEquals(Share(0, 1, 0.75), share(listOf(history), wednesday, wednesday, wednesday, countOpenToday = true))
+        assertEquals(88, Share(3, 4, 3.5).percent)
+    }
+
+    @Test
+    fun `a habit to avoid counts days without it and never enters the totals`() {
+        val history = typed(HabitType.AVOID, mapOf(3L to DayEntry.Amount(2.0), 10L to DayEntry.Amount(1.0)), createdOn = wednesday.minusDays(12))
+        // The two days since, without today, which is not over; and at most the six in between.
+        assertEquals(Streaks(2, 6), history.streaks(wednesday))
+        assertEquals(DayMark.OCCURRED, history.mark(wednesday.minusDays(3)))
+        assertEquals(DayMark.CLEAN, history.mark(wednesday))
+        assertEquals(NOT_SCHEDULED, history.mark(wednesday.minusDays(13)))
+        assertEquals(Share(0, 0), share(listOf(history), wednesday.minusDays(12), wednesday, wednesday, countOpenToday = true))
+        val day = HabitsState(wednesday, listOf(history)).today
+        assertEquals(0, day.dueCount)
+        assertEquals(false, day.scheduled.single().finished)
+        assertEquals(0, typed(HabitType.AVOID, mapOf(0L to DayEntry.Amount(1.0))).streaks(wednesday).current)
+    }
+
+    @Test
+    fun `a category filter that no longer exists shows everything`() {
+        val histories = listOf("Work", "", "Health", "Work").mapIndexed { index, category ->
+            HabitHistory(habit(id = index.toLong()).copy(category = category), emptySet(), emptyList())
+        }
+        val state = HabitsState(wednesday, histories)
+        assertEquals(listOf("Health", "Work"), state.categories)
+        assertEquals(listOf(0L, 3L), state.of("Work").histories.map { it.habit.id })
+        assertEquals(state, state.of("Gone"))
+        assertEquals(state, state.of(null))
+    }
+
+    @Test
+    fun `typed amounts are read in any script`() {
+        assertEquals(1.5, parseAmount("1,5", wholeOnly = false)!!, 0.0)
+        assertEquals(12.5, parseAmount("\u06F1\u06F2\u066B\u06F5", wholeOnly = false)!!, 0.0)
+        assertEquals(3.0, parseAmount(" 3 ", wholeOnly = true)!!, 0.0)
+        for (bad in listOf("1.5", "-1", "x", "", "1e3")) assertEquals(null, parseAmount(bad, wholeOnly = true))
+        assertEquals("1.25", formatAmount(1.25, Locale.US))
+        for (locale in listOf(Locale.US, Locale.GERMANY, Locale.forLanguageTag("fa-IR"))) {
+            assertEquals(1234.5, parseAmount(editableAmount(1234.5, locale), wholeOnly = false)!!, 0.0)
+        }
+    }
+
+    @Test
+    fun `habit colours are readable on both backgrounds`() {
+        fun contrast(a: Color, b: Color): Double {
+            val (dark, light) = listOf(a.luminance() + 0.05, b.luminance() + 0.05).sorted()
+            return light / dark
+        }
+        for (color in HabitColor.entries) {
+            assertTrue("$color light", contrast(color.light, Color(0xFFFFF9F1)) >= 4.5)
+            assertTrue("$color tick", contrast(color.light, Color.White) >= 4.5)
+            assertTrue("$color dark", contrast(color.dark, Color(0xFF17130D)) >= 4.5)
+        }
     }
 
     @Test

@@ -51,7 +51,7 @@ class TodayViewModelTest {
         now = at(time)
         viewModel = TodayViewModel(dao) { now.atZone(zone).toLocalDate() }
         screen.launch { viewModel.state.collect {} }
-        viewModel.addHabit("  Read ", DayOfWeek.entries.toSet(), now.atZone(zone).toLocalDate())
+        viewModel.addHabit(Habit(name = "  Read ", weekdays = DayOfWeek.entries.toSet(), createdOn = now.atZone(zone).toLocalDate()))
         dispatcher.scheduler.runCurrent()
     }
 
@@ -61,7 +61,7 @@ class TodayViewModelTest {
     }
 
     private fun check(done: Boolean = true) {
-        viewModel.setEntry(row.id, viewModel.state.value!!.date, if (done) DayEntry.DONE else null)
+        viewModel.setEntry(row.id, viewModel.state.value!!.date, if (done) DayEntry.Amount(1.0) else null)
         dispatcher.scheduler.runCurrent()
     }
 
@@ -88,9 +88,9 @@ class TodayViewModelTest {
     fun `a day is never both done and skipped`() {
         start("2026-12-23T12:00")
         check()
-        viewModel.setEntry(row.id, viewModel.state.value!!.date, DayEntry.SKIPPED)
+        viewModel.setEntry(row.id, viewModel.state.value!!.date, DayEntry.Skipped)
         dispatcher.scheduler.runCurrent()
-        assertEquals(DayEntry.SKIPPED, row.entry)
+        assertEquals(DayEntry.Skipped, row.entry)
         assertTrue(dao.completions.value.isEmpty())
         check()
         assertTrue(row.done)
@@ -101,7 +101,7 @@ class TodayViewModelTest {
     fun `new habits go last and the order can be changed`() {
         start("2026-12-23T12:00")
         for (name in listOf("Walk", "Write")) {
-            viewModel.addHabit(name, DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 23))
+            viewModel.addHabit(Habit(name = name, weekdays = DayOfWeek.entries.toSet(), createdOn = LocalDate.of(2026, 12, 23)))
         }
         dispatcher.scheduler.runCurrent()
         fun names() = viewModel.state.value!!.today.scheduled.map { it.name }
@@ -109,9 +109,33 @@ class TodayViewModelTest {
         viewModel.reorder(listOf(3, 1, 2))
         dispatcher.scheduler.runCurrent()
         assertEquals(listOf("Write", "Read", "Walk"), names())
-        viewModel.addHabit("Last", DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 23))
+        viewModel.addHabit(Habit(name = "Last", weekdays = DayOfWeek.entries.toSet(), createdOn = LocalDate.of(2026, 12, 23)))
         dispatcher.scheduler.runCurrent()
         assertEquals("Last", names().last())
+    }
+
+    @Test
+    fun `quick taps are all counted and a new target only changes today`() {
+        start("2026-12-22T12:00")
+        val once = history.habit
+        viewModel.editHabit(once, once.copy(type = HabitType.COUNT, target = 2.0))
+        dispatcher.scheduler.runCurrent()
+        repeat(2) { viewModel.addOne(1, LocalDate.of(2026, 12, 22), 2.0) } // before the screen changes
+        dispatcher.scheduler.runCurrent()
+        assertTrue(row.done)
+        now = at("2026-12-23T12:00")
+        refresh()
+        repeat(2) { viewModel.addOne(1, LocalDate.of(2026, 12, 23), 2.0) }
+        dispatcher.scheduler.runCurrent()
+        assertEquals(2, row.streak)
+        viewModel.editHabit(history.habit, history.habit.copy(target = 3.0))
+        dispatcher.scheduler.runCurrent()
+        assertFalse(row.done)
+        assertEquals(DayEntry.Amount(2.0, 3.0), row.entry)
+        assertEquals(1, row.streak)
+        viewModel.setEntry(1, LocalDate.of(2026, 12, 23), DayEntry.Amount(0.0, 3.0)) // zero clears the day
+        dispatcher.scheduler.runCurrent()
+        assertEquals(null, row.entry)
     }
 
     @Test
@@ -175,7 +199,7 @@ class TodayViewModelTest {
     private val history get() = viewModel.state.value!!.histories.single()
 
     private fun edit(days: Set<DayOfWeek>) {
-        viewModel.editHabit(history.habit, "Read", days, history.habit.createdOn)
+        viewModel.editHabit(history.habit, history.habit.copy(name = "Read", weekdays = days, createdOn = history.habit.createdOn))
         dispatcher.scheduler.runCurrent()
     }
 
@@ -221,8 +245,8 @@ class TodayViewModelTest {
     fun `an earlier start date turns unmarked days into missed ones`() {
         start("2026-12-23T12:00")
         check()
-        viewModel.setEntry(row.id, LocalDate.of(2026, 12, 20), DayEntry.DONE)
-        viewModel.editHabit(history.habit, "Read", history.habit.weekdays, LocalDate.of(2026, 12, 19))
+        viewModel.setEntry(row.id, LocalDate.of(2026, 12, 20), DayEntry.Amount(1.0))
+        viewModel.editHabit(history.habit, history.habit.copy(name = "Read", weekdays = history.habit.weekdays, createdOn = LocalDate.of(2026, 12, 19)))
         dispatcher.scheduler.runCurrent()
         val today = LocalDate.of(2026, 12, 23)
         assertEquals(DayMark.NOT_SCHEDULED, history.mark(LocalDate.of(2026, 12, 18)))
@@ -235,7 +259,7 @@ class TodayViewModelTest {
     fun `renaming keeps the schedule and history`() {
         start("2026-12-23T12:00")
         check()
-        viewModel.editHabit(history.habit, " Read more ", history.habit.weekdays, history.habit.createdOn)
+        viewModel.editHabit(history.habit, history.habit.copy(name = " Read more ", weekdays = history.habit.weekdays, createdOn = history.habit.createdOn))
         dispatcher.scheduler.runCurrent()
         assertEquals("Read more", row.name)
         assertTrue(row.done)
@@ -282,9 +306,16 @@ class TodayViewModelTest {
         }
 
         override suspend fun markDone(completion: Completion) =
-            completions.update { if (completion in it) it else it + completion }
+            completions.update { all -> all.filterNot { it.habitId == completion.habitId && it.date == completion.date } + completion }
+
+        override suspend fun completion(habitId: Long, date: LocalDate) =
+            completions.value.find { it.habitId == habitId && it.date == date }
+
+        override suspend fun changeTarget(habitId: Long, date: LocalDate, target: Double) = completions.update { all ->
+            all.map { if (it.habitId == habitId && it.date == date) it.copy(target = target) else it }
+        }
 
         override suspend fun markNotDone(habitId: Long, date: LocalDate) =
-            completions.update { it - Completion(habitId, date) }
+            completions.update { all -> all.filterNot { it.habitId == habitId && it.date == date } }
     }
 }

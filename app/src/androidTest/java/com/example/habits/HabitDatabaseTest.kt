@@ -50,14 +50,19 @@ class HabitDatabaseTest {
         dao.markDone(Completion(id, date.minusDays(1)))
         dao.markNotDone(id, date.minusDays(1))
         dao.markDone(Completion(otherId, date))
-        dao.setEntry(id, date.minusDays(2), DayEntry.DONE)
-        dao.setEntry(id, date.minusDays(2), DayEntry.SKIPPED) // replaces the completion
-        dao.setEntry(otherId, date.minusDays(1), DayEntry.SKIPPED)
+        dao.setEntry(id, date.minusDays(2), DayEntry.Amount(1.0))
+        dao.setEntry(id, date.minusDays(2), DayEntry.Skipped) // replaces the completion
+        dao.setEntry(otherId, date.minusDays(1), DayEntry.Skipped)
         dao.setEntry(otherId, date.minusDays(1), null)
         val changed = habit.copy(id = id, name = "Read more", weekdays = setOf(DayOfWeek.FRIDAY), archived = true)
         val past = PastSchedule(id, date.minusDays(1), habit.weekdays)
         dao.changeSchedule(changed, past)
         dao.changeSchedule(changed, past.copy(weekdays = emptySet())) // the first one of the day is kept
+        dao.addOne(otherId, date.minusDays(5), 3.0)
+        dao.addOne(otherId, date.minusDays(5), 3.0)
+        dao.changeTarget(otherId, date.minusDays(5), 4.0)
+        assertEquals(Completion(otherId, date.minusDays(5), 2.0, 4.0), dao.completion(otherId, date.minusDays(5)))
+        dao.setEntry(otherId, date.minusDays(5), DayEntry.Amount(0.0, 4.0)) // zero leaves no row
         first.close()
 
         val second = HabitDatabase.open(context, name)
@@ -134,8 +139,40 @@ class HabitDatabaseTest {
                 pastSchedules().first(),
             )
             assertEquals(emptyList<Skip>(), skips().first())
-            setEntry(7, date, DayEntry.SKIPPED)
+            setEntry(7, date, DayEntry.Skipped)
             assertEquals(listOf(Skip(7, date)), skips().first())
+        }
+        database.close()
+    }
+
+    @Test
+    fun version3KeepsEverythingAndDoneDaysStayDone() = runTest {
+        val old = helper.createDatabase(3)
+        old.execSQL(
+            "INSERT INTO habits (id, name, weekdays, createdOn, archived, position) VALUES " +
+                "(7, 'Read', 127, '2026-12-01', 0, 1), (9, 'Walk', 1, '2026-12-02', 1, 0)",
+        )
+        old.execSQL("INSERT INTO completions (habitId, date) VALUES (7, '2026-12-22')")
+        old.execSQL("INSERT INTO skips (habitId, date) VALUES (7, '2026-12-21')")
+        old.execSQL("INSERT INTO past_schedules (habitId, until, weekdays) VALUES (9, '2026-12-22', 1)")
+        old.close()
+        helper.runMigrationsAndValidate(4, emptyList()).close()
+
+        val database = HabitDatabase.open(context, name)
+        with(database.habitDao()) {
+            val read = Habit(7, "Read", DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 1), position = 1)
+            assertEquals(
+                listOf(Habit(9, "Walk", setOf(DayOfWeek.MONDAY), LocalDate.of(2026, 12, 2), archived = true), read),
+                habits().first(),
+            )
+            assertEquals(listOf(Completion(7, date.minusDays(1), amount = 1.0, target = 1.0)), completions().first())
+            assertEquals(listOf(Skip(7, date.minusDays(2))), skips().first())
+            assertEquals(listOf(PastSchedule(9, date.minusDays(1), setOf(DayOfWeek.MONDAY))), pastSchedules().first())
+            val water = read.copy(
+                type = HabitType.COUNT, target = 2.5, unit = "l", color = HabitColor.BLUE, category = "Health",
+            )
+            update(water)
+            assertEquals(water, habits().first().last())
         }
         database.close()
     }

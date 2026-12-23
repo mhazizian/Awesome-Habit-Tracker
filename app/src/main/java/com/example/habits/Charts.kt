@@ -66,13 +66,13 @@ import java.time.format.TextStyle
 
 /** The darker (or, in dark mode, brighter), the more was done. Grey = nothing done. */
 private fun shareColor(share: Share, colors: ColorScheme): Color {
-    val fraction = if (share.due == 0) 0f else share.done.toFloat() / share.due
+    val fraction = share.fraction
     return when {
         share.due == 0 -> colors.background
-        share.done == 0 -> colors.outlineVariant
-        fraction <= 1 / 3f -> lerp(colors.primaryContainer, colors.primary, 0.2f)
-        fraction <= 2 / 3f -> lerp(colors.primaryContainer, colors.primary, 0.45f)
-        fraction < 1f -> lerp(colors.primaryContainer, colors.primary, 0.7f)
+        fraction == 0.0 -> colors.outlineVariant
+        fraction <= 1 / 3.0 -> lerp(colors.primaryContainer, colors.primary, 0.2f)
+        fraction <= 2 / 3.0 -> lerp(colors.primaryContainer, colors.primary, 0.45f)
+        share.done < share.due -> lerp(colors.primaryContainer, colors.primary, 0.7f)
         else -> colors.primary
     }
 }
@@ -152,21 +152,39 @@ fun shareText(share: Share): String {
     return when {
         share.due == 0 -> stringResource(R.string.share_nothing)
         percent == null -> stringResource(R.string.share_few_days, share.done, share.due)
+        share.hasParts -> stringResource(R.string.share_parts, share.done, share.due, percent)
         else -> stringResource(R.string.share_percent, share.done, share.due, percent)
     }
 }
 
-/** @param label drawn under the bar, when the bars are few enough */
-class Bar(val share: Share, val description: String, val label: String? = null)
+/**
+ * @param height from 0 to 1, or null for no bar
+ * @param pale when few days are behind it
+ * @param label drawn under the bar, when the bars are few enough
+ */
+class Bar(val height: Float?, val description: String, val label: String? = null, val pale: Boolean = false) {
+    constructor(share: Share, description: String, label: String? = null) : this(
+        height = if (share.due == 0) null else share.fraction.toFloat(),
+        description = description,
+        label = label,
+        pale = share.due > 0 && share.reliablePercent == null,
+    )
+}
 
 /**
- * Tapping a bar shows its numbers above the chart. A bar with nothing due is left out, 0% is a thin line,
- * and bars with few days behind them are pale.
+ * Tapping a bar shows its numbers above the chart. A bar with nothing due is left out, and zero is a thin line.
  *
+ * @param axis what the top, the middle and the bottom mean; percentages when it is null
  * @param ends what to write under the first and last bar, for bars without labels of their own
  */
 @Composable
-fun BarChart(bars: List<Bar>, modifier: Modifier = Modifier, initial: Int = bars.lastIndex, ends: Pair<String, String>? = null) {
+fun BarChart(
+    bars: List<Bar>,
+    modifier: Modifier = Modifier,
+    initial: Int = bars.lastIndex,
+    ends: Pair<String, String>? = null,
+    axis: List<String>? = null,
+) {
     val colors = MaterialTheme.colorScheme
     var selected by rememberSaveable(bars.size) { mutableIntStateOf(initial) }
     val axisStyle = MaterialTheme.typography.labelSmall
@@ -182,8 +200,8 @@ fun BarChart(bars: List<Bar>, modifier: Modifier = Modifier, initial: Int = bars
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End,
             ) {
-                for (percent in listOf(100, 50, 0)) {
-                    Text(stringResource(R.string.percent, percent), color = colors.onSurfaceVariant, style = axisStyle)
+                for (label in axis ?: listOf(100, 50, 0).map { stringResource(R.string.percent, it) }) {
+                    Text(label, color = colors.onSurfaceVariant, style = axisStyle)
                 }
             }
             Column(Modifier.weight(1f)) {
@@ -207,12 +225,12 @@ fun BarChart(bars: List<Bar>, modifier: Modifier = Modifier, initial: Int = bars
                                 .semantics { contentDescription = bar.description },
                             contentAlignment = Alignment.BottomCenter,
                         ) {
-                            if (bar.share.due > 0) {
+                            if (bar.height != null) {
                                 val width = Modifier.fillMaxWidth(0.6f).widthIn(max = 24.dp)
-                                val strength = if (bar.share.reliablePercent == null) 0.15f else 0.6f
+                                val strength = if (bar.pale) 0.15f else 0.6f
                                 Box(
-                                    (if (bar.share.done == 0) width.height(2.dp)
-                                    else width.fillMaxHeight(bar.share.done.toFloat() / bar.share.due))
+                                    (if (bar.height == 0f) width.height(2.dp)
+                                    else width.fillMaxHeight(bar.height))
                                         .background(
                                             if (index == selected) colors.primary
                                             else lerp(colors.primaryContainer, colors.primary, strength),

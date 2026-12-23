@@ -77,6 +77,15 @@ fun StatisticsScreen(
             HorizontalDivider()
             ChangesSection(statistics)
             HorizontalDivider()
+            if (statistics.byCategory.isNotEmpty()) {
+                CategorySection(statistics)
+                HorizontalDivider()
+            }
+            val toAvoid = histories.filter { it.avoid && !it.habit.archived }
+            if (toAvoid.isNotEmpty()) {
+                AvoidSection(toAvoid, period, today, onOpen)
+                HorizontalDivider()
+            }
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp)) {
                 SectionTitle(stringResource(R.string.by_habit))
                 Text(
@@ -86,7 +95,9 @@ fun StatisticsScreen(
                 )
             }
             statistics.byHabit.forEach { (habit, trend) ->
-                HabitShare(habit.name, trend, compare = period != Period.ALL, onOpen = { onOpen(habit.id) })
+                HabitColorTheme(habit.color) {
+                    HabitShare(habit.name, trend, compare = period != Period.ALL, onOpen = { onOpen(habit.id) })
+                }
             }
         }
     }

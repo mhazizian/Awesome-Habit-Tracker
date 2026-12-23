@@ -4,6 +4,7 @@ import android.text.format.DateFormat
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -69,7 +70,7 @@ fun HabitDetailsScreen(
     onPeriod: (Period) -> Unit,
     onBack: () -> Unit,
     onEdit: () -> Unit,
-    onSetDone: (date: LocalDate, done: Boolean) -> Unit,
+    onSetEntry: (date: LocalDate, entry: DayEntry?) -> Unit,
     onSetArchived: (Boolean) -> Unit,
     onDelete: () -> Unit,
     onNext: (() -> Unit)? = null,
@@ -78,7 +79,7 @@ fun HabitDetailsScreen(
     val habit = history.habit
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
+    HabitColorTheme(habit.color) { Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -96,14 +97,18 @@ fun HabitDetailsScreen(
                 }
                 TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
             }
-            SwipeBox(onSwipeToEnd = onPrevious, onSwipeToStart = onNext) { NameArea(habit, onNext, onPrevious) }
+            SwipeBox(onSwipeToEnd = onPrevious, onSwipeToStart = onNext) { NameArea(history, onNext, onPrevious) }
             Stats(history, today)
             HorizontalDivider()
-            Calendar(history, today, onSetDone)
+            Calendar(history, today, onSetEntry)
             HorizontalDivider()
             PeriodSwitch(period, onPeriod, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp))
             val histories = remember(history) { listOf(history) }
-            StatisticsSections(rememberStatistics(histories, period, today), today, history)
+            if (history.avoid) {
+                OccurrenceSections(rememberOccurrences(history, period, today), period, today, history)
+            } else {
+                StatisticsSections(rememberStatistics(histories, period, today), today, history)
+            }
             HorizontalDivider()
             FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
                 TextButton(onClick = { onSetArchived(!habit.archived) }) {
@@ -112,7 +117,7 @@ fun HabitDetailsScreen(
                 DeleteButton(onClick = { confirmDelete = true })
             }
         }
-    }
+    } }
 
     if (confirmDelete) {
         AlertDialog(
@@ -129,7 +134,8 @@ fun HabitDetailsScreen(
 
 /** Swiping it opens the next or previous habit; screen readers get the same as actions of the name. */
 @Composable
-private fun NameArea(habit: Habit, onNext: (() -> Unit)?, onPrevious: (() -> Unit)?) {
+private fun NameArea(history: HabitHistory, onNext: (() -> Unit)?, onPrevious: (() -> Unit)?) {
+    val habit = history.habit
     val next = stringResource(R.string.next_habit)
     val previous = stringResource(R.string.previous_habit)
     Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
@@ -145,12 +151,19 @@ private fun NameArea(habit: Habit, onNext: (() -> Unit)?, onPrevious: (() -> Uni
             style = MaterialTheme.typography.headlineMedium,
         )
         Text(
-            if (habit.archived) stringResource(R.string.archived) else scheduleText(habit.weekdays),
+            when {
+                habit.archived -> stringResource(R.string.archived)
+                history.avoid -> stringResource(R.string.type_avoid)
+                habit.type == HabitType.ONCE -> scheduleText(habit.weekdays)
+                else -> stringResource(R.string.today_subtitle, targetText(habit), scheduleText(habit.weekdays))
+            },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
         Text(
-            stringResource(R.string.since, mediumDate(habit.createdOn, LocalConfiguration.current.locales[0])),
+            stringResource(R.string.since, mediumDate(habit.createdOn, LocalConfiguration.current.locales[0])).let {
+                if (habit.category.isEmpty()) it else stringResource(R.string.today_subtitle, it, habit.category)
+            },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
         )
@@ -168,6 +181,11 @@ private fun DeleteButton(onClick: () -> Unit) {
 }
 
 @Composable
+private fun targetText(habit: Habit): String =
+    if (habit.unit.isEmpty()) stringResource(R.string.per_day, amountText(habit.target))
+    else stringResource(R.string.per_day_unit, amountText(habit.target), habit.unit)
+
+@Composable
 private fun scheduleText(weekdays: Set<DayOfWeek>): String {
     if (weekdays.size == 7) return stringResource(R.string.every_day)
     val locale = LocalConfiguration.current.locales[0]
@@ -183,9 +201,16 @@ private fun Stats(history: HabitHistory, today: LocalDate) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Stat(streaks.current, R.string.current_streak, Modifier.weight(1f))
-        Stat(streaks.longest, R.string.longest_streak, Modifier.weight(1f))
-        Stat(history.done.count { it <= today }, R.string.days_done, Modifier.weight(1f))
+        if (history.avoid) {
+            val times = history.amounts.filterKeys { it <= today }.values.sumOf { it.amount }.toInt()
+            Stat(streaks.current, R.string.current_without, Modifier.weight(1f))
+            Stat(streaks.longest, R.string.longest_without, Modifier.weight(1f))
+            Stat(times, R.string.times_in_total, Modifier.weight(1f))
+        } else {
+            Stat(streaks.current, R.string.current_streak, Modifier.weight(1f))
+            Stat(streaks.longest, R.string.longest_streak, Modifier.weight(1f))
+            Stat(history.done.count { it <= today }, R.string.days_done, Modifier.weight(1f))
+        }
     }
 }
 
@@ -202,7 +227,9 @@ private fun Stat(value: Int, @StringRes label: Int, modifier: Modifier) {
 }
 
 @Composable
-private fun Calendar(history: HabitHistory, today: LocalDate, onSetDone: (LocalDate, Boolean) -> Unit) {
+private fun Calendar(history: HabitHistory, today: LocalDate, onSetEntry: (LocalDate, DayEntry?) -> Unit) {
+    var enteringDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val habit = history.habit
     val locale = LocalConfiguration.current.locales[0]
     val firstDay = firstDayOfWeek(locale)
     val currentMonth = YearMonth.from(today)
@@ -241,15 +268,49 @@ private fun Calendar(history: HabitHistory, today: LocalDate, onSetDone: (LocalD
             Row(Modifier.fillMaxWidth()) {
                 week.forEach { date ->
                     val cell = Modifier.weight(1f).height(48.dp)
-                    if (date == null) Spacer(cell) else Day(date, history.mark(date), today, onSetDone, cell)
+                    if (date == null) Spacer(cell) else Day(
+                        date = date,
+                        history = history,
+                        today = today,
+                        onTap = {
+                            when {
+                                habit.type != HabitType.ONCE -> enteringDate = date
+                                date in history.done -> onSetEntry(date, null)
+                                else -> onSetEntry(date, DayEntry.Amount(1.0))
+                            }
+                        },
+                        modifier = cell,
+                    )
                 }
             }
         }
         Text(
-            stringResource(R.string.calendar_help),
+            stringResource(
+                when (habit.type) {
+                    HabitType.ONCE -> R.string.calendar_help
+                    HabitType.AVOID -> R.string.calendar_help_avoid
+                    else -> R.string.calendar_help_amount
+                },
+            ),
             modifier = Modifier.padding(start = 12.dp, top = 8.dp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+
+    val entering = enteringDate
+    if (entering != null) {
+        AmountDialog(
+            title = mediumDate(entering, locale),
+            type = habit.type,
+            unit = habit.unit,
+            amount = history.amount(entering),
+            onSave = {
+                // A day keeps the target it had.
+                onSetEntry(entering, DayEntry.Amount(it, history.amounts[entering]?.target ?: habit.target))
+                enteringDate = null
+            },
+            onDismiss = { enteringDate = null },
         )
     }
 }
@@ -260,26 +321,41 @@ fun markText(mark: DayMark, isPast: Boolean): Int = when (mark) {
     DayMark.NOT_SCHEDULED -> R.string.state_not_scheduled
     DayMark.SKIPPED -> R.string.state_skipped
     DayMark.OPEN -> if (isPast) R.string.state_missed else R.string.state_not_done
+    DayMark.CLEAN -> R.string.state_clean
+    DayMark.OCCURRED -> R.string.state_occurred
+}
+
+/** Such as "Missed", or "3 of 8 glasses" when an amount is recorded. */
+@Composable
+fun dayText(history: HabitHistory, date: LocalDate, today: LocalDate): String {
+    val recorded = history.amounts[date]
+    return if (recorded == null || history.habit.type == HabitType.ONCE) {
+        stringResource(markText(history.mark(date), isPast = date < today))
+    } else {
+        progressText(history.habit.type, recorded.amount, recorded.target, history.habit.unit)
+    }
 }
 
 /** Uses the same marks as the dots on the Today screen: filled = done, ring = missed, grey = skipped, outlined in colour = today. */
 @Composable
 private fun Day(
     date: LocalDate,
-    mark: DayMark,
+    history: HabitHistory,
     today: LocalDate,
-    onSetDone: (LocalDate, Boolean) -> Unit,
+    onTap: () -> Unit,
     modifier: Modifier,
 ) {
+    val mark = history.mark(date)
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
-    val done = mark == DayMark.DONE
+    val done = mark == DayMark.DONE || mark == DayMark.CLEAN && date <= today
     val future = date > today
     val fullDate = remember(date, locale) {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(date)
     }
-    val state = stringResource(markText(mark, isPast = date < today))
+    val state = dayText(history, date, today)
     val ring = when {
+        mark == DayMark.OCCURRED -> Modifier.border(2.5.dp, colors.error, CircleShape)
         date == today -> Modifier.border(2.dp, colors.primary, CircleShape)
         mark == DayMark.OPEN && !future -> Modifier.border(1.5.dp, colors.outline, CircleShape)
         else -> Modifier
@@ -287,7 +363,13 @@ private fun Day(
     Box(
         modifier = modifier
             .clip(CircleShape)
-            .toggleable(value = done, enabled = !future, role = Role.Checkbox) { onSetDone(date, it) }
+            .then(
+                if (history.habit.type == HabitType.ONCE) {
+                    Modifier.toggleable(value = done, enabled = !future, role = Role.Checkbox) { onTap() }
+                } else {
+                    Modifier.clickable(enabled = !future, role = Role.Button, onClick = onTap)
+                },
+            )
             .semantics {
                 contentDescription = fullDate
                 stateDescription = state
@@ -299,9 +381,10 @@ private fun Day(
                 .padding(if (date == today) 4.dp else 0.dp)
                 .size(if (date == today) 32.dp else 40.dp)
                 .background(
-                    when (mark) {
-                        DayMark.DONE -> colors.primary
-                        DayMark.SKIPPED -> colors.outlineVariant
+                    when {
+                        done -> colors.primary
+                        mark == DayMark.SKIPPED -> colors.outlineVariant
+                        mark == DayMark.OPEN && history.fraction(date) > 0 -> colors.primaryContainer
                         else -> Color.Transparent
                     },
                     CircleShape,
@@ -339,7 +422,7 @@ private fun HabitDetailsScreenPreview() {
             onPeriod = {},
             onBack = {},
             onEdit = {},
-            onSetDone = { _, _ -> },
+            onSetEntry = { _, _ -> },
             onSetArchived = {},
             onDelete = {},
         )
