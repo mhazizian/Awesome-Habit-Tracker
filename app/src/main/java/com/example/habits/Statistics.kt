@@ -13,7 +13,7 @@ enum class Period(val days: Long?) { WEEKS_4(28), MONTHS_3(91), YEAR(364), ALL(n
 fun dates(from: LocalDate, to: LocalDate): List<LocalDate> =
     (0..ChronoUnit.DAYS.between(from, to)).map(from::plusDays)
 
-/** Scheduled days done in a row, not counting skipped days in between. [ongoing] ones can still grow. */
+/** Scheduled days done in a row, not counting skipped days in between, or weeks or months. [ongoing] ones can still grow. */
 data class Run(val start: LocalDate, val end: LocalDate, val length: Int, val ongoing: Boolean = false)
 
 /** Days with true add to a run, days with false end it, and days with null do neither. */
@@ -55,7 +55,7 @@ private fun missLengths(history: HabitHistory, from: LocalDate, today: LocalDate
                 if (length > 0) lengths += length
                 length = 0
             }
-            DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.OCCURRED -> Unit
+            DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.OCCURRED, DayMark.FREE -> Unit
         }
     }
     if (length > 1) lengths += length
@@ -83,12 +83,23 @@ class Statistics(
 ) {
     val from: LocalDate = period.days?.let { today.minusDays(it - 1) } ?: firstDay(histories, today)
 
-    private val firstMonth = minOf(calendar.monthStart(from), calendar.previousMonth(today))
+    private val firstWeek: LocalDate = from.with(TemporalAdjusters.previousOrSame(firstDayOfWeek))
+    private val firstMonth: LocalDate = minOf(calendar.monthStart(from), calendar.previousMonth(today))
 
     /** Whole months, so it starts before the period. An open today is left out. */
-    private val allDays: List<DatedShare> =
-        dates(minOf(from.with(TemporalAdjusters.previousOrSame(firstDayOfWeek)), firstMonth), today)
-            .map { DatedShare(it, share(histories, it, it, today)) }
+    private val allDays: List<DatedShare> = shares(histories, today, countPeriods = false)
+
+    /** With what whole weeks and months lacked, for totals. The same list when no habit has such a number. */
+    private val allTotals: List<DatedShare> =
+        if (histories.any { history -> history.flexible || history.pastSchedules.any { it.schedule.flexible } }) {
+            shares(histories, today, countPeriods = true)
+        } else {
+            allDays
+        }
+
+    private fun shares(histories: List<HabitHistory>, today: LocalDate, countPeriods: Boolean) =
+        dates(minOf(firstWeek, firstMonth), today)
+            .map { DatedShare(it, share(histories, it, it, today, countPeriods = countPeriods)) }
 
     /** One share per day of the period. Today shows the progress so far. */
     val days: List<DatedShare> = allDays.filter { it.date >= from && it.date != today } +
@@ -99,7 +110,7 @@ class Statistics(
 
     /** Whole calendar weeks. Null for long periods, whose months say more. */
     val weeks: List<DatedShare>? = if (period == Period.WEEKS_4 || period == Period.MONTHS_3) {
-        allDays.filter { it.date >= from.with(TemporalAdjusters.previousOrSame(firstDayOfWeek)) }
+        allTotals.filter { it.date >= firstWeek }
             .groupBy { it.date.with(TemporalAdjusters.previousOrSame(firstDayOfWeek)) }
             .map { (week, days) -> DatedShare(week, days.total()) }
     } else {
@@ -107,7 +118,7 @@ class Statistics(
     }
 
     /** Whole calendar months, at least this one and the last. */
-    val months: List<DatedShare> = allDays.filter { it.date >= firstMonth }
+    val months: List<DatedShare> = allTotals.filter { it.date >= firstMonth }
         .groupBy { calendar.monthStart(it.date) }
         .map { (month, days) -> DatedShare(month, days.total()) }
 
@@ -148,8 +159,8 @@ class Statistics(
         .sortedByDescending { (_, trend) -> trend.recent.reliablePercent ?: -1 }
 
     private fun trendOf(histories: List<HabitHistory>, today: LocalDate) = Trend(
-        recent = share(histories, from, today, today),
-        before = period.days?.let { share(histories, from.minusDays(it), from.minusDays(1), today) } ?: Share(0, 0),
+        recent = share(histories, from, today, today, countPeriods = true),
+        before = period.days?.let { share(histories, from.minusDays(it), from.minusDays(1), today, countPeriods = true) } ?: Share(0, 0),
     )
 }
 
@@ -163,11 +174,15 @@ class AmountTotals(history: HabitHistory, from: LocalDate, today: LocalDate) {
     val total: Double = recorded.values.sumOf { it.amount }
     val best: Pair<LocalDate, Double>? = recorded.maxByOrNull { it.value.amount }?.let { it.key to it.value.amount }
 
-    /** Days it was due, or done without being due. Today only counts once the target is reached. */
+    /**
+     * Days it was due, or done without being due. Today only counts once the target is reached.
+     * With a number of times a week or month: days with an entry.
+     */
     private val days: List<LocalDate> = dates(from, today).filter {
         when (history.mark(it)) {
             DayMark.DONE -> true
             DayMark.OPEN -> it != today
+            DayMark.FREE -> it != today && history.amount(it) > 0
             else -> false
         }
     }

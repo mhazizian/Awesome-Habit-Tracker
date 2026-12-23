@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
@@ -149,14 +150,17 @@ private fun NameArea(history: HabitHistory, onNext: (() -> Unit)?, onPrevious: (
             when {
                 habit.archived -> stringResource(R.string.archived)
                 history.avoid -> stringResource(R.string.type_avoid)
-                habit.type == HabitType.ONCE -> scheduleText(habit.weekdays)
-                else -> stringResource(R.string.today_subtitle, targetText(habit), scheduleText(habit.weekdays))
+                habit.type == HabitType.ONCE -> scheduleText(habit.schedule)
+                else -> stringResource(R.string.today_subtitle, targetText(habit), scheduleText(habit.schedule))
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyLarge,
         )
+        val formatter = rememberFormatter(MEDIUM_DATE)
+        val start = formatter.format(habit.createdOn)
+        val end = habit.pattern.endsOn?.let(formatter::format)
         Text(
-            stringResource(R.string.since, rememberFormatter(MEDIUM_DATE).format(habit.createdOn)).let {
+            (if (end == null) stringResource(R.string.since, start) else stringResource(R.string.date_range, start, end)).let {
                 if (habit.category.isEmpty()) it else stringResource(R.string.today_subtitle, it, habit.category)
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -181,13 +185,36 @@ private fun targetText(habit: Habit): String =
     else stringResource(R.string.per_day_unit, amountText(habit.target), habit.unit)
 
 @Composable
-private fun scheduleText(weekdays: Set<DayOfWeek>): String {
-    if (weekdays.size == 7) return stringResource(R.string.every_day)
-    val locale = LocalConfiguration.current.locales[0]
-    return weekFrom(firstDayOfWeek())
-        .filter { it in weekdays }
-        .joinToString { it.getDisplayName(TextStyle.SHORT_STANDALONE, locale) }
+private fun scheduleText(schedule: Schedule): String {
+    val times = schedule.pattern.times
+    return when (schedule.pattern.rhythm) {
+        Rhythm.WEEKDAYS -> {
+            if (schedule.weekdays.size == 7) return stringResource(R.string.every_day)
+            val locale = LocalConfiguration.current.locales[0]
+            weekFrom(firstDayOfWeek())
+                .filter { it in schedule.weekdays }
+                .joinToString { it.getDisplayName(TextStyle.SHORT_STANDALONE, locale) }
+        }
+        Rhythm.INTERVAL -> if (times == 1) stringResource(R.string.every_day) else pluralStringResource(R.plurals.every_days, times, times)
+        Rhythm.MONTH_DAYS -> {
+            val days = schedule.pattern.monthDays.sorted().joinToString()
+            val calendar = schedule.pattern.calendar
+            val text = pluralStringResource(R.plurals.on_month_days, schedule.pattern.monthDays.size, days)
+            // Only worth a word when it is not the one that dates are shown in.
+            if (calendar == LocalAppSettings.current.calendar) text else stringResource(R.string.in_calendar, text, calendarName(calendar))
+        }
+        Rhythm.PER_WEEK -> pluralStringResource(R.plurals.times_a_week, times, times)
+        Rhythm.PER_MONTH -> pluralStringResource(R.plurals.times_a_month, times, times)
+    }
 }
+
+@Composable
+fun calendarName(calendar: HabitCalendar): String = stringResource(
+    when (calendar) {
+        HabitCalendar.GREGORIAN -> R.string.calendar_gregorian
+        HabitCalendar.JALALI -> R.string.calendar_jalali
+    },
+)
 
 @Composable
 private fun Stats(history: HabitHistory, today: LocalDate) {
@@ -202,8 +229,13 @@ private fun Stats(history: HabitHistory, today: LocalDate) {
             Stat(streaks.longest, R.string.longest_without, Modifier.weight(1f))
             Stat(times, R.string.times_in_total, Modifier.weight(1f))
         } else {
-            Stat(streaks.current, R.string.current_streak, Modifier.weight(1f))
-            Stat(streaks.longest, R.string.longest_streak, Modifier.weight(1f))
+            val (current, longest) = when (history.streakUnit) {
+                StreakUnit.DAYS -> R.string.current_streak to R.string.longest_streak
+                StreakUnit.WEEKS -> R.string.current_streak_weeks to R.string.longest_streak_weeks
+                StreakUnit.MONTHS -> R.string.current_streak_months to R.string.longest_streak_months
+            }
+            Stat(streaks.current, current, Modifier.weight(1f))
+            Stat(streaks.longest, longest, Modifier.weight(1f))
             Stat(history.done.count { it <= today }, R.string.days_done, Modifier.weight(1f))
         }
     }
@@ -279,6 +311,7 @@ fun markText(mark: DayMark, isPast: Boolean): Int = when (mark) {
     DayMark.DONE -> R.string.state_done
     DayMark.NOT_SCHEDULED -> R.string.state_not_scheduled
     DayMark.SKIPPED -> R.string.state_skipped
+    DayMark.FREE -> R.string.state_not_done
     DayMark.OPEN -> if (isPast) R.string.state_missed else R.string.state_not_done
     DayMark.CLEAN -> R.string.state_clean
     DayMark.OCCURRED -> R.string.state_occurred
@@ -340,7 +373,7 @@ private fun Day(
                     when {
                         done -> colors.primary
                         mark == DayMark.SKIPPED -> colors.outlineVariant
-                        mark == DayMark.OPEN && history.fraction(date) > 0 -> colors.primaryContainer
+                        (mark == DayMark.OPEN || mark == DayMark.FREE) && history.fraction(date) > 0 -> colors.primaryContainer
                         else -> Color.Transparent
                     },
                     CircleShape,
@@ -353,7 +386,7 @@ private fun Day(
                 color = when {
                     done -> colors.onPrimary
                     future -> colors.onSurfaceVariant.copy(alpha = 0.55f)
-                    mark == DayMark.NOT_SCHEDULED -> colors.onSurfaceVariant
+                    mark == DayMark.NOT_SCHEDULED || mark == DayMark.FREE -> colors.onSurfaceVariant
                     else -> colors.onSurface
                 },
                 style = MaterialTheme.typography.bodyMedium,

@@ -22,6 +22,7 @@ class DemoApplication : HabitsApplication() {
         CoroutineScope(Dispatchers.IO).launch {
             addSampleData(database, LocalDate.now())
             addTypedSampleData(database, LocalDate.now())
+            addFlexibleSampleData(database, LocalDate.now())
         }
     }
 }
@@ -131,4 +132,25 @@ private suspend fun addTypedSampleData(database: HabitDatabase, today: LocalDate
             category = "Health",
         ),
     ) { ago -> if (random.nextDouble() < 0.05 + 0.5 * ago / 150) random.nextInt(1, 4).toDouble() else 0.0 }
+}
+
+/** One habit of each other rhythm, and a challenge with an end. Also reaches sample data made before these existed. */
+private suspend fun addFlexibleSampleData(database: HabitDatabase, today: LocalDate) = database.withWriteTransaction {
+    val dao = database.habitDao()
+    if (dao.habits().first().any { it.pattern != Pattern() }) return@withWriteTransaction
+    val random = Random(3)
+
+    suspend fun add(name: String, startedDaysAgo: Long, pattern: Pattern, category: String, chance: Double) {
+        val habit = Habit(name = name, weekdays = everyDay, createdOn = today.minusDays(startedDaysAgo), category = category, pattern = pattern)
+        val history = HabitHistory(habit, emptySet(), emptyList())
+        val id = dao.addLast(habit)
+        for (date in dates(habit.createdOn, today.minusDays(1))) {
+            if (history.isDue(date) && random.nextDouble() < chance) dao.markDone(Completion(id, date))
+        }
+    }
+    add("Swim", 200, Pattern(Rhythm.PER_WEEK, 3), "Health", 0.5)
+    add("Cook something new", 300, Pattern(Rhythm.PER_MONTH, 4), "", 0.17)
+    add("Water the plants", 120, Pattern(Rhythm.INTERVAL, 3), "", 0.85)
+    add("Check the budget", 250, Pattern(Rhythm.MONTH_DAYS, monthDays = setOf(1, 15, 31)), "", 0.8)
+    add("30 days without sugar", 12, Pattern(endsOn = today.plusDays(17)), "Health", 0.9)
 }

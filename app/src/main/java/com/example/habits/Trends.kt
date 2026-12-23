@@ -38,6 +38,9 @@ data class Trend(val recent: Share, val before: Share) {
  * Counts scheduled days up to today. Days done without being scheduled count too, skipped days do not.
  * Habits to avoid are left out: they have no share to reach.
  * An open today is left out unless [countOpenToday], because it is not missed yet.
+ *
+ * @param countPeriods also counts what a finished week or month lacked of its number of times, on its last day.
+ * Right for totals, but wrong for single days, because no single day was missed.
  */
 fun share(
     histories: List<HabitHistory>,
@@ -45,6 +48,7 @@ fun share(
     to: LocalDate,
     today: LocalDate,
     countOpenToday: Boolean = false,
+    countPeriods: Boolean = false,
 ): Share {
     var done = 0
     var due = 0
@@ -55,8 +59,9 @@ fun share(
             when (history.mark(date)) {
                 DayMark.DONE -> { done++; due++; achieved++ }
                 DayMark.OPEN -> if (date != today || countOpenToday) { due++; achieved += history.fraction(date) }
-                DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.OCCURRED -> Unit
+                DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.OCCURRED, DayMark.FREE -> Unit
             }
+            if (countPeriods && date < today) due += history.missingOn(date)
         }
         date = date.plusDays(1)
     }

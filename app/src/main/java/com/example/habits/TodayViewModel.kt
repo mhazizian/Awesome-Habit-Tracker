@@ -3,12 +3,15 @@ package com.example.habits
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.time.LocalDate
+import java.util.Locale
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -17,6 +20,7 @@ class TodayViewModel(
     private val dao: HabitDao,
     /** The streaks of all habits are worked out here, and not on the thread that draws the screen. */
     private val background: CoroutineDispatcher = Dispatchers.Default,
+    settings: Flow<AppSettings> = flowOf(AppSettings()),
     private val currentDate: () -> LocalDate = LocalDate::now,
 ) : ViewModel() {
     private val today = MutableStateFlow(currentDate())
@@ -28,9 +32,10 @@ class TodayViewModel(
             dao.completions(),
             dao.pastSchedules(),
             dao.skips(),
-            today,
-        ) { (habits, colors), completions, pastSchedules, skips, today ->
-            habitsState(habits, completions, pastSchedules, skips, today, colors).also { it.prepare() }
+            today.combine(settings, ::Pair),
+        ) { (habits, colors), completions, pastSchedules, skips, (today, settings) ->
+            val weekStart = settings.weekStart ?: phoneFirstDayOfWeek(Locale.getDefault())
+            habitsState(habits, completions, pastSchedules, skips, today, colors, weekStart, settings.calendar).also { it.prepare() }
         }.flowOn(background).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Call when the date may have changed: midnight, a new time zone, or returning to the app. */
@@ -83,10 +88,11 @@ class TodayViewModel(
 
     /** A new schedule or target applies from today; earlier days keep the old one. */
     private suspend fun change(old: Habit, new: Habit) {
-        if (old.activeWeekdays == new.activeWeekdays) {
+        val replaced = old.activeSchedule
+        if (replaced == new.activeSchedule) {
             dao.update(new)
         } else {
-            dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), old.activeWeekdays))
+            dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), replaced.weekdays, replaced.pattern))
         }
         if (old.target != new.target) dao.changeTarget(old.id, currentDate(), new.target)
     }

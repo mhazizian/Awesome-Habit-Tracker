@@ -7,6 +7,7 @@ import androidx.room3.ColumnTypeConverter
 import androidx.room3.ColumnTypeConverters
 import androidx.room3.Dao
 import androidx.room3.Database
+import androidx.room3.Embedded
 import androidx.room3.Entity
 import androidx.room3.ForeignKey
 import androidx.room3.Insert
@@ -56,14 +57,17 @@ data class Habit(
     @ColumnInfo(defaultValue = "") val unit: String = "",
     /** The user's own name for a group of habits, or empty. */
     @ColumnInfo(defaultValue = "") val category: String = "",
+    @Embedded val pattern: Pattern = Pattern(),
 )
 
 /** The colour of a category. It stays when the category has no habits left, in case the name is used again. */
 @Entity(tableName = "category_colors")
 data class CategoryColor(@PrimaryKey val category: String, val color: HabitColor)
 
-/** An archived habit keeps its weekdays for when it is restored, but is not scheduled on any day. */
-val Habit.activeWeekdays: Set<DayOfWeek> get() = if (archived) emptySet() else weekdays
+val Habit.schedule get() = Schedule(weekdays, pattern)
+
+/** An archived habit keeps its schedule for when it is restored, but is not scheduled on any day. */
+val Habit.activeSchedule: Schedule get() = if (archived) Schedule.NEVER else schedule
 
 /**
  * What was done on that local calendar date. The habit counts as done when [amount] reaches [target],
@@ -123,7 +127,14 @@ data class Skip(val habitId: Long, val date: LocalDate)
         ),
     ],
 )
-data class PastSchedule(val habitId: Long, val until: LocalDate, val weekdays: Set<DayOfWeek>)
+data class PastSchedule(
+    val habitId: Long,
+    val until: LocalDate,
+    val weekdays: Set<DayOfWeek>,
+    @Embedded val pattern: Pattern = Pattern(),
+) {
+    val schedule get() = Schedule(weekdays, pattern)
+}
 
 @Dao
 interface HabitDao {
@@ -288,6 +299,13 @@ class Converters {
     @ColumnTypeConverter
     fun bitsToWeekdays(bits: Int): Set<DayOfWeek> =
         DayOfWeek.entries.filterTo(mutableSetOf()) { bits and (1 shl it.ordinal) != 0 }
+
+    /** One bit per day, the 1st lowest. */
+    @ColumnTypeConverter
+    fun monthDaysToBits(days: Set<Int>): Int = days.fold(0) { bits, day -> bits or (1 shl (day - 1)) }
+
+    @ColumnTypeConverter
+    fun bitsToMonthDays(bits: Int): Set<Int> = (1..31).filterTo(mutableSetOf()) { bits and (1 shl (it - 1)) != 0 }
 }
 
 /**
@@ -318,8 +336,13 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
 
 @Database(
     entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class],
-    version = 5,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
+    version = 6,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
+        AutoMigration(from = 5, to = 6),
+    ],
 )
 @ColumnTypeConverters(Converters::class)
 abstract class HabitDatabase : RoomDatabase() {

@@ -266,6 +266,22 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `extending an end date does not turn the days since into missed ones`() {
+        start("2026-12-20T12:00")
+        fun end(on: String?) {
+            viewModel.editHabit(history.habit, history.habit.copy(pattern = Pattern(endsOn = on?.let(LocalDate::parse))))
+            dispatcher.scheduler.runCurrent()
+        }
+        end("2026-12-21")
+        now = at("2026-12-25T12:00")
+        refresh()
+        end("2026-12-31")
+        fun mark(day: Int) = history.mark(LocalDate.of(2026, 12, day))
+        assertEquals(listOf(DayMark.OPEN, DayMark.OPEN, DayMark.NOT_SCHEDULED, DayMark.NOT_SCHEDULED), listOf(20, 21, 22, 24).map(::mark))
+        assertEquals(listOf(DayMark.OPEN, DayMark.OPEN, DayMark.NOT_SCHEDULED), listOf(25, 31).map(::mark) + history.mark(LocalDate.of(2027, 1, 1)))
+    }
+
+    @Test
     fun `renaming keeps the schedule and history`() {
         start("2026-12-23T12:00")
         check()

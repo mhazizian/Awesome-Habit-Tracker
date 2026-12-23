@@ -21,7 +21,7 @@ data class Backup(
 class BackupException(val newer: Boolean, cause: Throwable? = null) : Exception(cause)
 
 /** Raise it whenever a file of the new form would be misread by an older app, and keep reading all older ones. */
-const val BACKUP_FORMAT = 1
+const val BACKUP_FORMAT = 2
 
 private const val PHONE_WEEK_START = "PHONE"
 
@@ -41,6 +41,7 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
             .put("target", it.target)
             .put("unit", it.unit)
             .put("category", it.category)
+            .put("schedule", pattern(it.pattern))
     })
     .put("completions", array(completions) {
         JSONObject().put("habit", it.habitId).put("date", it.date.toString()).put("amount", it.amount).put("target", it.target)
@@ -48,6 +49,7 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
     .put("skips", array(skips) { JSONObject().put("habit", it.habitId).put("date", it.date.toString()) })
     .put("pastSchedules", array(pastSchedules) {
         JSONObject().put("habit", it.habitId).put("until", it.until.toString()).put("weekdays", weekdayNames(it.weekdays))
+            .put("schedule", pattern(it.pattern))
     })
     .put("categories", array(categoryColors) { JSONObject().put("name", it.category).put("color", it.color.name) })
     .apply {
@@ -85,11 +87,12 @@ fun parseBackup(text: String): Backup = try {
                 target = positive("target"),
                 unit = getString("unit"),
                 category = getString("category"),
+                pattern = pattern(),
             )
         },
         completions = root.list("completions") { Completion(getLong("habit"), date("date"), positive("amount"), positive("target")) },
         skips = root.list("skips") { Skip(getLong("habit"), date("date")) },
-        pastSchedules = root.list("pastSchedules") { PastSchedule(getLong("habit"), date("until"), weekdays("weekdays")) },
+        pastSchedules = root.list("pastSchedules") { PastSchedule(getLong("habit"), date("until"), weekdays("weekdays"), pattern()) },
         categoryColors = root.list("categories") { CategoryColor(getString("name"), HabitColor.valueOf(getString("color"))) },
         settings = root.optJSONObject("settings")?.run {
             val weekStart = getString("weekStart")
@@ -140,6 +143,28 @@ private fun weekdayNames(days: Set<DayOfWeek>) = JSONArray().apply { days.sorted
 private fun JSONObject.weekdays(name: String): Set<DayOfWeek> =
     getJSONArray(name).let { array -> List(array.length()) { DayOfWeek.valueOf(array.getString(it)) }.toSet() }
 
+private fun pattern(pattern: Pattern) = JSONObject()
+    .put("rhythm", pattern.rhythm.name)
+    .put("times", pattern.times)
+    .put("monthDays", JSONArray(pattern.monthDays.sorted()))
+    .put("calendar", pattern.calendar.name)
+    // Left out when null.
+    .put("anchor", pattern.anchor?.toString())
+    .put("endsOn", pattern.endsOn?.toString())
+
+/** Format 1 only knew days of the week, and has no such part. */
+private fun JSONObject.pattern(): Pattern = optJSONObject("schedule")?.run {
+    val days = getJSONArray("monthDays")
+    Pattern(
+        rhythm = Rhythm.valueOf(getString("rhythm")),
+        times = getInt("times"),
+        monthDays = List(days.length()) { days.getInt(it) }.toSet(),
+        calendar = HabitCalendar.valueOf(getString("calendar")),
+        anchor = if (has("anchor")) date("anchor") else null,
+        endsOn = if (has("endsOn")) date("endsOn") else null,
+    ).also { require(it.times in 1..1000 && it.monthDays.all { day -> day in 1..31 }) }
+} ?: Pattern()
+
 private fun JSONObject.date(name: String): LocalDate = LocalDate.parse(getString(name))
 
 private fun JSONObject.positive(name: String): Double = getDouble(name).also { require(it.isFinite() && it > 0) }
@@ -173,6 +198,7 @@ private fun csvStatus(mark: DayMark, isToday: Boolean): String = when (mark) {
     DayMark.NOT_SCHEDULED -> "not_scheduled"
     DayMark.CLEAN -> "without"
     DayMark.OCCURRED -> "occurred"
+    DayMark.FREE -> "free"
 }
 
 private fun plainNumber(value: Double): String = value.toBigDecimal().stripTrailingZeros().toPlainString()

@@ -25,6 +25,16 @@
         <item quantity="one">%d-day streak</item>
         <item quantity="other">%d-day streak</item>
     </plurals>
+    <plurals name="streak_weeks">
+        <item quantity="one">%d-week streak</item>
+        <item quantity="other">%d-week streak</item>
+    </plurals>
+    <plurals name="streak_months">
+        <item quantity="one">%d-month streak</item>
+        <item quantity="other">%d-month streak</item>
+    </plurals>
+    <string name="goal_week" tools:ignore="PluralsCandidate">%1$d of %2$d this week</string>
+    <string name="goal_month" tools:ignore="PluralsCandidate">%1$d of %2$d this month</string>
     <string name="week_summary" tools:ignore="PluralsCandidate">Previous 6 days: %1$d done, %2$d missed</string>
     <string name="state_done">Done</string>
     <string name="state_not_done">Not done</string>
@@ -93,9 +103,32 @@
     <string name="edit">Edit</string>
     <string name="since">Since %1$s</string>
     <string name="every_day">Every day</string>
+    <plurals name="every_days">
+        <item quantity="one">Every %d day</item>
+        <item quantity="other">Every %d days</item>
+    </plurals>
+    <plurals name="on_month_days">
+        <item quantity="one">Day %1$s of the month</item>
+        <item quantity="other">Days %1$s of the month</item>
+    </plurals>
+    <string name="in_calendar">%1$s (%2$s)</string>
+    <string name="calendar_gregorian">Gregorian</string>
+    <string name="calendar_jalali">Jalali</string>
+    <plurals name="times_a_week">
+        <item quantity="one">%d time a week</item>
+        <item quantity="other">%d times a week</item>
+    </plurals>
+    <plurals name="times_a_month">
+        <item quantity="one">%d time a month</item>
+        <item quantity="other">%d times a month</item>
+    </plurals>
     <string name="archived">Archived</string>
     <string name="current_streak">Current streak</string>
     <string name="longest_streak">Longest streak</string>
+    <string name="current_streak_weeks">Weeks in a row</string>
+    <string name="longest_streak_weeks">Most weeks in a row</string>
+    <string name="current_streak_months">Months in a row</string>
+    <string name="longest_streak_months">Most months in a row</string>
     <string name="days_done">Days done</string>
     <string name="calendar_help">Tap a day to correct it. Grey days were skipped.</string>
     <string name="calendar_help_amount">Tap a day to enter its number. Pale days were partly done, grey ones skipped.</string>
@@ -148,6 +181,7 @@
     <string name="amounts">Amounts</string>
     <string name="amount_total">Total: %1$s</string>
     <string name="amount_average">On average %1$s a scheduled day</string>
+    <string name="amount_average_flexible">On average %1$s on a day with an entry</string>
     <string name="average_unknown">Too few days for an average</string>
     <string name="amount_best">Most in a day: %1$s (%2$s)</string>
     <plurals name="more_than_before">
@@ -194,6 +228,22 @@
     <plurals name="streak_average">
         <item quantity="one">%1$d streak, %2$s days long</item>
         <item quantity="other">%1$d streaks, %2$s days long on average</item>
+    </plurals>
+    <plurals name="streak_average_weeks">
+        <item quantity="one">%1$d streak, %2$s weeks long</item>
+        <item quantity="other">%1$d streaks, %2$s weeks long on average</item>
+    </plurals>
+    <plurals name="streak_average_months">
+        <item quantity="one">%1$d streak, %2$s months long</item>
+        <item quantity="other">%1$d streaks, %2$s months long on average</item>
+    </plurals>
+    <plurals name="weeks">
+        <item quantity="one">%d week</item>
+        <item quantity="other">%d weeks</item>
+    </plurals>
+    <plurals name="months_long">
+        <item quantity="one">%d month</item>
+        <item quantity="other">%d months</item>
     </plurals>
     <plurals name="days">
         <item quantity="one">%d day</item>
@@ -262,6 +312,28 @@
     <string name="habit_days">Days</string>
     <string name="habit_days_required">Choose at least one day</string>
     <string name="habit_days_from_today">The new days apply from today. Earlier days stay as they were.</string>
+    <string name="how_often">How often</string>
+    <string name="rhythm_weekdays">Days of the week</string>
+    <string name="rhythm_interval">Every few days</string>
+    <string name="rhythm_month_days">Days of the month</string>
+    <string name="rhythm_per_week">Times a week</string>
+    <string name="rhythm_per_month">Times a month</string>
+    <string name="interval_days">Every how many days</string>
+    <string name="interval_help">Counted from the start date. For a changed number, from today.</string>
+    <string name="per_week_help">On any day. The streak counts weeks that reached this number.</string>
+    <string name="per_month_help">On any day. The streak counts months that reached this number.</string>
+    <plurals name="number_up_to">
+        <item quantity="one">A whole number up to %d</item>
+        <item quantity="other">A whole number from 1 to %d</item>
+    </plurals>
+    <string name="month_days">Days of the month (%1$s)</string>
+    <string name="month_days_help">In a shorter month, later days fall on its last day.</string>
+    <string name="end_date">End date (optional)</string>
+    <string name="no_end">No end</string>
+    <string name="for_30_days">For 30 days</string>
+    <string name="remove_end">Remove</string>
+    <string name="end_date_help">This is the last day. The habit and its history stay.</string>
+    <string name="end_before_start">The end is before the start</string>
     <string name="start_date">Start date</string>
     <string name="start_date_help">Scheduled days from this date on count as missed unless you mark them done.</string>
     <string name="year_earlier">A year earlier</string>

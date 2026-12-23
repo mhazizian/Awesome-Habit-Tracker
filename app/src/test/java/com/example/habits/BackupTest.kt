@@ -14,11 +14,11 @@ class BackupTest {
     private val backup = Backup(
         habits = listOf(
             Habit(7, "نوشیدن \"آب\", 2\n", everyDay, day.minusDays(3), type = HabitType.AMOUNT, target = 1.5, unit = "l", category = "Health"),
-            Habit(3, "Walk", setOf(DayOfWeek.MONDAY), day.minusDays(9), archived = true, position = 1),
+            Habit(3, "Walk", setOf(DayOfWeek.MONDAY), day.minusDays(9), archived = true, position = 1, pattern = Pattern(Rhythm.INTERVAL, 3, anchor = day.minusDays(5), endsOn = day.plusDays(9))),
         ),
         completions = listOf(Completion(7, day.minusDays(2), 0.1, 1.5), Completion(7, day.minusDays(1), 2.0, 1.5)),
         skips = listOf(Skip(7, day)),
-        pastSchedules = listOf(PastSchedule(3, day.minusDays(1), emptySet())),
+        pastSchedules = listOf(PastSchedule(3, day.minusDays(1), emptySet(), Pattern(Rhythm.MONTH_DAYS, monthDays = setOf(1, 31), calendar = HabitCalendar.JALALI))),
         categoryColors = listOf(CategoryColor("Health", HabitColor.TEAL)),
         settings = AppSettings(weekStart = null, calendar = HabitCalendar.JALALI),
         homeOptions = HomeOptions(HabitOrder.NAME, hideFinished = true, compact = true, showSquares = false),
@@ -68,6 +68,8 @@ class BackupTest {
             good.replace("\"habits\",", "\"other\","),
             good.replace("2026-12-22", "2026-13-22"),
             good.replace("AMOUNT", "NEW"),
+            good.replace("\"times\":3", "\"times\":0"),
+            good.replace("[1,31]", "[1,32]"),
             backup.copy(habits = backup.habits.take(1)).toJson(day), // a schedule without its habit
             backup.copy(habits = backup.habits + backup.habits).toJson(day),
             backup.copy(skips = listOf(Skip(7, day.minusDays(1)))).toJson(day), // done and skipped

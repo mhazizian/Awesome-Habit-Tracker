@@ -30,7 +30,10 @@ import java.time.LocalDate
 class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<TodayViewModel> {
         viewModelFactory {
-            initializer { TodayViewModel((application as HabitsApplication).database.habitDao()) }
+            initializer {
+                val app = application as HabitsApplication
+                TodayViewModel(app.database.habitDao(), settings = app.settings.state)
+            }
         }
     }
 

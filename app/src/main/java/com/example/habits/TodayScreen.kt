@@ -494,9 +494,11 @@ private fun HabitListRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val avoid = habit.type == HabitType.AVOID
+    // Without a fixed day there is nothing to skip.
+    val canSkip = !avoid && habit.goal == null
     val full = DayEntry.Amount(habit.target, habit.target)
     val toEnd: (() -> Unit)? = entry?.let { if (avoid) it.add else ({ it.set(if (habit.done) null else full) }) }
-    val toStart: (() -> Unit)? = entry?.takeIf { !avoid }?.let { { it.set(if (habit.skipped) null else DayEntry.Skipped) } }
+    val toStart: (() -> Unit)? = entry?.takeIf { canSkip }?.let { { it.set(if (habit.skipped) null else DayEntry.Skipped) } }
     val endLabel = if (avoid) R.string.add_occurrence else if (habit.done) R.string.mark_open else R.string.mark_done
     val startLabel = if (habit.skipped) R.string.unskip else R.string.skip
 
@@ -592,13 +594,22 @@ private fun DotsAndStreak(habit: HabitRow) {
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
+        habit.goal?.let {
+            val text = if (it.unit == StreakUnit.MONTHS) R.string.goal_month else R.string.goal_week
+            Text(stringResource(text, it.done, it.target), style = MaterialTheme.typography.bodyMedium)
+        }
         Text(
             if (habit.type == HabitType.AVOID) {
                 pluralStringResource(R.plurals.days_without, habit.streak, habit.streak)
             } else if (habit.streak == 0) {
                 stringResource(R.string.streak_none)
             } else {
-                pluralStringResource(R.plurals.streak_days, habit.streak, habit.streak)
+                val text = when (habit.streakUnit) {
+                    StreakUnit.DAYS -> R.plurals.streak_days
+                    StreakUnit.WEEKS -> R.plurals.streak_weeks
+                    StreakUnit.MONTHS -> R.plurals.streak_months
+                }
+                pluralStringResource(text, habit.streak, habit.streak)
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
@@ -646,7 +657,7 @@ private fun Dot(mark: DayMark) {
             DayMark.OPEN -> Box(Modifier.fillMaxSize().border(1.5.dp, muted, CircleShape))
             DayMark.OCCURRED -> Box(Modifier.fillMaxSize().border(2.5.dp, MaterialTheme.colorScheme.error, CircleShape))
             DayMark.SKIPPED -> Box(Modifier.size(5.dp).background(muted, CircleShape))
-            DayMark.NOT_SCHEDULED -> Box(Modifier.size(10.dp, 2.dp).background(muted.copy(alpha = 0.55f), CircleShape))
+            DayMark.NOT_SCHEDULED, DayMark.FREE -> Box(Modifier.size(10.dp, 2.dp).background(muted.copy(alpha = 0.55f), CircleShape))
         }
     }
 }
@@ -772,6 +783,10 @@ private fun TodayScreenPreview() {
                     HabitRow(
                         6, "Bite my nails", List(5) { DayMark.CLEAN } + DayMark.OCCURRED + DayMark.OCCURRED, 0,
                         HabitType.AVOID, color = HabitColor.RED, entry = DayEntry.Amount(2.0),
+                    ),
+                    HabitRow(
+                        7, "Swim", listOf(DayMark.FREE, done, DayMark.FREE, DayMark.FREE, done, DayMark.FREE, DayMark.FREE), 4,
+                        goal = Goal(1, 3, StreakUnit.WEEKS), streakUnit = StreakUnit.WEEKS,
                     ),
                     HabitRow(2, "Write 200 words", listOf(done, done, off, off, done, done, done), 8),
                 ),

@@ -101,10 +101,10 @@ class HabitDatabaseTest {
         dao.replaceAll(old)
         assertEquals(old, dao.read())
         val new = Backup(
-            listOf(Habit(1, "New", everyDay, date), Habit(5, "نو", setOf(DayOfWeek.MONDAY), date, archived = true, position = 1, target = 2.5)),
+            listOf(Habit(1, "New", everyDay, date), Habit(5, "نو", setOf(DayOfWeek.MONDAY), date, archived = true, position = 1, target = 2.5, pattern = Pattern(Rhythm.MONTH_DAYS, monthDays = setOf(1, 31), calendar = HabitCalendar.JALALI, anchor = date))),
             listOf(Completion(5, date, 1.25, 2.5)),
             listOf(Skip(1, date)),
-            listOf(PastSchedule(5, date.minusDays(1), everyDay)),
+            listOf(PastSchedule(5, date.minusDays(1), everyDay, Pattern(Rhythm.PER_WEEK, 3, endsOn = date))),
             listOf(CategoryColor("Mind", HabitColor.BLUE)),
         )
         // Through the file, because Android has its own JSON library.
@@ -246,6 +246,35 @@ class HabitDatabaseTest {
             assertEquals(emptyList<Completion>(), completions().first())
             assertEquals(10L, addLast(Habit(name = "New", weekdays = everyDay, createdOn = start)))
         }
+        database.close()
+    }
+
+    @Test
+    fun version5KeepsSchedules() = runTest {
+        val old = helper.createDatabase(5)
+        old.execSQL(
+            "INSERT INTO habits (id, name, weekdays, createdOn, archived, position, type, target, unit, category) VALUES " +
+                "(7, 'Read', 5, '2026-12-01', 0, 1, 'AMOUNT', 2.5, 'pages', 'Mind')",
+        )
+        old.execSQL("INSERT INTO completions (habitId, date, amount, target) VALUES (7, '2026-12-22', 1.5, 2.5)")
+        old.execSQL("INSERT INTO skips (habitId, date) VALUES (7, '2026-12-21')")
+        old.execSQL("INSERT INTO past_schedules (habitId, until, weekdays) VALUES (7, '2026-12-20', 127)")
+        old.execSQL("INSERT INTO category_colors (category, color) VALUES ('Mind', 'BLUE')")
+        old.close()
+        helper.runMigrationsAndValidate(6, emptyList()).close()
+
+        val database = HabitDatabase.open(context, name)
+        val days = setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY)
+        assertEquals(
+            Backup(
+                listOf(Habit(7, "Read", days, LocalDate.of(2026, 12, 1), false, 1, HabitType.AMOUNT, 2.5, "pages", "Mind")),
+                listOf(Completion(7, date.minusDays(1), 1.5, 2.5)),
+                listOf(Skip(7, date.minusDays(2))),
+                listOf(PastSchedule(7, date.minusDays(3), DayOfWeek.entries.toSet())),
+                listOf(CategoryColor("Mind", HabitColor.BLUE)),
+            ),
+            database.backupDao().read(),
+        )
         database.close()
     }
 }

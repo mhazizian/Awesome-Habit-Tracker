@@ -45,14 +45,14 @@ import java.time.LocalDate
 import java.time.format.TextStyle
 
 /**
- * A calendar page in the chosen calendar, for the month of [shown]. Months after [today] cannot be opened.
+ * A calendar page in the chosen calendar, for the month of [shown]. Months after [last] cannot be opened.
  *
  * @param day draws one day, using the modifier it is given
  */
 @Composable
 fun MonthView(
     shown: LocalDate,
-    today: LocalDate,
+    last: LocalDate,
     onShow: (LocalDate) -> Unit,
     day: @Composable (date: LocalDate, modifier: Modifier) -> Unit,
 ) {
@@ -70,7 +70,7 @@ fun MonthView(
             IconButton(onClick = { onShow(calendar.previousMonth(month)) }) {
                 Icon(painterResource(R.drawable.ic_previous), stringResource(R.string.previous_month))
             }
-            IconButton(onClick = { onShow(calendar.nextMonth(month)) }, enabled = month < calendar.monthStart(today)) {
+            IconButton(onClick = { onShow(calendar.nextMonth(month)) }, enabled = month < calendar.monthStart(last)) {
                 Icon(painterResource(R.drawable.ic_next), stringResource(R.string.next_month))
             }
         }
@@ -97,9 +97,9 @@ fun MonthView(
     }
 }
 
-/** Chooses a day up to [today]. The picker of the Material library only knows the Gregorian calendar. */
+/** Chooses a day from [first] to [last]. The picker of the Material library only knows the Gregorian calendar. */
 @Composable
-fun PastDateDialog(date: LocalDate, today: LocalDate, onChoose: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+fun DateDialog(date: LocalDate, today: LocalDate, first: LocalDate, last: LocalDate, onChoose: (LocalDate) -> Unit, onDismiss: () -> Unit) {
     val calendar = LocalAppSettings.current.calendar
     val fullDate = rememberFormatter(FULL_DATE)
     var selected by rememberSaveable { mutableStateOf(date) }
@@ -110,13 +110,13 @@ fun PastDateDialog(date: LocalDate, today: LocalDate, onChoose: (LocalDate) -> U
         title = { Text(rememberFormatter(MEDIUM_DATE).format(selected)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                MonthView(shown, today, onShow = { shown = it }) { day, modifier ->
+                MonthView(shown, last, onShow = { shown = it }) { day, modifier ->
                     PickerDay(
                         number = calendar.dayOfMonth(day),
                         description = fullDate.format(day),
                         selected = day == selected,
                         isToday = day == today,
-                        enabled = day <= today,
+                        enabled = day in first..last,
                         onClick = { selected = day },
                         modifier = modifier,
                     )
@@ -126,8 +126,8 @@ fun PastDateDialog(date: LocalDate, today: LocalDate, onChoose: (LocalDate) -> U
                         Text(stringResource(R.string.year_earlier))
                     }
                     TextButton(
-                        onClick = { shown = minOf(today, (1..12).fold(shown) { month, _ -> calendar.nextMonth(month) }) },
-                        enabled = calendar.monthStart(shown) < calendar.monthStart(today),
+                        onClick = { shown = minOf(last, (1..12).fold(shown) { month, _ -> calendar.nextMonth(month) }) },
+                        enabled = calendar.monthStart(shown) < calendar.monthStart(last),
                     ) {
                         Text(stringResource(R.string.year_later))
                     }

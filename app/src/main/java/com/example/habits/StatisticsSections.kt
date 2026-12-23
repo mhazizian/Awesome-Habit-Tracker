@@ -83,16 +83,24 @@ fun LazyListScope.statisticsSections(
     val period = statistics.period
     section("trend", period) { TrendSection(statistics) }
     if (history != null && history.habit.type != HabitType.ONCE) section("amounts", period) {
-        AmountSection(remember(history, statistics, today) { AmountTotals(history, statistics.from, today) }, history.habit)
+        AmountSection(remember(history, statistics, today) { AmountTotals(history, statistics.from, today) }, history)
     }
     section("grid", period) { GridSection(statistics.days, today, history, onOpenDay) }
-    section("weekdays", period) { WeekdaySection(statistics, today) }
+    section("weekdays", period) {
+        if (history?.flexible == true) {
+            // Never missed on a certain weekday, so there is no percentage.
+            val order = weekFrom(firstDayOfWeek())
+            WeekdayCounts(order.map { statistics.weekdays[it]?.done ?: 0 }, order, today)
+        } else {
+            WeekdaySection(statistics, today)
+        }
+    }
     section("months", period) { MonthSection(statistics) }
     section("runs", period) {
         if (history == null) PerfectDaysSection(statistics)
-        else RunSection(stringResource(R.string.streak_history), statistics.runs, R.plurals.streak_average)
+        else RunSection(stringResource(R.string.streak_history), statistics.runs, streakAverage(history.streakUnit), history.streakUnit)
     }
-    section("recovery", period) { RecoverySection(statistics.recovery) }
+    if (history?.flexible != true) section("recovery", period) { RecoverySection(statistics.recovery) }
 }
 
 /** Only drawn once it is scrolled to. A new [period] forgets the selected day or bar. */
@@ -242,7 +250,12 @@ private fun MonthSection(statistics: Statistics) = Section(stringResource(R.stri
 }
 
 @Composable
-private fun RunSection(title: String, runs: List<Run>, @PluralsRes average: Int) = Section(title) {
+private fun RunSection(
+    title: String,
+    runs: List<Run>,
+    @PluralsRes average: Int,
+    unit: StreakUnit = StreakUnit.DAYS,
+) = Section(title) {
     if (runs.isEmpty()) {
         Fact(stringResource(R.string.streak_history_none))
         return@Section
@@ -261,9 +274,26 @@ private fun RunSection(title: String, runs: List<Run>, @PluralsRes average: Int)
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Note(runDates(run), Modifier.weight(1f))
-            Text(pluralStringResource(R.plurals.days, run.length, run.length), style = MaterialTheme.typography.bodyMedium)
+            Text(lengthText(run.length, unit), style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+@Composable
+private fun lengthText(length: Int, unit: StreakUnit): String {
+    val text = when (unit) {
+        StreakUnit.DAYS -> R.plurals.days
+        StreakUnit.WEEKS -> R.plurals.weeks
+        StreakUnit.MONTHS -> R.plurals.months_long
+    }
+    return pluralStringResource(text, length, length)
+}
+
+@PluralsRes
+private fun streakAverage(unit: StreakUnit) = when (unit) {
+    StreakUnit.DAYS -> R.plurals.streak_average
+    StreakUnit.WEEKS -> R.plurals.streak_average_weeks
+    StreakUnit.MONTHS -> R.plurals.streak_average_months
 }
 
 @Composable
@@ -279,13 +309,15 @@ private fun runDates(run: Run): String {
 
 /** The total, the average and the best day of a habit with a count or an amount. */
 @Composable
-private fun AmountSection(totals: AmountTotals, habit: Habit) = Section(stringResource(R.string.amounts)) {
+private fun AmountSection(totals: AmountTotals, history: HabitHistory) = Section(stringResource(R.string.amounts)) {
+    val habit = history.habit
+    val average = if (history.flexible) R.string.amount_average_flexible else R.string.amount_average
     @Composable
     fun withUnit(amount: Double) =
         if (habit.unit.isEmpty()) amountText(amount) else stringResource(R.string.with_unit, amountText(amount), habit.unit)
 
     Fact(stringResource(R.string.amount_total, withUnit(totals.total)))
-    Note(totals.average?.let { stringResource(R.string.amount_average, withUnit(it)) } ?: stringResource(R.string.average_unknown))
+    Note(totals.average?.let { stringResource(average, withUnit(it)) } ?: stringResource(R.string.average_unknown))
     totals.best?.let { (date, amount) ->
         Note(stringResource(R.string.amount_best, withUnit(amount), rememberFormatter("dMMMyyyy").format(date)))
     }

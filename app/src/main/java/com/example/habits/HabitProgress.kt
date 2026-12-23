@@ -1,15 +1,18 @@
 package com.example.habits
 
 import java.text.Collator
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.time.temporal.TemporalAdjusters
 
 /**
  * [OPEN] is a scheduled day on which the target was not reached: missed, or still to do if it is today.
  * [SKIPPED] days count as neither. Habits to avoid only have [CLEAN] days, days on which it [OCCURRED],
- * and [NOT_SCHEDULED] ones before their start or while archived.
+ * and [NOT_SCHEDULED] ones before their start or while archived. [FREE] is a day on which a habit with a number
+ * of times a week or month was not done, which is neither missed nor left to do.
  */
-enum class DayMark { DONE, OPEN, SKIPPED, NOT_SCHEDULED, CLEAN, OCCURRED }
+enum class DayMark { DONE, OPEN, SKIPPED, NOT_SCHEDULED, CLEAN, OCCURRED, FREE }
 
 data class Streaks(val current: Int, val longest: Int)
 
@@ -23,8 +26,18 @@ data class HabitHistory(
     val amounts: Map<LocalDate, DayEntry.Amount> = emptyMap(),
     /** The colour of its category. */
     val color: HabitColor = HabitColor.SAFFRON,
+    /** Where the weeks of a habit with a number of times a week begin. */
+    val weekStart: DayOfWeek = DayOfWeek.MONDAY,
+    /** What the months are of a habit with a number of times a month. */
+    val calendar: HabitCalendar = HabitCalendar.GREGORIAN,
 ) {
+    private val past = pastSchedules.sortedBy { it.until }
+
     val avoid get() = habit.type == HabitType.AVOID
+
+    /** Whether it now has a number of times a week or month. */
+    val flexible get() = habit.schedule.flexible
+    val streakUnit get() = habit.pattern.rhythm.streakUnit
 
     fun amount(date: LocalDate): Double = amounts[date]?.amount ?: 0.0
 
@@ -41,9 +54,41 @@ data class HabitHistory(
         else -> null
     }
 
-    private fun isScheduled(date: LocalDate): Boolean {
-        val past = pastSchedules.filter { it.until >= date }.minByOrNull { it.until }
-        return date.dayOfWeek in (past?.weekdays ?: habit.activeWeekdays)
+    private fun scheduleOn(date: LocalDate): Schedule = past.firstOrNull { it.until >= date }?.schedule ?: habit.activeSchedule
+
+    private fun isScheduled(date: LocalDate): Boolean = scheduleOn(date).includes(date, habit.createdOn)
+
+    private fun periodStart(date: LocalDate, rhythm: Rhythm): LocalDate =
+        if (rhythm == Rhythm.PER_MONTH) calendar.monthStart(date) else date.with(TemporalAdjusters.previousOrSame(weekStart))
+
+    private fun periodEnd(start: LocalDate, rhythm: Rhythm): LocalDate =
+        (if (rhythm == Rhythm.PER_MONTH) calendar.nextMonth(start) else start.plusWeeks(1)).minusDays(1)
+
+    private fun doneIn(from: LocalDate, to: LocalDate): Int = dates(from, to).count { it in done }
+
+    /** Whether the same number was wanted for all of it. Otherwise there was less time, and it cannot be missed. */
+    private fun isWhole(start: LocalDate, end: LocalDate): Boolean {
+        val endsOn = scheduleOn(end).pattern.endsOn
+        return habit.createdOn <= start && (endsOn == null || endsOn >= end) &&
+            past.none { it.until >= start && it.until < end && !it.schedule.sameDays(scheduleOn(it.until.plusDays(1))) }
+    }
+
+    /** As it stood at the end of [date]. Null unless a number of times a week or month was wanted then. */
+    fun goal(date: LocalDate): Goal? {
+        val schedule = scheduleOn(date)
+        if (avoid || !schedule.flexible || !isDue(date)) return null
+        val rhythm = schedule.pattern.rhythm
+        return Goal(doneIn(periodStart(date, rhythm), date), schedule.pattern.times, rhythm.streakUnit)
+    }
+
+    /** How many times were missing in the week or month that ended on [date]. Zero on all other days. */
+    fun missingOn(date: LocalDate): Int {
+        val schedule = scheduleOn(date)
+        if (avoid || !schedule.flexible) return 0
+        val rhythm = schedule.pattern.rhythm
+        val start = periodStart(date, rhythm)
+        if (periodEnd(start, rhythm) != date || !isWhole(start, date)) return 0
+        return (schedule.pattern.times - doneIn(start, date)).coerceAtLeast(0)
     }
 
     /** Whether the habit is expected on [date]: scheduled, and not before the start date. */
@@ -54,6 +99,7 @@ data class HabitHistory(
         avoid -> if (amount(date) > 0) DayMark.OCCURRED else if (isDue(date)) DayMark.CLEAN else DayMark.NOT_SCHEDULED
         date in done -> DayMark.DONE
         !isDue(date) -> DayMark.NOT_SCHEDULED
+        scheduleOn(date).flexible -> DayMark.FREE
         date in skipped -> DayMark.SKIPPED
         else -> DayMark.OPEN
     }
@@ -61,6 +107,7 @@ data class HabitHistory(
     /**
      * Scheduled days done in a row, as they stood on [until]. Skipped days neither break nor add to a streak,
      * and today does not break the current one while it is still open. For habits to avoid: finished days without one.
+     * With a number of times a week or month: weeks or months that reached it, see [streakUnit].
      */
     fun streaks(today: LocalDate, until: LocalDate = today): Streaks {
         val runs = runs(today, until)
@@ -70,17 +117,38 @@ data class HabitHistory(
     /** All streaks up to [until], oldest first. */
     fun runs(today: LocalDate, until: LocalDate = today): List<Run> {
         if (avoid) return cleanRuns(today, until)
+        if (flexible) return periodRuns(today, until)
         val first = done.minOrNull()?.takeIf { it <= until } ?: return emptyList()
         return runs(
             dates(first, until).map { date ->
                 date to when {
-                    !isScheduled(date) -> null
+                    !isScheduled(date) || scheduleOn(date).flexible -> null
                     date in done -> true
                     date == today || date in skipped -> null
                     else -> false
                 }
             },
         )
+    }
+
+    /** A week or month counts as soon as it reached the number, and breaks the streak only once it is over. */
+    private fun periodRuns(today: LocalDate, until: LocalDate): List<Run> {
+        val rhythm = habit.pattern.rhythm
+        val first = done.minOrNull()?.takeIf { it <= until } ?: return emptyList()
+        val periods = generateSequence(periodStart(first, rhythm)) { periodEnd(it, rhythm).plusDays(1) }.takeWhile { it <= until }
+        return runs(
+            periods.asIterable().map { start ->
+                val end = periodEnd(start, rhythm)
+                val asOf = minOf(end, until)
+                val pattern = scheduleOn(asOf).pattern
+                start to when {
+                    pattern.rhythm != rhythm -> null
+                    doneIn(start, asOf) >= pattern.times -> true
+                    end < today && end <= until && isWhole(start, end) -> false
+                    else -> null
+                }
+            },
+        ).map { it.copy(end = minOf(until, periodEnd(it.end, rhythm))) }
     }
 
     private fun cleanRuns(today: LocalDate, until: LocalDate): List<Run> {
@@ -111,13 +179,16 @@ data class HabitRow(
     val color: HabitColor = HabitColor.SAFFRON,
     /** What is recorded for the day on screen. */
     val entry: DayEntry? = null,
+    /** For a number of times a week or month, up to the day on screen. */
+    val goal: Goal? = null,
+    val streakUnit: StreakUnit = StreakUnit.DAYS,
 ) {
     val mark get() = week.last()
     val done get() = mark == DayMark.DONE
     val skipped get() = mark == DayMark.SKIPPED
 
     /** Nothing is left to do. A habit to avoid never is. */
-    val finished get() = done || skipped
+    val finished get() = done || skipped || goal?.reached == true
     val amount get() = (entry as? DayEntry.Amount)?.amount ?: 0.0
 }
 
@@ -174,6 +245,8 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>) {
             unit = history.habit.unit,
             color = history.color,
             entry = history.entry(day),
+            goal = history.goal(day),
+            streakUnit = history.streakUnit,
         )
         val (archived, active) = histories.partition { it.habit.archived }
         val (scheduled, notScheduled) = active.partition { it.isDue(day) }
@@ -196,6 +269,8 @@ fun habitsState(
     skips: List<Skip>,
     today: LocalDate,
     categoryColors: List<CategoryColor> = emptyList(),
+    weekStart: DayOfWeek = DayOfWeek.MONDAY,
+    calendar: HabitCalendar = HabitCalendar.GREGORIAN,
 ): HabitsState {
     val amounts = completions.groupBy { it.habitId }
     val skippedDates = skips.groupBy({ it.habitId }, { it.date })
@@ -213,6 +288,8 @@ fun habitsState(
                 skippedDates[it.id].orEmpty().toSet(),
                 recorded.associate { day -> day.date to DayEntry.Amount(day.amount, day.target) },
                 colors[it.category] ?: HabitColor.SAFFRON,
+                weekStart,
+                calendar,
             )
         },
     )
