@@ -1,0 +1,30 @@
+# Gradle and Kotlin
+.gradle/
+.kotlin/
+build/
+
+# Machine-specific
+local.properties
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Native builds and profiling
+.externalNativeBuild/
+.cxx/
+captures/
+*.hprof
+
+# Build outputs
+*.apk
+*.aab
+
+# Signing secrets
+*.jks
+*.keystore
+keystore.properties
+
+# Personal agent settings
+.claude/settings.local.json
+CLAUDE.local.md
