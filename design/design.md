@@ -7,7 +7,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Colour style: Saffron, light and dark, instead of the phone's wallpaper colours.
 - Today screen layout from the mockup: a simple list, with the past week as dots.
 - Top of the Today screen: seven squares for the last 7 days (ending today), like GitHub's chart. Stronger colour = larger share of the scheduled habits done, grey = none done, hollow = nothing scheduled.
-- Trends both on each habit's details and on a statistics page for all habits, opened by tapping the seven squares.
+- Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the seven squares, or the options menu.
 - Later, not built yet: four habit types, a colour per habit, and categories. See the roadmap.
 
 ## Defaults the user has not objected to
@@ -16,7 +16,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 
 - Finished habits stay in place, so the list does not jump.
 - The add button is at the top, beside the title. At the bottom it covered check circles with large text.
-- Done / not done only, until the planned habit types are built.
+- Done, skipped or open only, until the planned habit types are built.
 - English only. Layouts must still work right to left.
 - Week starts on the day set by the phone's region.
 - Habits not scheduled today are listed below the others, without a check button, and do not count in "2 of 4 done".
@@ -25,6 +25,10 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
 - Trends show 12 calendar weeks as bars, and compare the last 28 days with the 28 before, in percentage points.
 - In trends, today counts only once it is done. Archived habits count for the days they were active.
+- A skipped day neither breaks nor adds to a streak, and is left out of every count and percentage. A day is never both done and skipped, and only a day on which the habit is due can be skipped.
+- "Hide finished" also hides skipped habits: nothing is left to do for them.
+- On an earlier day, dots and streaks are shown as they stood on that day. Archived habits stay hidden there.
+- Choosing "Reorder" switches the sorting to the user's own order.
 - Deleting asks first and erases the habit's history.
 
 ## Colours
@@ -46,9 +50,11 @@ The launcher icon is a white tick on #8F5200.
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
 - Row: habit name, seven dots, streak, and a 52 dp check button. Long names wrap.
-- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, outlined = today.
+- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, small dot = skipped, outlined = the day on screen.
 - Streak counts scheduled days only. Today adds to it when done and does not break it while still open.
-- Tapping the name opens the habit's details. Only the check button checks it off.
+- Tapping the name opens the habit's details. The check button checks it off.
+- Swiping a row towards the end toggles done, towards the start toggles skipped. A long press opens a menu with both, and edit, archive and reorder.
+- Tapping a square, or swiping the header, opens an earlier day. "Back to today" and the back button return.
 - Screen readers: the button announces the habit and its state; the dots are read as one short summary.
 
 ## Screens

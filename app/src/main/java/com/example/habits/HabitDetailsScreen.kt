@@ -43,9 +43,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -68,6 +70,8 @@ fun HabitDetailsScreen(
     onSetDone: (date: LocalDate, done: Boolean) -> Unit,
     onSetArchived: (Boolean) -> Unit,
     onDelete: () -> Unit,
+    onNext: (() -> Unit)? = null,
+    onPrevious: (() -> Unit)? = null,
 ) {
     val habit = history.habit
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
@@ -90,26 +94,7 @@ fun HabitDetailsScreen(
                 }
                 TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
             }
-            Column(Modifier.padding(horizontal = 24.dp)) {
-                Text(
-                    habit.name,
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.headlineMedium,
-                )
-                Text(
-                    if (habit.archived) stringResource(R.string.archived) else scheduleText(habit.weekdays),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    stringResource(
-                        R.string.since,
-                        mediumDate(habit.createdOn, LocalConfiguration.current.locales[0]),
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
+            SwipeBox(onSwipeToEnd = onPrevious, onSwipeToStart = onNext) { NameArea(habit, onNext, onPrevious) }
             Stats(history, today)
             HorizontalDivider()
             TrendSection(listOf(history), today)
@@ -134,6 +119,36 @@ fun HabitDetailsScreen(
             dismissButton = {
                 TextButton(onClick = { confirmDelete = false }) { Text(stringResource(R.string.cancel)) }
             },
+        )
+    }
+}
+
+/** Swiping it opens the next or previous habit; screen readers get the same as actions of the name. */
+@Composable
+private fun NameArea(habit: Habit, onNext: (() -> Unit)?, onPrevious: (() -> Unit)?) {
+    val next = stringResource(R.string.next_habit)
+    val previous = stringResource(R.string.previous_habit)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
+        Text(
+            habit.name,
+            modifier = Modifier.semantics {
+                heading()
+                customActions = listOfNotNull(
+                    onNext?.let { CustomAccessibilityAction(next) { it(); true } },
+                    onPrevious?.let { CustomAccessibilityAction(previous) { it(); true } },
+                )
+            },
+            style = MaterialTheme.typography.headlineMedium,
+        )
+        Text(
+            if (habit.archived) stringResource(R.string.archived) else scheduleText(habit.weekdays),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        Text(
+            stringResource(R.string.since, mediumDate(habit.createdOn, LocalConfiguration.current.locales[0])),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
@@ -235,7 +250,7 @@ private fun Calendar(history: HabitHistory, today: LocalDate, onSetDone: (LocalD
     }
 }
 
-/** Uses the same marks as the dots on the Today screen: filled = done, ring = missed, outlined in colour = today. */
+/** Uses the same marks as the dots on the Today screen: filled = done, ring = missed, grey = skipped, outlined in colour = today. */
 @Composable
 private fun Day(
     date: LocalDate,
@@ -255,6 +270,7 @@ private fun Day(
         when {
             done -> R.string.state_done
             mark == DayMark.NOT_SCHEDULED -> R.string.state_not_scheduled
+            mark == DayMark.SKIPPED -> R.string.state_skipped
             date < today -> R.string.state_missed
             else -> R.string.state_not_done
         },
@@ -278,7 +294,14 @@ private fun Day(
             modifier = ring
                 .padding(if (date == today) 4.dp else 0.dp)
                 .size(if (date == today) 32.dp else 40.dp)
-                .background(if (done) colors.primary else Color.Transparent, CircleShape),
+                .background(
+                    when (mark) {
+                        DayMark.DONE -> colors.primary
+                        DayMark.SKIPPED -> colors.outlineVariant
+                        else -> Color.Transparent
+                    },
+                    CircleShape,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Text(

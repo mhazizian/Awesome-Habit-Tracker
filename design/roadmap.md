@@ -9,25 +9,7 @@ Asked for by the user: **[asked]**. Everything else is a proposal.
 
 Today screen, adding, check-off, streaks, details with calendar, start date, edit, archive, delete, last-7-days squares, weekly trends, statistics page, Habits Demo with a year of sample data.
 
-## Batch 1: home screen and swiping [asked]
-
-No database change except the manual order and skipped days.
-
-Swiping:
-
-- Swipe a habit towards the end of the row: done, or not done if it already was.
-- Swipe it towards the start: skip today. A skipped day does not break the streak and is left out of percentages.
-- Every swipe shows "Undo" for a few seconds. Everything a swipe does is also in a menu, for screen readers.
-- On the details page, swipe the name area to go to the next or previous habit.
-
-Home screen options:
-
-- Swipe the header, or tap one of the seven squares, to open an earlier day and check off habits for it.
-- Long press a habit: skip, edit, archive, reorder.
-- Sort by own order (drag), name, or unfinished first.
-- Hide finished habits. Filter: all, or only what is due today.
-- Compact rows, and show or hide the seven squares.
-- The choices are remembered.
+Batch 1, home screen and swiping (2026-12-23): swipe a habit to finish or skip it, with undo; the same in a long-press menu; earlier days opened by swiping the header or tapping a square; own order, name or unfinished first; hide finished, only what is due, compact rows, squares on or off; swiping between habits on the details page. Database version 3 stores skipped days and the order.
 
 ## Batch 2: detailed statistics [asked]
 

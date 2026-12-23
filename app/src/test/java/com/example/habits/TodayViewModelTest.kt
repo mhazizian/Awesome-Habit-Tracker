@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -60,7 +61,7 @@ class TodayViewModelTest {
     }
 
     private fun check(done: Boolean = true) {
-        viewModel.setDone(row.id, viewModel.state.value!!.date, done)
+        viewModel.setEntry(row.id, viewModel.state.value!!.date, if (done) DayEntry.DONE else null)
         dispatcher.scheduler.runCurrent()
     }
 
@@ -76,11 +77,41 @@ class TodayViewModelTest {
     fun `check and uncheck`() {
         start("2026-12-23T12:00")
         check()
-        assertTrue(row.doneToday)
+        assertTrue(row.done)
         assertEquals(1, row.streak)
         check(done = false)
-        assertFalse(row.doneToday)
+        assertFalse(row.done)
         assertEquals(0, row.streak)
+    }
+
+    @Test
+    fun `a day is never both done and skipped`() {
+        start("2026-12-23T12:00")
+        check()
+        viewModel.setEntry(row.id, viewModel.state.value!!.date, DayEntry.SKIPPED)
+        dispatcher.scheduler.runCurrent()
+        assertEquals(DayEntry.SKIPPED, row.entry)
+        assertTrue(dao.completions.value.isEmpty())
+        check()
+        assertTrue(row.done)
+        assertTrue(dao.skips.value.isEmpty())
+    }
+
+    @Test
+    fun `new habits go last and the order can be changed`() {
+        start("2026-12-23T12:00")
+        for (name in listOf("Walk", "Write")) {
+            viewModel.addHabit(name, DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 23))
+        }
+        dispatcher.scheduler.runCurrent()
+        fun names() = viewModel.state.value!!.today.scheduled.map { it.name }
+        assertEquals(listOf("Read", "Walk", "Write"), names())
+        viewModel.reorder(listOf(3, 1, 2))
+        dispatcher.scheduler.runCurrent()
+        assertEquals(listOf("Write", "Read", "Walk"), names())
+        viewModel.addHabit("Last", DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 23))
+        dispatcher.scheduler.runCurrent()
+        assertEquals("Last", names().last())
     }
 
     @Test
@@ -89,7 +120,7 @@ class TodayViewModelTest {
         check()
         now = at("2026-12-24T00:01")
         refresh()
-        assertFalse(row.doneToday)
+        assertFalse(row.done)
         assertEquals(1, row.streak)
         check()
         assertEquals(2, row.streak)
@@ -115,7 +146,7 @@ class TodayViewModelTest {
         for (evening in later) {
             now = at(evening)
             refresh()
-            assertFalse(row.doneToday)
+            assertFalse(row.done)
             check()
         }
         assertEquals(3, row.streak)
@@ -127,17 +158,17 @@ class TodayViewModelTest {
         check()
         zone = ZoneId.of("Asia/Tehran") // already the 24th there
         refresh()
-        assertFalse(row.doneToday)
+        assertFalse(row.done)
         check()
         assertEquals(2, row.streak)
 
         zone = toronto // back to the 23rd: the 24th is not counted yet
         refresh()
-        assertTrue(row.doneToday)
+        assertTrue(row.done)
         assertEquals(1, row.streak)
         now = at("2026-12-24T09:00")
         refresh()
-        assertTrue(row.doneToday)
+        assertTrue(row.done)
         assertEquals(2, row.streak)
     }
 
@@ -190,7 +221,7 @@ class TodayViewModelTest {
     fun `an earlier start date turns unmarked days into missed ones`() {
         start("2026-12-23T12:00")
         check()
-        viewModel.setDone(row.id, LocalDate.of(2026, 12, 20), true)
+        viewModel.setEntry(row.id, LocalDate.of(2026, 12, 20), DayEntry.DONE)
         viewModel.editHabit(history.habit, "Read", history.habit.weekdays, LocalDate.of(2026, 12, 19))
         dispatcher.scheduler.runCurrent()
         val today = LocalDate.of(2026, 12, 23)
@@ -207,7 +238,7 @@ class TodayViewModelTest {
         viewModel.editHabit(history.habit, " Read more ", history.habit.weekdays, history.habit.createdOn)
         dispatcher.scheduler.runCurrent()
         assertEquals("Read more", row.name)
-        assertTrue(row.doneToday)
+        assertTrue(row.done)
         assertTrue(dao.past.value.isEmpty())
     }
 
@@ -228,7 +259,20 @@ class TodayViewModelTest {
         val habits = MutableStateFlow(emptyList<Habit>())
         val completions = MutableStateFlow(emptyList<Completion>())
 
-        override fun habits() = habits
+        val skips = MutableStateFlow(emptyList<Skip>())
+
+        override fun habits() = habits.map { all -> all.sortedBy { it.position } }
+        override fun skips() = skips
+
+        override suspend fun nextPosition() = (habits.value.maxOfOrNull { it.position } ?: -1) + 1
+
+        override suspend fun setPosition(habitId: Long, position: Int) =
+            habits.update { all -> all.map { if (it.id == habitId) it.copy(position = position) else it } }
+
+        override suspend fun markSkipped(skip: Skip) = skips.update { if (skip in it) it else it + skip }
+
+        override suspend fun markNotSkipped(habitId: Long, date: LocalDate) = skips.update { it - Skip(habitId, date) }
+
         override fun completions() = completions
 
         override suspend fun add(habit: Habit): Long {

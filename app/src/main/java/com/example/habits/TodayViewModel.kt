@@ -19,7 +19,7 @@ class TodayViewModel(
 
     /** Null until the saved habits have been read. */
     val state: StateFlow<HabitsState?> =
-        combine(dao.habits(), dao.completions(), dao.pastSchedules(), today, ::habitsState)
+        combine(dao.habits(), dao.completions(), dao.pastSchedules(), dao.skips(), today, ::habitsState)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Call when the date may have changed: midnight, a new time zone, or returning to the app. */
@@ -28,15 +28,17 @@ class TodayViewModel(
     }
 
     /** [date] is the day on screen when the user tapped, which may differ from now just after midnight. */
-    fun setDone(habitId: Long, date: LocalDate, done: Boolean) {
-        viewModelScope.launch {
-            if (done) dao.markDone(Completion(habitId, date)) else dao.markNotDone(habitId, date)
-        }
+    fun setEntry(habitId: Long, date: LocalDate, entry: DayEntry?) {
+        viewModelScope.launch { dao.setEntry(habitId, date, entry) }
+    }
+
+    fun reorder(habitIds: List<Long>) {
+        viewModelScope.launch { dao.reorder(habitIds) }
     }
 
     fun addHabit(name: String, weekdays: Set<DayOfWeek>, startDate: LocalDate) {
         viewModelScope.launch {
-            dao.add(Habit(name = name.trim(), weekdays = weekdays, createdOn = startDate))
+            dao.addLast(Habit(name = name.trim(), weekdays = weekdays, createdOn = startDate))
         }
     }
 

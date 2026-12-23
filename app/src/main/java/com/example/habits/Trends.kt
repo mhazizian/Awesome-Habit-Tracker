@@ -19,7 +19,7 @@ data class Trend(val recent: Share, val before: Share) {
 }
 
 /**
- * Counts scheduled days up to today. Days done without being scheduled count too.
+ * Counts scheduled days up to today. Days done without being scheduled count too, skipped days do not.
  * An open today is left out unless [countOpenToday], because it is not missed yet.
  */
 fun share(
@@ -37,7 +37,7 @@ fun share(
             when (history.mark(date)) {
                 DayMark.DONE -> { done++; due++ }
                 DayMark.OPEN -> if (date != today || countOpenToday) due++
-                DayMark.NOT_SCHEDULED -> Unit
+                DayMark.SKIPPED, DayMark.NOT_SCHEDULED -> Unit
             }
         }
         date = date.plusDays(1)
@@ -45,9 +45,9 @@ fun share(
     return Share(done, due)
 }
 
-/** One share per day for the last seven days, oldest first, ending with today's progress so far. */
-fun lastSevenDays(histories: List<HabitHistory>, today: LocalDate): List<DatedShare> =
-    (6L downTo 0L).map { today.minusDays(it) }
+/** One share per day for seven days, oldest first. Today shows the progress so far. */
+fun sevenDays(histories: List<HabitHistory>, today: LocalDate, until: LocalDate = today): List<DatedShare> =
+    (6L downTo 0L).map { until.minusDays(it) }
         .map { DatedShare(it, share(histories, it, it, today, countOpenToday = true)) }
 
 /** One share per calendar week, dated by its first day, oldest first, ending with the current week. */

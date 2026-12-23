@@ -3,6 +3,7 @@ package com.example.habits
 import com.example.habits.DayMark.DONE
 import com.example.habits.DayMark.NOT_SCHEDULED
 import com.example.habits.DayMark.OPEN
+import com.example.habits.DayMark.SKIPPED
 import java.time.DayOfWeek
 import java.time.DayOfWeek.MONDAY
 import java.time.DayOfWeek.SATURDAY
@@ -30,7 +31,7 @@ class HabitProgressTest {
         HabitHistory(habit, done, emptyList()).mark(date)
 
     private fun todayState(habits: List<Habit>, completions: List<Completion>, today: LocalDate) =
-        habitsState(habits, completions, emptyList(), today).today
+        habitsState(habits, completions, emptyList(), emptyList(), today).today
 
     @Test
     fun `streak is zero without completions`() {
@@ -96,7 +97,7 @@ class HabitProgressTest {
             listOf(Completion(3, wednesday), Completion(2, wednesday.minusDays(2))),
             wednesday,
         )
-        assertEquals(listOf(1L to false, 3L to true), state.scheduled.map { it.id to it.doneToday })
+        assertEquals(listOf(1L to false, 3L to true), state.scheduled.map { it.id to it.done })
         assertEquals(listOf(2L), state.notScheduled.map { it.id })
         assertEquals(1, state.doneCount)
     }
@@ -151,6 +152,48 @@ class HabitProgressTest {
         assertEquals(OPEN, changed.mark(wednesday.minusDays(16)))
         assertEquals(OPEN, changed.mark(wednesday))
         assertEquals(Streaks(3, 3), changed.streaks(wednesday))
+    }
+
+    @Test
+    fun `a skipped day neither breaks nor adds to the streak`() {
+        val history = HabitHistory(habit(), daysAgo(1, 2, 4), emptyList(), skipped = daysAgo(0, 3))
+        assertEquals(Streaks(3, 3), history.streaks(wednesday))
+        assertEquals(SKIPPED, history.mark(wednesday.minusDays(3)))
+        assertEquals(Share(3, 3), share(listOf(history), wednesday.minusDays(4), wednesday, wednesday))
+        // Only a day on which the habit is due can be skipped.
+        assertEquals(NOT_SCHEDULED, history.copy(habit = habit(setOf(MONDAY))).mark(wednesday))
+    }
+
+    @Test
+    fun `an earlier day shows its own list and the streak it had`() {
+        val state = habitsState(
+            listOf(habit(id = 1), habit(setOf(MONDAY), id = 2), habit(createdOn = wednesday, id = 3)),
+            listOf(4L, 3L, 0L).map { Completion(1, wednesday.minusDays(it)) },
+            emptyList(),
+            listOf(Skip(2, wednesday.minusDays(9))),
+            wednesday,
+        )
+        val sunday = state.on(wednesday.minusDays(3))
+        assertEquals(listOf(1L), sunday.scheduled.map { it.id })
+        assertEquals(2, sunday.scheduled.single().streak)
+        assertEquals(wednesday, sunday.squares.last().date)
+        val tuesday = state.on(wednesday.minusDays(1)) // missed, so not "still open" as today would be
+        assertEquals(0, tuesday.scheduled.single().streak)
+        val monday = state.on(wednesday.minusDays(9))
+        assertEquals(wednesday.minusDays(7), monday.squares.last().date)
+        assertEquals(1, monday.dueCount) // the other one was skipped
+        assertEquals(listOf(null, DayEntry.SKIPPED), monday.scheduled.map { it.entry })
+    }
+
+    @Test
+    fun `sorting and hiding`() {
+        fun row(name: String, mark: DayMark) = HabitRow(0, name, listOf(mark), 0)
+        val rows = listOf(row("b", DONE), row("C", OPEN), row("a", SKIPPED), row("d", OPEN))
+        fun names(options: HomeOptions) = options.sort(rows).filter(options::shows).joinToString("") { it.name }
+        assertEquals("bCad", names(HomeOptions()))
+        assertEquals("abCd", names(HomeOptions(HabitOrder.NAME)))
+        assertEquals("Cdba", names(HomeOptions(HabitOrder.UNFINISHED_FIRST)))
+        assertEquals("Cd", names(HomeOptions(hideFinished = true)))
     }
 
     @Test

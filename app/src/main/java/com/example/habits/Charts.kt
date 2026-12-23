@@ -25,6 +25,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.lerp
@@ -32,26 +33,48 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import kotlin.math.abs
 
 /** Seven squares, oldest first: the darker (or, in dark mode, brighter), the more was done. Hollow = nothing scheduled. */
 @Composable
-fun WeekSquares(days: List<DatedShare>, modifier: Modifier = Modifier, showCounts: Boolean = false) {
+fun WeekSquares(
+    days: List<DatedShare>,
+    modifier: Modifier = Modifier,
+    showCounts: Boolean = false,
+    selected: LocalDate = days.last().date,
+    onSelect: ((LocalDate) -> Unit)? = null,
+) {
     val colors = MaterialTheme.colorScheme
     val locale = LocalConfiguration.current.locales[0]
     val shape = RoundedCornerShape(8.dp)
     Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        days.forEachIndexed { index, (date, share) ->
-            val isToday = index == days.lastIndex
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        days.forEach { (date, share) ->
+            val isSelected = date == selected
+            val description = describeDay(date, share)
+            val button = if (onSelect == null) Modifier else Modifier
+                .clip(shape)
+                .selectable(isSelected, role = Role.Button) { onSelect(date) }
+                .clearAndSetSemantics {
+                    contentDescription = description
+                    this.selected = isSelected
+                    role = Role.Button
+                    onClick { onSelect(date); true }
+                }
+            Column(Modifier.weight(1f).then(button), horizontalAlignment = Alignment.CenterHorizontally) {
                 val fraction = if (share.due == 0) 0f else share.done.toFloat() / share.due
                 val fill = when {
                     share.due == 0 -> colors.background
@@ -66,13 +89,19 @@ fun WeekSquares(days: List<DatedShare>, modifier: Modifier = Modifier, showCount
                         .fillMaxWidth()
                         .aspectRatio(1f)
                         .background(fill, shape)
-                        .then(if (share.due == 0) Modifier.border(1.dp, colors.outlineVariant, shape) else Modifier),
+                        .then(
+                            when {
+                                isSelected && onSelect != null -> Modifier.border(2.dp, colors.onSurface, shape)
+                                share.due == 0 -> Modifier.border(1.dp, colors.outlineVariant, shape)
+                                else -> Modifier
+                            },
+                        ),
                 )
                 Text(
                     date.dayOfWeek.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
                     modifier = Modifier.padding(top = 4.dp),
-                    color = if (isToday) colors.onSurface else colors.onSurfaceVariant,
-                    style = if (isToday) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
+                    color = if (isSelected) colors.onSurface else colors.onSurfaceVariant,
+                    style = if (isSelected) MaterialTheme.typography.labelLarge else MaterialTheme.typography.bodyMedium,
                 )
                 if (showCounts) {
                     Text(
@@ -84,6 +113,17 @@ fun WeekSquares(days: List<DatedShare>, modifier: Modifier = Modifier, showCount
             }
         }
     }
+}
+
+/** Such as "Wednesday, 23 December 2026: 2 of 4 done". */
+@Composable
+fun describeDay(date: LocalDate, share: Share): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val fullDate = remember(date, locale) {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale).format(date)
+    }
+    return if (share.due == 0) stringResource(R.string.day_nothing, fullDate)
+    else stringResource(R.string.day_share, fullDate, share.done, share.due)
 }
 
 /** The 28-day summary and a weekly bar chart, for one habit or for several together. */

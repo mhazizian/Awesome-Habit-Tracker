@@ -26,7 +26,7 @@ class TrendsTest {
 
     @Test
     fun `last seven days show progress so far today`() {
-        val days = lastSevenDays(listOf(history(listOf(0L, 6L)), history(listOf(6L))), wednesday)
+        val days = sevenDays(listOf(history(listOf(0L, 6L)), history(listOf(6L))), wednesday)
         assertEquals(wednesday.minusDays(6), days.first().date)
         assertEquals(Share(2, 2), days.first().share)
         assertEquals(Share(0, 2), days[1].share)

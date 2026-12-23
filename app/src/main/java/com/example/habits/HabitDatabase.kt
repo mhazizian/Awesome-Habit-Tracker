@@ -30,6 +30,8 @@ data class Habit(
     /** The start date. The user can change it, so it is not always the day the habit was added. */
     val createdOn: LocalDate,
     @ColumnInfo(defaultValue = "0") val archived: Boolean = false,
+    /** The user's own order, lowest first. Equal positions keep the order in which the habits were added. */
+    @ColumnInfo(defaultValue = "0") val position: Int = 0,
 )
 
 /** An archived habit keeps its weekdays for when it is restored, but is not scheduled on any day. */
@@ -50,6 +52,24 @@ val Habit.activeWeekdays: Set<DayOfWeek> get() = if (archived) emptySet() else w
 )
 data class Completion(val habitId: Long, val date: LocalDate)
 
+/** What the user recorded for a habit on one day. */
+enum class DayEntry { DONE, SKIPPED }
+
+/** A row means the habit was deliberately skipped on that local calendar date. A day is never both done and skipped. */
+@Entity(
+    tableName = "skips",
+    primaryKeys = ["habitId", "date"],
+    foreignKeys = [
+        ForeignKey(
+            entity = Habit::class,
+            parentColumns = ["id"],
+            childColumns = ["habitId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+)
+data class Skip(val habitId: Long, val date: LocalDate)
+
 /** The days a habit was scheduled on up to and including [until], before its schedule was changed. */
 @Entity(
     tableName = "past_schedules",
@@ -67,7 +87,7 @@ data class PastSchedule(val habitId: Long, val until: LocalDate, val weekdays: S
 
 @Dao
 interface HabitDao {
-    @Query("SELECT * FROM habits ORDER BY id")
+    @Query("SELECT * FROM habits ORDER BY position, id")
     fun habits(): Flow<List<Habit>>
 
     @Query("SELECT * FROM completions")
@@ -76,8 +96,23 @@ interface HabitDao {
     @Query("SELECT * FROM past_schedules")
     fun pastSchedules(): Flow<List<PastSchedule>>
 
+    @Query("SELECT * FROM skips")
+    fun skips(): Flow<List<Skip>>
+
     @Insert
     suspend fun add(habit: Habit): Long
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM habits")
+    suspend fun nextPosition(): Int
+
+    @Transaction
+    suspend fun addLast(habit: Habit): Long = add(habit.copy(position = nextPosition()))
+
+    @Query("UPDATE habits SET position = :position WHERE id = :habitId")
+    suspend fun setPosition(habitId: Long, position: Int)
+
+    @Transaction
+    suspend fun reorder(habitIds: List<Long>) = habitIds.forEachIndexed { index, id -> setPosition(id, index) }
 
     @Update
     suspend fun update(habit: Habit)
@@ -92,7 +127,7 @@ interface HabitDao {
         update(habit)
     }
 
-    /** Also deletes the habit's completions and past schedules. */
+    /** Also deletes the habit's completions, skips and past schedules. */
     @Query("DELETE FROM habits WHERE id = :habitId")
     suspend fun delete(habitId: Long)
 
@@ -101,6 +136,24 @@ interface HabitDao {
 
     @Query("DELETE FROM completions WHERE habitId = :habitId AND date = :date")
     suspend fun markNotDone(habitId: Long, date: LocalDate)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun markSkipped(skip: Skip)
+
+    @Query("DELETE FROM skips WHERE habitId = :habitId AND date = :date")
+    suspend fun markNotSkipped(habitId: Long, date: LocalDate)
+
+    /** Replaces whatever was recorded for the day. Null leaves it open. */
+    @Transaction
+    suspend fun setEntry(habitId: Long, date: LocalDate, entry: DayEntry?) {
+        if (entry != DayEntry.DONE) markNotDone(habitId, date)
+        if (entry != DayEntry.SKIPPED) markNotSkipped(habitId, date)
+        when (entry) {
+            DayEntry.DONE -> markDone(Completion(habitId, date))
+            DayEntry.SKIPPED -> markSkipped(Skip(habitId, date))
+            null -> Unit
+        }
+    }
 }
 
 /** The stored forms are permanent: changing them needs a migration. */
@@ -122,9 +175,9 @@ class Converters {
 }
 
 @Database(
-    entities = [Habit::class, Completion::class, PastSchedule::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [Habit::class, Completion::class, PastSchedule::class, Skip::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 @ColumnTypeConverters(Converters::class)
 abstract class HabitDatabase : RoomDatabase() {

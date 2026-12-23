@@ -3,12 +3,20 @@
     <string name="app_name">Habits</string>
 
     <string name="today_title">Today</string>
+    <string name="yesterday_title">Yesterday</string>
+    <string name="back_to_today">Back to today</string>
     <string name="today_subtitle">%1$s · %2$s</string>
     <string name="today_progress" tools:ignore="PluralsCandidate">%1$d of %2$d done</string>
     <string name="today_all_done">all done</string>
     <string name="today_nothing_scheduled">nothing scheduled</string>
+    <string name="today_all_skipped">all skipped</string>
     <string name="today_empty">No habits yet. Tap + to add your first one.</string>
     <string name="not_scheduled_today">Not scheduled today</string>
+    <string name="not_scheduled_then">Not scheduled on this day</string>
+    <plurals name="show_finished">
+        <item quantity="one">Show %d finished habit</item>
+        <item quantity="other">Show %d finished habits</item>
+    </plurals>
     <string name="show_archived">Show archived (%1$d)</string>
     <string name="hide_archived">Hide archived (%1$d)</string>
     <string name="open_details">Open details</string>
@@ -21,6 +29,39 @@
     <string name="state_done">Done</string>
     <string name="state_not_done">Not done</string>
 
+    <string name="state_skipped">Skipped</string>
+    <string name="mark_done">Done</string>
+    <string name="mark_open">Not done</string>
+    <string name="skip">Skip</string>
+    <string name="unskip">Do not skip</string>
+    <string name="marked_done">%1$s: done</string>
+    <string name="marked_open">%1$s: not done</string>
+    <string name="marked_skipped">%1$s: skipped</string>
+    <string name="marked_archived">%1$s: archived</string>
+    <string name="marked_restored">%1$s: restored</string>
+    <string name="undo">Undo</string>
+    <string name="more_actions">More actions</string>
+
+    <string name="options">Options</string>
+    <string name="previous_day">Previous day</string>
+    <string name="next_day">Next day</string>
+    <string name="sort_by">Sort by</string>
+    <string name="order_own">My order</string>
+    <string name="order_name">Name</string>
+    <string name="order_unfinished">Unfinished first</string>
+    <string name="show">Show</string>
+    <string name="hide_finished">Hide finished</string>
+    <string name="only_due">Only what is due</string>
+    <string name="compact_rows">Compact rows</string>
+    <string name="show_squares">Seven squares</string>
+    <string name="reorder">Reorder</string>
+    <string name="reorder_help">Drag a habit by its handle.</string>
+    <string name="move_habit">Move %1$s</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="next_habit">Next habit</string>
+    <string name="previous_habit">Previous habit</string>
+
     <string name="state_missed">Missed</string>
     <string name="state_not_scheduled">Not scheduled</string>
 
@@ -32,7 +73,7 @@
     <string name="current_streak">Current streak</string>
     <string name="longest_streak">Longest streak</string>
     <string name="days_done">Days done</string>
-    <string name="calendar_help">Tap a day to correct it.</string>
+    <string name="calendar_help">Tap a day to correct it. Grey days were skipped.</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
     <string name="archive">Archive</string>
@@ -45,6 +86,9 @@
     <string name="open_statistics">Open statistics</string>
     <string name="last_7_days">Last 7 days</string>
     <string name="last_7_days_summary" tools:ignore="PluralsCandidate">Last 7 days: %1$d of %2$d done</string>
+    <string name="date_range">%1$s – %2$s</string>
+    <string name="day_share" tools:ignore="PluralsCandidate">%1$s: %2$d of %3$d done</string>
+    <string name="day_nothing">%1$s: nothing scheduled</string>
     <string name="share_short">%1$d/%2$d</string>
     <string name="percent">%1$d%%</string>
     <string name="trend">Trend</string>

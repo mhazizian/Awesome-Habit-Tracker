@@ -37,10 +37,11 @@ private suspend fun addSampleData(database: HabitDatabase, today: LocalDate) {
         days: Set<DayOfWeek> = everyDay,
         past: PastSchedule? = null,
         archivedDaysAgo: Long? = null,
+        skippedDaysAgo: LongRange = LongRange.EMPTY,
         chance: (daysAgo: Long, day: DayOfWeek) -> Double,
     ) {
         val start = today.minusDays(startedDaysAgo)
-        val id = dao.add(Habit(name = name, weekdays = days, createdOn = start, archived = archivedDaysAgo != null))
+        val id = dao.addLast(Habit(name = name, weekdays = days, createdOn = start, archived = archivedDaysAgo != null))
         past?.let { dao.addPastSchedule(it.copy(habitId = id)) }
         val end = archivedDaysAgo ?: 0L
         if (archivedDaysAgo != null) dao.addPastSchedule(PastSchedule(id, today.minusDays(end + 1), days))
@@ -51,6 +52,7 @@ private suspend fun addSampleData(database: HabitDatabase, today: LocalDate) {
                 dao.markDone(Completion(id, date))
             }
         }
+        for (daysAgo in skippedDaysAgo) dao.setEntry(id, today.minusDays(daysAgo), DayEntry.SKIPPED)
     }
 
     database.withWriteTransaction {
@@ -66,8 +68,8 @@ private suspend fun addSampleData(database: HabitDatabase, today: LocalDate) {
             days = setOf(MONDAY, WEDNESDAY, FRIDAY),
             past = PastSchedule(0, today.minusDays(60), setOf(MONDAY, THURSDAY)),
         ) { _, _ -> 0.75 }
-        // Unbroken for the last 45 days, still open today.
-        add("Meditate", 150) { ago, _ -> if (ago == 0L) 0.0 else if (ago <= 45) 1.0 else 0.5 }
+        // Unbroken for the last 45 days apart from three skipped ones, still open today.
+        add("Meditate", 150, skippedDaysAgo = 3L..5L) { ago, _ -> if (ago == 0L) 0.0 else if (ago <= 45) 1.0 else 0.5 }
         // Two weeks without anything.
         add("Write 300 words before checking any messages", 200, days = everyDay - SATURDAY - SUNDAY) { ago, _ ->
             if (ago in 30..43) 0.0 else 0.7

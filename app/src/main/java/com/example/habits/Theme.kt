@@ -55,6 +55,10 @@ private fun ColorScheme.saffron(
     surfaceContainer = background,
     surfaceContainerHigh = background,
     surfaceContainerHighest = background,
+    // The bar with "Undo".
+    inverseSurface = text,
+    inverseOnSurface = background,
+    inversePrimary = container,
     outline = muted,
     outlineVariant = divider,
     primary = primary,

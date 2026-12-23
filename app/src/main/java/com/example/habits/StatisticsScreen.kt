@@ -42,7 +42,7 @@ fun StatisticsScreen(
     onBack: () -> Unit,
     onOpen: (habitId: Long) -> Unit,
 ) {
-    val lastDays = remember(histories, today) { lastSevenDays(histories, today) }
+    val lastDays = remember(histories, today) { sevenDays(histories, today) }
     val byHabit = remember(histories, today) {
         histories.filterNot { it.habit.archived }
             .map { it.habit to trend(listOf(it), today) }

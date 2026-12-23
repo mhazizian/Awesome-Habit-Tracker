@@ -13,7 +13,9 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +24,7 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import java.time.LocalDate
 
 class MainActivity : ComponentActivity() {
     private val viewModel by viewModels<TodayViewModel> {
@@ -46,6 +49,14 @@ private fun HabitsApp(viewModel: TodayViewModel) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var openHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
     var showForm by rememberSaveable { mutableStateOf(false) }
+    /** The habit in the form, or null for a new one. */
+    var formHabitId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var showReorder by rememberSaveable { mutableStateOf(false) }
+    /** An earlier day opened on the Today screen, or null for today. */
+    var earlierDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    val context = LocalContext.current
+    val optionsStore = remember { HomeOptionsStore(context) }
+    var options by remember { mutableStateOf(optionsStore.load()) }
     var showStatistics by rememberSaveable { mutableStateOf(false) }
     val todayListState = rememberLazyListState()
 
@@ -53,18 +64,28 @@ private fun HabitsApp(viewModel: TodayViewModel) {
 
     // Blank for the moment it takes to read the saved habits.
     val loaded = state ?: return
-    val open = loaded.histories.find { it.habit.id == openHabitId }
+    fun find(habitId: Long?) = loaded.histories.find { it.habit.id == habitId }
+    val open = find(openHabitId)
+    fun edit(habitId: Long?) {
+        formHabitId = habitId
+        showForm = true
+    }
+    fun setOptions(new: HomeOptions) {
+        options = new
+        optionsStore.save(new)
+    }
 
     if (showForm) {
         BackHandler { showForm = false }
+        val habit = find(formHabitId)?.habit
         HabitFormScreen(
-            habit = open?.habit,
+            habit = habit,
             today = loaded.date,
             onSave = { name, weekdays, startDate ->
-                if (open == null) {
+                if (habit == null) {
                     viewModel.addHabit(name, weekdays, startDate)
                 } else {
-                    viewModel.editHabit(open.habit, name, weekdays, startDate)
+                    viewModel.editHabit(habit, name, weekdays, startDate)
                 }
                 showForm = false
             },
@@ -72,17 +93,37 @@ private fun HabitsApp(viewModel: TodayViewModel) {
         )
     } else if (open != null) {
         BackHandler { openHabitId = null }
-        HabitDetailsScreen(
-            history = open,
-            today = loaded.date,
-            onBack = { openHabitId = null },
-            onEdit = { showForm = true },
-            onSetDone = { date, done -> viewModel.setDone(open.habit.id, date, done) },
-            onSetArchived = { viewModel.setArchived(open.habit, it) },
-            onDelete = {
-                viewModel.deleteHabit(open.habit.id)
-                openHabitId = null
-            },
+        val ids = remember(loaded, options.order) {
+            // Finishing a habit must not change what comes next, so "unfinished first" is ignored here.
+            val order = if (options.order == HabitOrder.NAME) options else options.copy(order = HabitOrder.OWN)
+            with(loaded.today) { order.sort(scheduled) + order.sort(notScheduled) + archived }.map { it.id }
+        }
+        val index = ids.indexOf(open.habit.id)
+        key(open.habit.id) {
+            HabitDetailsScreen(
+                history = open,
+                today = loaded.date,
+                onBack = { openHabitId = null },
+                onEdit = { edit(open.habit.id) },
+                onSetDone = { date, done ->
+                    viewModel.setEntry(open.habit.id, date, if (done) DayEntry.DONE else null)
+                },
+                onSetArchived = { viewModel.setArchived(open.habit, it) },
+                onDelete = {
+                    viewModel.deleteHabit(open.habit.id)
+                    openHabitId = null
+                },
+                onNext = ids.getOrNull(index + 1)?.let { { openHabitId = it } },
+                onPrevious = ids.getOrNull(index - 1)?.let { { openHabitId = it } },
+            )
+        }
+    } else if (showReorder) {
+        BackHandler { showReorder = false }
+        val (archived, active) = loaded.histories.map { it.habit }.partition { it.archived }
+        ReorderScreen(
+            habits = active,
+            onReorder = { ids -> viewModel.reorder(ids + archived.map { it.id }) },
+            onBack = { showReorder = false },
         )
     } else if (showStatistics) {
         BackHandler { showStatistics = false }
@@ -93,16 +134,27 @@ private fun HabitsApp(viewModel: TodayViewModel) {
             onOpen = { openHabitId = it },
         )
     } else {
+        val day = earlierDay?.takeIf { it < loaded.date }
+        BackHandler(enabled = day != null) { earlierDay = null }
         TodayScreen(
-            state = loaded.today,
+            state = remember(loaded, day) { if (day == null) loaded.today else loaded.on(day) },
+            options = options,
             listState = todayListState,
-            onSetDone = viewModel::setDone,
-            onOpen = { openHabitId = it },
+            actions = HabitActions(
+                open = { openHabitId = it },
+                edit = { edit(it) },
+                setEntry = viewModel::setEntry,
+                setArchived = { id, archived -> find(id)?.let { viewModel.setArchived(it.habit, archived) } },
+                reorder = {
+                    // The order made there would otherwise not be visible.
+                    setOptions(options.copy(order = HabitOrder.OWN))
+                    showReorder = true
+                },
+            ),
+            onOptions = ::setOptions,
+            onOpenDay = { earlierDay = it.takeIf { it < loaded.date } },
             onOpenStatistics = { showStatistics = true },
-            onAdd = {
-                openHabitId = null
-                showForm = true
-            },
+            onAdd = { edit(null) },
         )
     }
 }
