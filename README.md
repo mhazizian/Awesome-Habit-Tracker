@@ -76,3 +76,5 @@ Decisions and conventions are in [AGENTS.md](AGENTS.md), the design in [design/d
 ## License
 
 [MIT](LICENSE)
+
+The folders `android-cli` and `testing-setup` in `.claude/skills` come from Google and keep their own license.
