@@ -37,6 +37,13 @@ Batch 9, reactions and shorter statistics (planned 2026-12-24, not started), for
 
 - A stronger reaction when something is ticked **[asked]**: option B, medium, in "Tick reaction" of [design.md](design.md).
 - Both statistics pages shorter and simpler, with more charts **[asked]**: "Shorter statistics" of [design.md](design.md).
+- An update checker **[asked]**, with GitHub releases as its source. In this batch, because only versions that have it can tell about the next one. Defaults:
+  - It reads `https://api.github.com/repos/mhazizian/Awesome-Habit-Tracker/releases/latest`, which needs no account, and compares its tag, such as `v1.1`, with the app's `versionName` number by number, so that 1.10 is newer than 1.9.
+  - Settings show the installed version, "Check now", and a switch for checking by itself, off at first. When on, it checks when the app is opened, at most once a day.
+  - A newer version is a quiet line on the Today screen that can be dismissed for that version, not a notification. "Download" opens the release page in the browser; the app neither downloads nor installs anything itself.
+  - Being offline or refused by GitHub only matters after "Check now", which then says so.
+  - It needs the `INTERNET` permission, the first use of the network. Nothing about the habits is sent, but GitHub sees the phone's IP address, and the switch says that. The README has to say it too.
+  - Habits Demo and Habits Debug never check by themselves.
 
 Batch 10, habits to avoid and reminders (proposed, not started):
 

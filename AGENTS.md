@@ -14,7 +14,7 @@ Update this section when that changes.
 ## Decisions
 
 - Kotlin and Jetpack Compose (Material 3), one `app` module until there is a real reason to split.
-- Data stays on the phone (Room 3, package `androidx.room3`, with KSP). Exported schemas in `app/schemas` are committed. No account, server, analytics or `INTERNET` permission in the first version.
+- Data stays on the phone (Room 3, package `androidx.room3`, with KSP). Exported schemas in `app/schemas` are committed. No account, server, analytics or `INTERNET` permission in the first version. From 1.1 on, `INTERNET` is allowed only for the update checker of batch 9, which reads GitHub releases and sends no user data.
 - Minimum Android 10 (API 29), target API 37, compiled against 37.1 because current Compose needs it.
 - Cloud backup is off, so losing the phone loses whatever was not exported. The weekly copy is optional and off at first. Direct phone-to-phone transfer is allowed.
 - Design and colours: `design/design.md`. Read it before any UI work.
