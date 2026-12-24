@@ -6,8 +6,8 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 ## Status
 
 Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), habit types and categories with colours (batch 3), export, import and a weekly copy (batch 4), flexible schedules with an end date (batch 5), reminders, an evening summary and two widgets (batch 6), checklists, notes, pauses, goals, a timer and Persian (batch 7), the release as an APK (batch 8), a reaction to ticking, shorter statistics and an update checker (batch 9), and limits for habits to avoid and snoozing reminders (batch 10). A settings page has the first day of the week, the Jalali calendar, the language, pauses, the evening summary and the backups. Storage is Room.
-Batches 1 to 10 of `design/roadmap.md` are done. Version 1.1 is not released yet. Update it when something is added.
-The user removed the old Habits (`com.example.habits`) from the A54 on 2026-12-24 and starts anew with version 1.1, so nothing needs to be moved.
+Batches 1 to 10 of `design/roadmap.md` are done. What is left to check or build is under "Next" and "Later" there. Version 1.1 was released on GitHub on 2026-12-24. Update this when something is added.
+The user removed the old Habits (`com.example.habits`) from the A54 on 2026-12-24 and starts anew with version 1.1, so nothing needs to be moved. The real habits are now in Habits on the A54 (`io.github.mhazizian.habits`), beside Habits Demo.
 The S9 used for tests has an empty Habits, and sample data in Habits Demo.
 Update this section when that changes.
 
@@ -19,7 +19,7 @@ Update this section when that changes.
 - Cloud backup is off, so losing the phone loses whatever was not exported. The weekly copy is optional and off at first. Direct phone-to-phone transfer is allowed.
 - Design and colours: `design/design.md`. Read it before any UI work.
 - Application ID `io.github.mhazizian.habits`, permanent since 1.0. The code keeps the package `com.example.habits`.
-- Released as an APK on GitHub, not on Google Play. For a new version, raise `versionCode` and `versionName`.
+- Released as an APK on GitHub, not on Google Play. For a new version, raise `versionCode` and `versionName`, and tag it like `v1.1`: the update checker reads the version from the tag of the newest release that is not a pre-release.
 - The signing key is in `%USERPROFILE%\Habits signing`, outside the repository. Never read, print, copy or replace it: without it, installed apps cannot be updated.
 - The main target is a Samsung Galaxy A54 (Android 16). Since 2026-12-23, tests run on a Galaxy S9 (Android 10). An emulator, `Medium_Phone`, runs Android 17 (API 37).
 - Phones get the build type `release`. `debug` is another app, Habits Debug, only for the database tests, and `demo` is Habits Demo. Neither shares data with the real one. `demo` is not debuggable, because debuggable Compose is far slower.

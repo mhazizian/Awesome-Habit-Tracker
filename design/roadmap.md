@@ -31,13 +31,25 @@ Batch 7, comfort and checklists (2026-12-23): checklist habits with named steps 
 
 Batch 8, release (2026-12-23): the name Habits, the application ID `io.github.mhazizian.habits` and a signing key; version 1.0 as an APK on GitHub, not on Google Play (the user's choice).
 
-Batch 9, reactions and shorter statistics (2026-12-24), version 1.1: a stronger reaction when something is ticked **[asked]**; both statistics pages shorter, with more charts **[asked]**; an update checker that reads the GitHub releases **[asked]**, off until turned on in Settings, and the first use of the network. No database change.
+Batch 9, reactions and shorter statistics (2026-12-24), version 1.1: a stronger reaction when something is ticked **[asked]**; both statistics pages shorter, with more charts **[asked]**; an update checker that reads the GitHub releases **[asked]**, off until turned on in Settings, and the first use of the network. No database change. The checker was tried on the A54 against the real GitHub.
 
 Batch 10, habits to avoid and reminders (2026-12-24), also in version 1.1: a limit for habits to avoid, such as at most 3 a week; "Add note" beside "Undo" after one happened; "In 1 hour" in reminders. Database version 9, backup format 5.
 
+Version 1.1 (2026-12-24): released on GitHub with batches 9 and 10, after a check on the S9 (Android 10) and the emulator (Android 17), including an update from 1.0 that kept its habits.
+
 ## Next
 
-Nothing is planned. Version 1.1 is built but not released on GitHub yet.
+No new batch is planned. These parts of version 1.1 were built but not seen working on a phone:
+
+- Both widgets with a habit that has a limit.
+- The new texts of batch 10 in Persian: the limit in the form and on Today, "Add note", and "In 1 hour".
+- A reminder that comes back an hour after "In 1 hour". The alarm was planned for the right time, but nobody waited for it.
+- The automatic update check on the next day, and the line on Today when a version after 1.1 is released.
+- How the vibration feels, which only the user can judge.
+
+To decide:
+
+- `.agents/`, a copy of the project's skills that appeared on 2026-12-24, probably for Codex: commit it, ignore it or delete it. Its `phone-check` names a script in `.Codex/skills`, which does not exist.
 
 ## Later, if wanted
 
