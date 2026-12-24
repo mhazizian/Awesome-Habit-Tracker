@@ -33,10 +33,14 @@ Batch 8, release (2026-12-23): the name Habits, the application ID `io.github.mh
 
 ## Next
 
-Batch 9, reactions and habits to avoid (planned 2026-12-23, not started), for version 1.1:
+Batch 9, reactions and shorter statistics (planned 2026-12-24, not started), for version 1.1. No database change:
 
 - A stronger reaction when something is ticked **[asked]**: option B, medium, in "Tick reaction" of [design.md](design.md).
-- A limit for habits to avoid, such as at most 3 a week. The row stays calm up to the limit and is red above it. Needs a database migration and a new backup format.
+- Both statistics pages shorter and simpler, with more charts **[asked]**: "Shorter statistics" of [design.md](design.md).
+
+Batch 10, habits to avoid and reminders (proposed, not started):
+
+- A limit for habits to avoid, such as at most 3 a week. The row stays calm up to the limit, and is red and shakes above it. Needs a database migration and a new backup format.
 - "Add note" beside "Undo" after a habit to avoid happened, to see later what leads to it.
 - "Snooze" in reminders, by one hour.
 

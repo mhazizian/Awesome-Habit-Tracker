@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Statistics mockup</title>
+<style>
+:root {
+  --bg:#FFF9F1; --on:#231A10; --muted:#6B5D4D; --line:#EEE1D1; --saffron:#8F5200; --box:#FFDDB5; --page:#EFE6DA; --error:#B3261E;
+  --blue:#1B5FA8; --green:#2E6B2F; --purple:#7B3FA0; --grey:#5C5F62;
+}
+[data-theme=dark] {
+  --bg:#17130D; --on:#EDE1D4; --muted:#B3A491; --line:#342C22; --saffron:#FFB95F; --box:#5C3C08; --page:#0C0A07; --error:#FF7566;
+  --blue:#7FB5FF; --green:#7FCF7A; --purple:#D59BFF; --grey:#BFC3C7;
+}
+* { box-sizing:border-box }
+body { margin:0; padding:20px; background:var(--page); color:var(--on); font:16px/1.4 Roboto,"Segoe UI",system-ui,sans-serif }
+h1 { font-size:22px; margin:0 0 4px } h2 { font-size:18px; margin:0 0 8px } h3 { font-size:16px; font-weight:500; margin:0 }
+p { margin:0 } .muted { color:var(--muted) } .small { font-size:14px }
+button,summary { font:inherit; color:inherit; cursor:pointer }
+:focus-visible { outline:3px solid var(--saffron); outline-offset:2px }
+.controls { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin:12px 0 18px }
+.phones { display:flex; flex-wrap:wrap; gap:36px; align-items:flex-start }
+.phone { --c:var(--saffron); width:360px; max-width:100%; background:var(--bg); border-radius:24px; padding:10px 0 20px; position:relative }
+.fold { position:absolute; left:100%; margin-left:4px; font-size:11px; color:var(--muted); border-top:1px dashed var(--muted); width:28px }
+.bar { display:flex; justify-content:space-between; padding:0 16px; font-size:22px; position:relative }
+details.menu summary { list-style:none; padding:0 8px } details.menu div { position:absolute; right:16px; top:32px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 18px; font-size:16px; line-height:2.2; z-index:2; box-shadow:0 4px 14px #0004 }
+.head,.sec { padding:0 20px } .title { font-size:27px; line-height:1.2 }
+.sec { border-top:1px solid var(--line); padding-top:14px; margin-top:14px }
+.chips { display:flex; flex-wrap:wrap; gap:7px; margin-top:10px }
+.chip { border:1px solid var(--muted); border-radius:9px; background:none; padding:4px 12px; font-size:14px; min-height:32px }
+.chip[aria-pressed=true] { background:color-mix(in srgb,var(--k,var(--saffron)) 24%,var(--bg)); border-color:transparent; font-weight:500 }
+.hero { display:flex; align-items:baseline; gap:10px } .hero b { font-size:42px; font-weight:500; line-height:1.15; color:var(--c) }
+.pick { font-size:14px; min-height:20px; display:flex; justify-content:space-between; gap:8px }
+.link { border:0; background:none; padding:0 2px; color:var(--c); font-weight:500 }
+svg { display:block; max-width:100% } svg text { fill:var(--muted); font-size:11px } .hit { cursor:pointer }
+.pattern { display:flex; gap:10px; margin-top:6px } .scroll { overflow-x:auto; flex:0 1 auto; min-width:0 } .scroll svg { max-width:none } .scroll { scrollbar-width:none }
+.row { width:100%; border:0; background:none; text-align:start; display:grid; grid-template-columns:1fr 72px 44px 42px; gap:8px; align-items:center; padding:9px 0; min-height:48px }
+.row .num { text-align:end } .row .ch { text-align:end; font-size:14px; color:var(--muted); white-space:nowrap }
+.meter { margin-top:10px; font-size:14px } .meter > div:first-child { display:flex; justify-content:space-between }
+.track { height:8px; border-radius:4px; background:var(--line); margin-top:4px; overflow:hidden } .track i { display:block; height:100%; background:var(--c); border-radius:4px }
+.cal { display:grid; grid-template-columns:repeat(7,1fr); gap:4px 0; text-align:center; font-size:14px; margin-top:6px; justify-items:center }
+.cal i { font-style:normal; width:36px; height:36px; border-radius:50%; display:grid; place-items:center; border:1.5px solid transparent }
+.cal .open { border-color:var(--muted) } .cal .done { background:var(--c); color:var(--bg) } .cal .off { color:var(--muted); opacity:.6 }
+.cal.avoid i { border-radius:8px } .cal .clean { background:color-mix(in srgb,var(--c) 18%,var(--bg)) } .cal .bad { background:var(--error); color:var(--bg) }
+.monthbar { display:flex; justify-content:space-between; align-items:center } .monthbar button { border:0; background:none; font-size:22px; width:40px; height:36px }
+</style>
+</head>
+<body>
+<h1>Statistics, shorter</h1>
+<p class="muted">Tap a chart for its numbers, or a habit to open it on the right. Sample data. The marks beside each page show where one screen of the phone (780 dp) ends.</p>
+<div class="controls"><label><input type="checkbox" id="dark"> Dark</label><span>Habit page for:</span><span id="types" class="chips" style="margin:0"></span></div>
+<div class="phones">
+  <section><h2>All habits</h2><div class="phone" id="all"></div></section>
+  <section><h2>One habit</h2><div class="phone" id="one"></div></section>
+</div>
+<script>
+const N = 763, DAY = 864e5, LAST = N - 1, TODAY = Date.UTC(2026, 11, 23);
+const at = i => new Date(TODAY - (LAST - i) * DAY);
+const fmt = (i, o) => at(i).toLocaleDateString('en-GB', { timeZone:'UTC', ...o });
+const wd = i => (at(i).getUTCDay() + 1) % 7; // The week starts on Saturday.
+const DAYS = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const COLORS = { Health:'green', Learning:'blue', Mind:'purple' };
+
+/* chance: from the first day to the last; weak: weekdays on which it goes worse */
+const HABITS = [
+  { name:'Morning walk', cat:'Health', type:'once', from:0, chance:[.5, .9], weak:[6], goal:25 },
+  { name:'Read', cat:'Learning', type:'amount', unit:'pages', target:20, from:0, chance:[.55, .78], weak:[5, 6], note:['20 Dec', 'Finished the book on the train.'], notes:14 },
+  { name:'Morning routine', cat:'Health', type:'checklist', from:300, chance:[.75, .68], weak:[6], steps:[['Make the bed', .97], ['Drink water', .9], ['Stretch', .55], ['Plan the day', .72]] },
+  { name:'Study German', cat:'Learning', type:'once', from:200, only:[0, 1, 2, 3, 4], chance:[.8, .55], weak:[0] },
+  { name:'Sleep before 23:00', cat:'Health', type:'once', from:400, chance:[.4, .52], weak:[4, 5] },
+  { name:'Meditate', cat:'Mind', type:'once', from:N - 5, chance:[.6, .6], weak:[] },
+  { name:'Sugar', cat:'Health', type:'avoid', from:0, chance:[.3, .09], weak:[5, 6], note:['18 Dec', 'Birthday cake at work.'], notes:6 },
+  { name:'Phone in bed', cat:'Mind', type:'avoid', from:250, chance:[.22, .2], weak:[4] },
+];
+for (const h of HABITS) h.days = Array.from({ length:N }, (_, i) => {
+  const luck = rnd(), more = rnd(), steps = h.steps?.map(() => rnd());
+  if (i < h.from || h.only && !h.only.includes(wd(i))) return null;
+  const t = (i - h.from) / Math.max(1, LAST - h.from), base = h.chance[0] + (h.chance[1] - h.chance[0]) * t + Math.sin(i / 23) * (h.type === 'avoid' ? .04 : .08);
+  const weak = h.weak.includes(wd(i));
+  if (h.type === 'avoid') return { n:luck < base * (weak ? 2.2 : .8) ? (more < .2 ? 2 : 1) : 0 };
+  const p = base - (weak ? .28 : -.05);
+  if (h.type === 'amount') { const n = luck < p ? 20 + Math.round(more * 14) : more < .4 ? 0 : Math.round(more * 17); return { n, part:Math.min(1, n / 20), done:n >= 20 } }
+  if (h.type === 'checklist') { const s = steps.map((x, k) => luck < p ? x < h.steps[k][1] + .25 : x < h.steps[k][1] - .2); const n = s.filter(Boolean).length; return { s, part:n / 4, done:n === 4 } }
+  return { part:luck < p ? 1 : 0, done:luck < p };
+});
+const good = HABITS.filter(h => h.type !== 'avoid'), color = h => `var(--${COLORS[h.cat]})`;
+
+const S = { period:'3m', cat:null, habit:HABITS[0], month:0, sel:{} };
+const PERIODS = { '3m':['3 months', 91], '1y':['1 year', 364], all:['Everything', null] };
+const start = first => PERIODS[S.period][1] ? N - PERIODS[S.period][1] : first;
+
+/** An open today is not missed yet. */
+const sum = (hs, a, b) => {
+  const r = { due:0, part:0, done:0, n:0 };
+  for (const h of hs) for (let i = Math.max(a, h.from); i <= b; i++) { const d = h.days[i]; if (!d || i === LAST && h.type !== 'avoid' && !d.done) continue; r.due++; r.part += d.part || 0; r.done += d.done ? 1 : 0; r.n += d.n || 0 }
+  return r;
+};
+const pct = r => r.due ? Math.round(r.part / r.due * 100) : null;
+function buckets(from) {
+  const out = []; const weekly = S.period === '3m';
+  let i = from; while (i > 0 && (weekly ? wd(i) !== 0 : at(i).getUTCDate() !== 1)) i--;
+  for (; i < N; i++) {
+    if (!out.length || (weekly ? wd(i) === 0 : at(i).getUTCDate() === 1)) out.push({ a:i, name:weekly ? 'Week of ' + fmt(i, { day:'numeric', month:'short' }) : fmt(i, { month:'long', year:'numeric' }), short:fmt(i, weekly ? { day:'numeric', month:'short' } : { month:'short', year:'numeric' }) });
+    out.at(-1).b = i;
+  }
+  out.at(-1).name = out.at(-1).short = weekly ? 'This week' : 'This month';
+  return out;
+}
+/** A point with fewer than 7 days behind it takes the week (or month) before along. */
+const steady = (hs, b, all, k) => { let r = sum(hs, b.a, b.b); if (r.due < 7) r = sum(hs, k ? all[k - 1].a : Math.max(0, b.a - 7), b.b); return r };
+const change = (now, before, unit = '') => before == null || now == null ? '' : now === before ? 'same as before' : `${now > before ? '▲ up' : '▼ down'} ${Math.abs(now - before)}${unit && (Math.abs(now - before) === 1 ? ' point' : unit)}`;
+
+/* Charts */
+const W = 320, H = 118;
+function trend(where, pts, { max = 100, unit = '%', ref, refName, bars, col = 'var(--c)' }) {
+  const w = W - 34, x = k => bars ? (k + .5) * w / pts.length : pts.length < 2 ? w / 2 : 5 + k * (w - 10) / (pts.length - 1), y = v => 8 + (1 - v / max) * (H - 16);
+  const sel = Math.min(S.sel[where] ?? pts.length - 1, pts.length - 1), p = pts[sel], known = pts.map((q, k) => [q, k]).filter(([q]) => q.v != null);
+  const grid = [0, max / 2, max].map(v => `<path d="M0 ${y(v)}H${w}" stroke="var(--line)"/><text x="${W}" y="${y(v) + 4}" text-anchor="end">${v}${unit}</text>`).join('');
+  const line = known.map(([q, k], n) => `${n ? 'L' : 'M'}${x(k)} ${y(q.v)}`).join('');
+  const marks = bars ? pts.map((q, k) => { const bw = Math.min(16, w / pts.length * .7), top = q.v ? y(q.v) : y(0) - 1.5; return `<rect x="${x(k) - bw / 2}" y="${top}" width="${bw}" height="${y(0) - top}" rx="2" fill="${col}" opacity="${k === sel ? 1 : .6}"/>` }).join('')
+    : (known.length > 1 ? `<path d="${line}L${x(known.at(-1)[1])} ${y(0)}L${x(known[0][1])} ${y(0)}Z" fill="${col}" opacity=".1"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>` : '') + (p.v == null ? '' : `<circle cx="${x(sel)}" cy="${y(p.v)}" r="5" fill="${col}" stroke="var(--bg)" stroke-width="2"/>`);
+  return `<div class="pick"><span>${p.name}: <b>${p.text}</b></span></div><svg viewBox="0 0 ${W} ${H + 16}" role="img" aria-label="Trend">${grid}
+    ${ref == null ? '' : `<path d="M0 ${y(ref)}H${w}" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/>`}${marks}
+    <text x="0" y="${H + 12}">${pts[0].short}</text><text x="${w}" y="${H + 12}" text-anchor="end">${pts.at(-1).short}</text>
+    ${pts.map((_, k) => `<rect class="hit" data-sel="${where}" data-v="${k}" x="${x(k) - w / pts.length / 2}" width="${w / pts.length}" height="${H}" fill="transparent"/>`).join('')}</svg>
+    ${ref == null ? '' : `<p class="small muted">┄ ${refName}</p>`}`;
+}
+const spark = (pts, max, col, bars) => { const w = 72, h = 24, x = k => bars ? k * w / pts.length : 2 + k * (w - 4) / Math.max(1, pts.length - 1), y = v => 2 + (1 - v / max) * (h - 4);
+  const known = pts.map((v, k) => [v, k]).filter(([v]) => v != null);
+  return `<svg width="${w}" height="${h}" aria-hidden="true">${bars ? pts.map((v, k) => `<rect x="${x(k)}" y="${v ? y(v) : h - 3}" width="${Math.max(1.5, w / pts.length - 1.5)}" height="${v ? h - 2 - y(v) : 1}" fill="${v ? col : 'var(--muted)'}"/>`).join('')
+    : known.length < 2 ? '' : `<polyline points="${known.map(([v, k]) => x(k) + ',' + y(v)).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round"/>`}</svg>` };
+
+/** Days as squares, weeks as columns, and what each weekday adds up to at the end of its row. */
+function pattern(where, hs, from, avoid) {
+  const size = 13, step = 16, col0 = Math.floor((from - wd(from)) / 7), columns = Math.floor((LAST - wd(LAST) - (from - wd(from))) / 7) + 1;
+  const sel = Math.max(from, S.sel[where] ?? LAST); let cells = '', months = '', lastLabel = -9;
+  for (let i = from; i < N; i++) {
+    const c = (i - wd(i) - (from - wd(from))) / 7, r = sum(hs, i, i), x = c * step + 1, y = 16 + wd(i) * step;
+    if (at(i).getUTCDate() === 1 && c - lastLabel > 2 && c < columns - 1) { months += `<text x="${x}" y="10">${fmt(i, { month:'short' })}</text>`; lastLabel = c }
+    const share = avoid ? 0 : r.part / r.due, level = share === 0 ? 0 : Math.max(22, Math.ceil(share * 4) * 25);
+    const fill = !r.due ? 'none' : avoid ? (r.n ? 'var(--error)' : 'color-mix(in srgb,var(--c) 22%,var(--bg))') : level ? `color-mix(in srgb,var(--c) ${level}%,var(--bg))` : 'var(--line)';
+    cells += `<rect class="hit" data-sel="${where}" data-v="${i}" x="${x}" y="${y}" width="${size}" height="${size}" rx="3" fill="${fill}" pointer-events="all" stroke="${i === sel ? 'var(--on)' : r.due ? 'none' : 'var(--line)'}" stroke-width="${i === sel ? 2 : 1}"/>`;
+  }
+  const rows = DAYS.map((_, d) => { const r = { due:0, part:0, n:0 }; for (let i = from; i < N; i++) if (wd(i) === d) { const s = sum(hs, i, i); r.due += s.due; r.part += s.part; r.n += s.n } return r });
+  const value = r => avoid ? r.n : r.due ? pct(r) : null, top = avoid ? Math.max(1, ...rows.map(r => r.n)) : 100;
+  const known = rows.map(value).filter(v => v != null), mark = avoid ? Math.max(...known) : Math.min(...known), col = avoid ? 'var(--error)' : 'var(--c)';
+  const side = rows.map((r, d) => { const v = value(r), y = 16 + d * step; return `<text x="0" y="${y + 11}">${DAYS[d][0]}</text>${v == null ? '' : `<rect x="13" y="${y + 1}" width="${Math.max(1, v / top * 38)}" height="11" rx="2" fill="${col}" opacity="${v === mark ? 1 : .45}"/><text x="82" y="${y + 11}" text-anchor="end" ${v === mark ? 'style="font-weight:700;fill:var(--on)"' : ''}>${v}${avoid ? '×' : '%'}</text>`}` }).join('');
+  const s = sum(hs, sel, sel), h = hs[0];
+  const text = !s.due ? (sel === LAST ? 'still open' : 'not scheduled') : avoid ? (s.n ? `happened ${s.n}×` : 'without') : hs.length > 1 ? `${s.done} of ${s.due} done` : h.type === 'amount' ? `${s.n} pages` : h.type === 'checklist' ? `${Math.round(s.part * 4)} of 4 steps` : s.done ? 'done' : 'missed';
+  return `<div class="pick"><span>${fmt(sel, { weekday:'short', day:'numeric', month:'short' })}: <b>${text}</b></span>${where === 'dayAll' ? '<button class="link">Open day</button>' : ''}</div>
+    <div class="pattern"><div class="scroll"><svg width="${columns * step + 2}" height="${16 + 7 * step}">${months}${cells}</svg></div><svg width="84" height="${16 + 7 * step}" style="flex:none" role="img" aria-label="By weekday">${side}</svg></div>`;
+}
+
+const periodChips = () => `<div class="chips">${Object.entries(PERIODS).map(([k, [n]]) => `<button class="chip" data-period="${k}" aria-pressed="${S.period === k}">${n}</button>`).join('')}</div>`;
+const meter = (name, value, share) => `<div class="meter"><div><span>${name}</span><span class="muted">${value}</span></div><div class="track"><i style="width:${Math.min(1, share) * 100}%"></i></div></div>`;
+const before = (hs, from) => { const n = PERIODS[S.period][1]; return n && Math.min(...hs.map(h => h.from)) <= from - n ? sum(hs, from - n, from - 1) : null };
+
+function drawAll() {
+  const shown = HABITS.filter(h => !S.cat || h.cat === S.cat), hs = shown.filter(h => h.type !== 'avoid'), bad = shown.filter(h => h.type === 'avoid');
+  const from = start(Math.min(...hs.map(h => h.from))), now = sum(hs, from, LAST), was = before(hs, from), all = buckets(from), p = now.due >= 7 ? pct(now) : null;
+  const pts = all.map((b, k) => { const r = steady(hs, b, all, k); return { ...b, v:pct(r), text:r.due ? pct(r) + '%' : 'nothing due' } });
+  const list = hs.map(h => { const f = start(h.from), r = sum([h], f, LAST), w = before([h], f), v = r.due < 7 ? null : pct(r); return { h, r, v, d:w && v != null ? v - pct(w) : null } }).sort((a, b) => (b.v ?? -1) - (a.v ?? -1));
+  const ch = d => d == null ? '' : d ? `${d > 0 ? '▲' : '▼'} ${Math.abs(d)}` : '=';
+  const el = document.getElementById('all'); el.style.setProperty('--c', S.cat ? `var(--${COLORS[S.cat]})` : 'var(--saffron)');
+  el.innerHTML = `<div class="bar"><span>←</span></div><div class="head"><div class="title">Statistics</div>${periodChips()}
+    <div class="chips">${[null, ...Object.keys(COLORS)].map(c => `<button class="chip" data-cat="${c ?? ''}" style="${c ? `--k:var(--${COLORS[c]})` : ''}" aria-pressed="${S.cat === c}">${c ?? 'All'}</button>`).join('')}</div></div>
+    <div class="sec"><div class="hero"><b>${p == null ? `${now.done} of ${now.due}` : p + '%'}</b><span class="muted">${change(p, was && pct(was), ' points')}</span></div>
+    ${trend('trendAll', pts, { ref:was && pct(was), refName:was && `${pct(was)}% in the ${PERIODS[S.period][0].replace('1 ', '')} before` })}</div>
+    <div class="sec"><h3>Pattern</h3>${pattern('dayAll', hs, from)}</div>
+    <div class="sec"><h3>Habits</h3>${list.map(({ h, r, v, d }) => `<button class="row" data-habit="${HABITS.indexOf(h)}"><span>${h.name}</span>${spark(all.map((b, k) => b.b < h.from ? null : pct(steady([h], b, all, k))), 100, color(h))}<span class="num">${v == null ? '<span class="muted small">' + r.done + ' of ' + r.due + '</span>' : v + '%'}</span><span class="ch">${ch(d)}</span></button>`).join('')}</div>
+    ${bad.length ? `<div class="sec"><h3><span style="color:var(--error)">⊘</span> To avoid</h3>${bad.map(h => { const f = start(h.from), n = sum([h], f, LAST).n, w = before([h], f), counts = all.map(b => sum([h], b.a, b.b).n); return `<button class="row" data-habit="${HABITS.indexOf(h)}"><span>${h.name}</span>${spark(counts, Math.max(...counts, 1), 'var(--error)', true)}<span class="num">${n}×</span><span class="ch">${ch(w && n - w.n)}</span></button>` }).join('')}</div>` : ''}`;
+}
+
+function streaks(h) {
+  let run = 0, best = 0;
+  for (let i = h.from; i < N; i++) { const d = h.days[i]; if (!d) continue; if (h.type === 'avoid' ? (i === LAST && !d.n ? null : !d.n) : d.done) best = Math.max(best, ++run); else if (i !== LAST || d.n && h.type === 'avoid') run = 0 }
+  return [run, best];
+}
+function calendar(h) {
+  const t = at(LAST), first = Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - S.month, 1), i0 = LAST - (TODAY - first) / DAY, len = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() - S.month + 1, 0)).getUTCDate();
+  let html = DAYS.map(d => `<span class="muted">${d[0]}</span>`).join('') + '<i></i>'.repeat(((wd(i0) % 7) + 7) % 7);
+  for (let k = 0; k < len; k++) { const i = i0 + k, d = h.days[i]; html += `<i class="${i > LAST || !d ? 'off' : h.type === 'avoid' ? (d.n ? 'bad' : 'clean') : d.done ? 'done' : 'open'}">${k + 1}</i>` }
+  return `<div class="monthbar"><button data-month="1" aria-label="Previous month">‹</button><h3>${new Date(first).toLocaleDateString('en-GB', { month:'long', year:'numeric', timeZone:'UTC' })}</h3><button data-month="-1" aria-label="Next month" ${S.month ? '' : 'disabled style="opacity:.3"'}>›</button></div><div class="cal ${h.type}">${html}</div>`;
+}
+function drawOne() {
+  const h = S.habit, avoid = h.type === 'avoid', from = start(h.from), now = sum([h], from, LAST), was = before([h], from), all = buckets(from), p = now.due >= 7 ? pct(now) : null, [run, best] = streaks(h);
+  const month = sum([h], LAST - at(LAST).getUTCDate() + 1, LAST).done; let chart;
+  if (avoid) { const counts = all.map(b => sum([h], b.a, b.b).n), top = Math.max(2, ...counts); chart = trend('trendOne', all.map((b, k) => ({ ...b, v:counts[k], text:counts[k] + '×' })), { max:top + top % 2, unit:'×', bars:true, col:'var(--error)' }) }
+  else if (h.type === 'amount') chart = trend('trendOne', all.map((b, k) => { const r = steady([h], b, all, k), v = r.n / r.due; return { ...b, v, text:`${v.toFixed(1)} pages a day` } }), { max:30, unit:'', ref:h.target, refName:'Target: 20 pages a day' });
+  else chart = trend('trendOne', all.map((b, k) => { const r = steady([h], b, all, k); return { ...b, v:b.b < h.from ? null : pct(r), text:r.due ? pct(r) + '%' : 'nothing due' } }), { ref:was && pct(was), refName:was && `${pct(was)}% in the ${PERIODS[S.period][0].replace('1 ', '')} before` });
+  const hero = avoid ? now.n + '×' : p == null ? `${now.done} of ${now.due}` : p + '%';
+  const diff = avoid ? (was ? now.n === was.n ? 'same as before' : `${Math.abs(now.n - was.n)} ${now.n < was.n ? 'fewer' : 'more'} than before` : '') : change(p, was && pct(was), ' points');
+  const about = { once:h.only ? 'Sat, Sun, Mon, Tue, Wed' : 'Every day', amount:'20 pages a day · every day', checklist:'4 steps · every day', avoid:'<span style="color:var(--error)">⊘</span> To avoid' }[h.type];
+  const el = document.getElementById('one'); el.style.setProperty('--c', color(h));
+  el.innerHTML = `<div class="bar"><span>←</span><details class="menu"><summary aria-label="Menu">⋮</summary><div>Edit<br>Archive<br><span style="color:var(--error)">Delete</span></div></details></div>
+    <div class="head"><div class="title">${h.name}</div><p class="muted">${about} · ${h.cat}</p>
+    ${meter(avoid ? 'Days without' : 'Streak', `${run} ${run === 1 ? 'day' : 'days'} · longest ${best}`, best ? run / best : 0)}${h.goal ? meter('Goal', `${month} of ${h.goal} days this month`, month / h.goal) : ''}</div>
+    <div class="sec">${calendar(h)}</div>
+    <div class="sec">${periodChips().replace('margin-top', '')}<div class="hero" style="margin-top:8px"><b ${avoid ? 'style="color:var(--error)"' : ''}>${hero}</b><span class="muted">${diff}${h.type === 'amount' ? (diff ? ' · ' : '') + now.n.toLocaleString('en') + ' pages' : ''}</span></div>${chart}</div>
+    <div class="sec"><h3>Pattern</h3>${pattern('dayOne', [h], from, avoid)}</div>
+    ${h.steps ? `<div class="sec"><h3>Steps</h3>${h.steps.map(([n], k) => { const ds = h.days.slice(from).filter(Boolean), v = Math.round(ds.filter(d => d.s[k]).length / ds.length * 100); return [v, meter(n, v + '%', v / 100)] }).sort((a, b) => a[0] - b[0]).map(x => x[1]).join('')}</div>` : ''}
+    <div class="sec"><div class="monthbar"><h3>Notes</h3><button class="link" style="font-size:14px;width:auto">Add note</button></div>${h.note ? `<p class="small muted">${h.note[0]}</p><p>${h.note[1]}</p><button class="link small">Show all ${h.notes}</button>` : ''}</div>`;
+}
+function draw() {
+  const scrolls = [...document.querySelectorAll('.scroll')].map(s => s.scrollLeft);
+  drawAll(); drawOne();
+  document.querySelectorAll('.scroll').forEach((s, k) => s.scrollLeft = S.keep ? scrolls[k] : s.scrollWidth); S.keep = false;
+  document.getElementById('types').innerHTML = [[0, 'Once a day'], [1, 'Amount'], [2, 'Checklist'], [6, 'To avoid']].map(([i, n]) => `<button class="chip" data-habit="${i}" aria-pressed="${S.habit === HABITS[i]}">${n}</button>`).join('');
+  for (const id of ['all', 'one']) { const el = document.getElementById(id), n = el.offsetHeight / 780; for (let k = 1; k < n; k++) el.insertAdjacentHTML('beforeend', `<span class="fold" style="top:${k * 780}px">${k}</span>`) }
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-sel],[data-period],[data-cat],[data-habit],[data-month]'); if (!t) return;
+  const d = t.dataset;
+  if (d.sel) { S.sel[d.sel] = +d.v; S.keep = true }
+  else if (d.period) { S.period = d.period; S.sel = {} }
+  else if (d.cat != null) { S.cat = d.cat || null; S.sel = {} }
+  else if (d.habit) { S.habit = HABITS[d.habit]; S.month = 0; delete S.sel.trendOne; delete S.sel.dayOne }
+  else { S.month = Math.max(0, S.month + +d.month); S.keep = true }
+  draw();
+});
+document.getElementById('dark').onchange = e => document.documentElement.dataset.theme = e.target.checked ? 'dark' : 'light';
+draw();
+</script>
+</body>
+</html>

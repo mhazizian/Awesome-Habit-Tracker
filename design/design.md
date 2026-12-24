@@ -10,6 +10,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - A short options menu: Statistics, Sort and show, Settings.
 - Habits to avoid look clearly different from the others, and one that happened looks negative (see "Habits to avoid").
 - A stronger reaction when something is ticked: option B, medium, of three (see "Tick reaction").
+- Shorter statistics with more charts and less text (see "Shorter statistics").
 - Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the week chart, or the options menu.
 - Five habit types, with checklists added later, and categories with a colour each.
 - Settings: the first day of the week, with Saturday as a choice, and the Jalali calendar.
@@ -115,6 +116,30 @@ Planned for batch 9, not built yet. Mockup: [tick-mockup.html](tick-mockup.html)
 - With "Hide finished" or "Unfinished first", the row stays about 0.6 s before it goes.
 - When animations are removed on the phone, only the final colours are shown.
 - Text on the tint and on the flash needs a contrast of at least 4.5, light and dark, for all ten colours.
+
+## Shorter statistics
+
+Planned for batch 9, not built yet. Mockup: [statistics-mockup.html](statistics-mockup.html). Once built, it replaces the lines above about periods, weekly and monthly bars, "After a miss" and perfect days.
+
+All habits, four sections:
+
+1. Result and trend: the percentage in large type with its change in points, and one line chart with the average of the period before as a dashed line. Weeks for 3 months, months for longer periods.
+2. Pattern: the grid of days, with a bar per weekday at the end of its row and the weakest one highlighted. Tapping a day offers "Open day".
+3. Habits, the best first: name, small trend line, percentage and change on one line. A tap opens the habit.
+4. To avoid: the same line with red bars and the number of times.
+
+The category chips of the Today screen filter the whole page. They replace the category section.
+
+One habit: the streak as a bar against the longest, and the goal if there is one; the calendar, which stays first because past days are corrected there; result and trend; pattern; the latest note with "Show all". Archive and delete move to a menu at the top.
+
+- Amounts and counts: the trend is the average per day in their own unit, with the target as the dashed line, so that an unfinished week does not look like a drop. The total stands beside the percentage.
+- Checklists: one more chart, a bar per step, the least checked first.
+- To avoid: red bars per week or month, days without against the longest, no percentage. The weekday with the most is highlighted.
+- Periods: 3 months, 1 year or everything. "4 weeks" goes, since four points show no trend.
+- A point with fewer than 7 scheduled days takes the week or month before along. A habit with fewer than 7 in the whole period shows "2 of 5" and no line.
+- Exact numbers appear when a chart is tapped. Screen readers need the same numbers.
+- Left out: the last 7 days (they are on the Today screen), a separate chart of months, "What changed", "After a miss", perfect days, the list of streaks, the best day, and most explanations.
+- Still to check when built: Persian, large text, and habits with a number of times a week or month, which the mockup does not show.
 
 ## Widgets
 
