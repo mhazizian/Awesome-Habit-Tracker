@@ -410,4 +410,23 @@ class HabitDatabaseTest {
         assertEquals(listOf(described), database.habitDao().habits().first())
         database.close()
     }
+
+    @Test
+    fun version10KeepsEverythingAndTakesTimesOfDay() = runTest {
+        val old = helper.createDatabase(10)
+        old.execSQL("INSERT INTO habits (id, name, weekdays, createdOn, description) VALUES (7, 'Walk', 127, '2026-12-01', 'In the park')")
+        old.execSQL("INSERT INTO completions (habitId, date) VALUES (7, '2026-12-22')")
+        old.close()
+        helper.runMigrationsAndValidate(11, emptyList()).close()
+
+        val database = HabitDatabase.open(context, name)
+        val walk = Habit(7, "Walk", DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 1), description = "In the park")
+        assertEquals(
+            Backup(listOf(walk), listOf(Completion(7, date.minusDays(1))), emptyList(), emptyList(), emptyList()),
+            database.backupDao().read(),
+        )
+        database.habitDao().update(walk.copy(dayPart = DayPart.MORNING))
+        assertEquals(DayPart.MORNING, database.habitDao().habits().first().single().dayPart)
+        database.close()
+    }
 }

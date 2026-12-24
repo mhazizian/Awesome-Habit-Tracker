@@ -133,8 +133,11 @@ private fun HabitsApp(
 
     DateChangeEffect(viewModel::refreshDate)
 
+    val backup by backupViewModel.state.collectAsStateWithLifecycle()
+
     // Blank for the moment it takes to read the saved habits.
     val loaded = state ?: return
+    LaunchedEffect(loaded.histories.isEmpty()) { if (loaded.histories.isNotEmpty()) backupViewModel.habitsSeen() }
     val shown = remember(loaded, options.category) { loaded.of(options.category) }
     fun find(habitId: Long?) = loaded.histories.find { it.habit.id == habitId }
     val open = find(openHabitId)
@@ -180,10 +183,10 @@ private fun HabitsApp(
         )
     } else if (open != null) {
         BackHandler { openHabitId = null }
-        val ids = remember(shown, options.order) {
+        val ids = remember(shown, options.order, options.byTime) {
             // Finishing a habit must not change what comes next, so where finished ones go is ignored here.
             val order = options.copy(finishedLast = false)
-            with(shown.today) { order.sort(scheduled) + order.sort(notScheduled) + archived }.map { it.id }
+            with(shown.today) { order.sort(scheduled) + order.copy(byTime = false).sort(notScheduled) + archived }.map { it.id }
         }
         val index = ids.indexOf(open.habit.id)
         key(open.habit.id) {
@@ -216,11 +219,12 @@ private fun HabitsApp(
         )
     } else if (showSettings) {
         BackHandler { showSettings = false }
-        val backup by backupViewModel.state.collectAsStateWithLifecycle()
         SettingsScreen(
             LocalAppSettings.current,
             loaded.date,
             onSettings,
+            options,
+            optionsStore::save,
             backup,
             with(backupViewModel) {
                 BackupActions(
@@ -296,6 +300,10 @@ private fun HabitsApp(
             timer = timer,
             newVersion = updates.announced,
             onDismissVersion = updateStore::dismiss,
+            backup = backup,
+            copyActions = CopyActions(
+                backupViewModel::startWeekly, backupViewModel::closeReminder, backupViewModel::messageShown, backupViewModel::noPicker,
+            ),
         )
     }
 }

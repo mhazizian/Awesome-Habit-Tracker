@@ -52,6 +52,7 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
             .put("maxTimes", it.maxTimes)
             .put("limitPeriod", it.limitPeriod.name)
             .put("description", it.description)
+            .put("dayPart", it.dayPart.name)
     })
     .put("completions", array(completions) {
         JSONObject().put("habit", it.habitId).put("date", it.date.toString()).put("amount", it.amount).put("target", it.target)
@@ -82,7 +83,7 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
         homeOptions?.let {
             put(
                 "home",
-                JSONObject().put("order", it.order.name).put("finishedLast", it.finishedLast).put("hideFinished", it.hideFinished).put("onlyDue", it.onlyDue)
+                JSONObject().put("order", it.order.name).put("finishedLast", it.finishedLast).put("byTime", it.byTime).put("hideFinished", it.hideFinished).put("onlyDue", it.onlyDue)
                     .put("compact", it.compact).put("showSquares", it.showSquares),
             )
         }
@@ -120,6 +121,7 @@ fun parseBackup(text: String): Backup = try {
                 limitPeriod = if (format < 5) LimitPeriod.WEEK else LimitPeriod.valueOf(getString("limitPeriod")),
                 // New in format 6.
                 description = if (format < 6) "" else getString("description"),
+                dayPart = if (format < 6) DayPart.ANY else DayPart.valueOf(getString("dayPart")),
             )
         },
         completions = root.list("completions") {
@@ -150,6 +152,7 @@ fun parseBackup(text: String): Backup = try {
             HomeOptions(
                 order = requireNotNull(HabitOrder.of(getString("order"))),
                 finishedLast = if (format < 6) true else getBoolean("finishedLast"),
+                byTime = if (format < 6) true else getBoolean("byTime"),
                 hideFinished = getBoolean("hideFinished"),
                 onlyDue = getBoolean("onlyDue"),
                 compact = getBoolean("compact"),

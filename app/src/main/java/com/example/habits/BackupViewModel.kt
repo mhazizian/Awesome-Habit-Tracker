@@ -40,6 +40,12 @@ data class BackupState(
     val lastCopy: LocalDate? = null,
     /** The last weekly copy could not be written, such as when the folder is gone. */
     val copyFailed: Boolean = false,
+    /** When the first habit was seen on this phone. */
+    val since: LocalDate? = null,
+    /** There was an export, an import or a weekly copy, so the user knows about them and has a file. */
+    val hasCopy: Boolean = false,
+    /** The user closed the line about it. */
+    val reminderClosed: Boolean = false,
     /** What an import replaced is still there. */
     val canUndoImport: Boolean = false,
     val busy: Boolean = false,
@@ -47,6 +53,10 @@ data class BackupState(
     val pending: PendingImport? = null,
     @get:StringRes val message: Int? = null,
 )
+
+/** Whether to say on the Today screen that there is no copy: after two weeks, until there is one or it was closed. */
+fun BackupState.needsReminder(today: LocalDate): Boolean =
+    (!weekly || copyFailed) && !hasCopy && !reminderClosed && since != null && today >= since.plusDays(14)
 
 /** Whether a weekly copy is due. A last copy in the future means that the clock was wrong. */
 fun copyIsDue(last: LocalDate?, today: LocalDate): Boolean = last == null || today >= last.plusDays(7) || today < last
@@ -66,6 +76,9 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
         folderName = preferences.getString(FOLDER_NAME, null).orEmpty(),
         lastCopy = preferences.getString(LAST_COPY, null)?.let(LocalDate::parse),
         copyFailed = preferences.getBoolean(FAILED, false),
+        since = preferences.getString(SINCE, null)?.let(LocalDate::parse),
+        hasCopy = preferences.getBoolean(HAS_COPY, false) || preferences.contains(LAST_COPY),
+        reminderClosed = preferences.getBoolean(REMINDER_CLOSED, false),
         canUndoImport = beforeImport.exists(),
     )
 
@@ -74,6 +87,20 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
         val document = DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
         app.contentResolver.query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
             ?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
+    }
+
+    /** Call when there are habits. */
+    fun habitsSeen() {
+        if (current.value.since != null) return
+        preferences.edit { putString(SINCE, LocalDate.now().toString()) }
+        showStored()
+    }
+
+    fun closeReminder() = remember(REMINDER_CLOSED)
+
+    private fun remember(key: String) {
+        preferences.edit { putBoolean(key, true) }
+        showStored()
     }
 
     fun noPicker() = current.update { it.copy(message = R.string.no_file_app) }
@@ -106,6 +133,7 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
 
     fun export(file: Uri) = run(R.string.export_failed) {
         write(file, json())
+        remember(HAS_COPY)
         current.update { it.copy(message = R.string.exported) }
     }
 
@@ -172,6 +200,7 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
             NotificationManagerCompat.from(app).cancelAll()
             pending.backup.settings?.let(app.settings::save)
             pending.backup.homeOptions?.let(app.homeOptions::save)
+            if (!pending.undo) remember(HAS_COPY)
             current.update { it.copy(canUndoImport = true, message = if (pending.undo) R.string.import_undone else R.string.imported) }
         }
     }
@@ -189,12 +218,17 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
         }
         showStored()
         copy()
+        current.update { it.copy(message = R.string.weekly_started) }
     }
 
     /** The copies made so far stay in the folder. */
     fun stopWeekly() {
         stopUsingFolder()
-        preferences.edit { clear() }
+        val copied = current.value.hasCopy
+        preferences.edit {
+            for (key in listOf(FOLDER, FOLDER_NAME, LAST_COPY, FAILED)) remove(key)
+            putBoolean(HAS_COPY, copied)
+        }
         showStored()
     }
 
@@ -263,6 +297,9 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
         private const val FOLDER_NAME = "folderName"
         private const val LAST_COPY = "lastCopy"
         private const val FAILED = "failed"
+        private const val SINCE = "since"
+        private const val HAS_COPY = "hasCopy"
+        private const val REMINDER_CLOSED = "reminderClosed"
         private const val FOLDER_ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
     }
 }

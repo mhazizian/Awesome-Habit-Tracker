@@ -53,6 +53,9 @@ data class Step(val id: Long, val name: String) : java.io.Serializable // so tha
 /** The stored names are permanent. */
 enum class LimitPeriod { DAY, WEEK, MONTH }
 
+/** The time of day for a habit, in the order of the Today screen. The stored names are permanent. */
+enum class DayPart { MORNING, AFTERNOON, EVENING, ANY }
+
 /** The stored names are permanent. */
 enum class GoalPeriod { WEEK, MONTH, YEAR }
 
@@ -83,6 +86,7 @@ data class Habit(
     @ColumnInfo(defaultValue = "WEEK") val limitPeriod: LimitPeriod = LimitPeriod.WEEK,
     /** One line in the user's own words, or empty. */
     @ColumnInfo(defaultValue = "") val description: String = "",
+    @ColumnInfo(defaultValue = "ANY") val dayPart: DayPart = DayPart.ANY,
 )
 
 /** The colour of a category. It stays when the category has no habits left, in case the name is used again. */
@@ -510,7 +514,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class, Reminder::class,
         Note::class, Pause::class,
     ],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -520,6 +524,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @ColumnTypeConverters(Converters::class)

@@ -449,4 +449,15 @@
 
     <string name="finished_last">تمام‌شده‌ها در پایین</string>
     <string name="description_optional">توضیح (اختیاری)</string>
+
+    <string name="time_of_day">زمان روز</string>
+    <string name="part_morning">صبح</string>
+    <string name="part_afternoon">بعدازظهر</string>
+    <string name="part_evening">شب</string>
+    <string name="part_any">هر زمان</string>
+    <string name="group_by_time">گروه‌بندی بر اساس زمان روز</string>
+    <string name="group_by_time_help">وقتی برای عادتی زمان تعیین کنید، عادت‌های صبح، بعدازظهر و شب در صفحهٔ امروز جدا نشان داده می‌شوند.</string>
+    <string name="no_copy">عادت‌های شما فقط روی این گوشی است. اگر آن را گم کنید، از دست می‌روند.</string>
+    <string name="copy_every_week">ذخیرهٔ هفتگی یک نسخه</string>
+    <string name="weekly_started">یک نسخه ذخیره شد و هر هفته نسخه‌ای تازه ذخیره می‌شود</string>
 </resources>

@@ -459,4 +459,15 @@
 
     <string name="finished_last">Finished at the bottom</string>
     <string name="description_optional">Description (optional)</string>
+
+    <string name="time_of_day">Time of day</string>
+    <string name="part_morning">Morning</string>
+    <string name="part_afternoon">Afternoon</string>
+    <string name="part_evening">Evening</string>
+    <string name="part_any">Any time</string>
+    <string name="group_by_time">Group by time of day</string>
+    <string name="group_by_time_help">Shows morning, afternoon and evening habits apart on Today, once you set a time in a habit.</string>
+    <string name="no_copy">Your habits are only on this phone. If you lose it, they are gone.</string>
+    <string name="copy_every_week">Save a weekly copy</string>
+    <string name="weekly_started">A copy was saved, and a new one follows every week</string>
 </resources>

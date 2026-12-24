@@ -187,6 +187,23 @@ class HabitProgressTest {
         assertEquals("Cd", names(HomeOptions(hideFinished = true)))
     }
 
+    @Test
+    fun `groups by time of day`() {
+        fun row(name: String, mark: DayMark, part: DayPart, type: HabitType = HabitType.ONCE) = HabitRow(0, name, listOf(mark), 0, type, dayPart = part)
+        val rows = listOf(
+            row("any", OPEN, DayPart.ANY), row("late", OPEN, DayPart.EVENING), row("walk", DONE, DayPart.MORNING),
+            row("tea", OPEN, DayPart.EVENING), row("snack", DayMark.CLEAN, DayPart.MORNING, HabitType.AVOID),
+        )
+        fun names(options: HomeOptions, of: List<HabitRow> = rows) =
+            options.groups(of).joinToString("; ") { (part, habits) -> "$part: " + habits.joinToString { it.name } }
+        // Nothing is left for the morning, so it goes down.
+        assertEquals("EVENING: late, tea; ANY: any; MORNING: snack, walk", names(HomeOptions()))
+        assertEquals("MORNING: walk, snack; EVENING: late, tea; ANY: any", names(HomeOptions(finishedLast = false)))
+        assertEquals("null: any, late, tea, snack, walk", names(HomeOptions(byTime = false)))
+        assertEquals("null: any", names(HomeOptions(), rows.take(1))) // no headings before a time was chosen
+        assertEquals(listOf("late", "tea", "any", "snack", "walk"), HomeOptions().sort(rows).map { it.name })
+    }
+
     private fun typed(type: HabitType, amounts: Map<Long, DayEntry.Amount>, target: Double = 8.0, createdOn: LocalDate = wednesday.minusDays(30)) =
         habitsState(
             listOf(habit(createdOn = createdOn).copy(type = type, target = target)),

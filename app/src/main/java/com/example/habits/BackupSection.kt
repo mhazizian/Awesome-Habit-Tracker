@@ -9,11 +9,15 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -21,6 +25,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -42,6 +47,35 @@ class BackupActions(
     val noPicker: () -> Unit,
 )
 
+private fun <I> ManagedActivityResultLauncher<I, *>.open(input: I, noPicker: () -> Unit) = try {
+    launch(input)
+} catch (_: ActivityNotFoundException) {
+    noPicker()
+}
+
+/** What the line on the Today screen can do. */
+class CopyActions(val startWeekly: (Uri) -> Unit, val close: () -> Unit, val messageShown: () -> Unit, val noPicker: () -> Unit)
+
+/** A quiet line on the Today screen, when nothing was ever saved outside this phone. */
+@Composable
+fun CopyBanner(state: BackupState, actions: CopyActions) {
+    val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(actions.startWeekly) }
+    HorizontalDivider()
+    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f).padding(top = 12.dp)) {
+            Text(stringResource(R.string.no_copy), style = MaterialTheme.typography.bodyLarge)
+            TextButton(
+                onClick = { folder.open(null, actions.noPicker) },
+                enabled = !state.busy,
+                contentPadding = PaddingValues(end = 12.dp),
+            ) { Text(stringResource(R.string.copy_every_week)) }
+        }
+        IconButton(onClick = actions.close) {
+            Icon(painterResource(R.drawable.ic_close), stringResource(R.string.dismiss), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
 /** Export, import and the weekly copy, as rows of the settings page. */
 @Composable
 fun BackupSection(state: BackupState, today: LocalDate, actions: BackupActions) {
@@ -50,11 +84,7 @@ fun BackupSection(state: BackupState, today: LocalDate, actions: BackupActions) 
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(actions.openImport) }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(actions.startWeekly) }
 
-    fun <I> ManagedActivityResultLauncher<I, *>.open(input: I) = try {
-        launch(input)
-    } catch (_: ActivityNotFoundException) {
-        actions.noPicker()
-    }
+    fun <I> ManagedActivityResultLauncher<I, *>.open(input: I) = open(input, actions.noPicker)
 
     Column(Modifier.padding(top = 18.dp, bottom = 6.dp)) {
         Column(Modifier.padding(horizontal = 24.dp)) { SectionTitle(stringResource(R.string.your_data)) }

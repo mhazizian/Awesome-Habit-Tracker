@@ -220,6 +220,8 @@ private fun NameArea(history: HabitHistory, onNext: (() -> Unit)?, onPrevious: (
         Text(
             (if (end == null) stringResource(R.string.since, start) else stringResource(R.string.date_range, start, end)).let {
                 if (habit.category.isEmpty()) it else stringResource(R.string.today_subtitle, it, habit.category.isolated())
+            }.let {
+                if (habit.dayPart == DayPart.ANY) it else stringResource(R.string.today_subtitle, it, stringResource(habit.dayPart.label))
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,

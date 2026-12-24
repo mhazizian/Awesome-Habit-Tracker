@@ -37,7 +37,7 @@ Batch 10, habits to avoid and reminders (2026-12-24), also in version 1.1: a lim
 
 Version 1.1 (2026-12-24): released on GitHub with batches 9 and 10, after a check on the S9 (Android 10) and the emulator (Android 17), including an update from 1.0 that kept its habits.
 
-Order and descriptions (2026-12-24) **[asked]**, for version 1.2: finished habits go to the bottom of Today, unless that is turned off; an optional line that describes a habit. Database version 10, backup format 6.
+Order and descriptions (2026-12-24) **[asked]**, for version 1.2: finished habits go to the bottom of Today, unless that is turned off; an optional line that describes a habit. Also for 1.2: habits in groups for morning, afternoon and evening, with a switch in Settings **[asked]**, and a line on Today when nothing was ever saved outside the phone. Database version 11, backup format 6.
 
 ## Next
 
@@ -51,7 +51,6 @@ No new batch is planned. Version 1.2 is built but not released. These parts of v
 
 ## Later, if wanted
 
-- Time of day: habits in groups for morning, afternoon and evening.
 - A weekly review: what went well, what slipped, and the notes of the week.
 - Measurements without a target, such as weight, as a line chart.
 

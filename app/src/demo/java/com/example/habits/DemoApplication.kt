@@ -1,5 +1,6 @@
 package com.example.habits
 
+import androidx.core.content.edit
 import androidx.room3.withWriteTransaction
 import java.time.DayOfWeek
 import java.time.DayOfWeek.FRIDAY
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 class DemoApplication : HabitsApplication() {
     override fun onCreate() {
         super.onCreate()
+        // The sample data is a year old, so the line about a copy shows at once.
+        getSharedPreferences("backup", MODE_PRIVATE).let { if (!it.contains("since")) it.edit { putString("since", LocalDate.now().minusYears(1).toString()) } }
         CoroutineScope(Dispatchers.IO).launch {
             addSampleData(database, LocalDate.now())
             addTypedSampleData(database, LocalDate.now())
@@ -26,6 +29,7 @@ class DemoApplication : HabitsApplication() {
             addChecklistSampleData(database, LocalDate.now())
             addLimitedSampleData(database, LocalDate.now())
             addSampleDescriptions(database)
+            addSampleTimes(database)
         }
     }
 }
@@ -168,6 +172,19 @@ private suspend fun addChecklistSampleData(database: HabitDatabase, today: Local
         }
     }
     dao.setPause(Pause(today.minusDays(43), today.minusDays(37)))
+}
+
+/** Also reaches sample data made before there were times of day. */
+private suspend fun addSampleTimes(database: HabitDatabase) = database.withWriteTransaction {
+    val dao = database.habitDao()
+    val habits = dao.habits().first()
+    if (habits.any { it.dayPart != DayPart.ANY }) return@withWriteTransaction
+    val parts = mapOf(
+        "Morning walk" to DayPart.MORNING, "Meditate" to DayPart.MORNING, "Morning routine" to DayPart.MORNING,
+        "Coffee after noon" to DayPart.AFTERNOON, "Practise piano" to DayPart.AFTERNOON,
+        "Read 20 minutes" to DayPart.EVENING, "No phone in bed" to DayPart.EVENING, "Evening routine" to DayPart.EVENING,
+    )
+    for (habit in habits) parts[habit.name]?.let { dao.update(habit.copy(dayPart = it)) }
 }
 
 /** Also reaches sample data made before descriptions existed. */

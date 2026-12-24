@@ -47,6 +47,8 @@ fun SettingsScreen(
     settings: AppSettings,
     today: LocalDate,
     onChange: (AppSettings) -> Unit,
+    options: HomeOptions,
+    onOptions: (HomeOptions) -> Unit,
     backup: BackupState,
     backupActions: BackupActions,
     pauses: List<Pause>,
@@ -127,6 +129,21 @@ fun SettingsScreen(
                 Switch(checked = jalali, onCheckedChange = null)
             }
             HorizontalDivider()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(options.byTime, role = Role.Switch) { onOptions(options.copy(byTime = it)) }
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.group_by_time), style = MaterialTheme.typography.bodyLarge)
+                    Help(stringResource(R.string.group_by_time_help))
+                }
+                Switch(checked = options.byTime, onCheckedChange = null)
+            }
+            HorizontalDivider()
             LanguagePicker(onLanguage)
             HorizontalDivider()
             PauseSection(pauses, today, pauseActions)
@@ -178,6 +195,8 @@ private fun SettingsScreenPreview() {
             AppSettings(),
             today,
             onChange = {},
+            options = HomeOptions(),
+            onOptions = {},
             backup = BackupState(weekly = true, folderName = "Documents/Habits", lastCopy = today.minusDays(3)),
             backupActions = BackupActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             pauses = listOf(Pause(today.minusDays(2), today.plusDays(5))),

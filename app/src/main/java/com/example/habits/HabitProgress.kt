@@ -269,6 +269,7 @@ data class HabitRow(
     /** Of something to avoid, up to the day on screen. */
     val limit: Limit? = null,
     val description: String = "",
+    val dayPart: DayPart = DayPart.ANY,
 ) {
     val mark get() = week.last()
 
@@ -348,6 +349,7 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>, v
             note = history.notes[day].orEmpty(),
             limit = history.limit(day),
             description = history.habit.description,
+            dayPart = history.habit.dayPart,
         )
         val (archived, active) = histories.partition { it.habit.archived }
         val (scheduled, notScheduled) = active.partition { it.isDue(day) }

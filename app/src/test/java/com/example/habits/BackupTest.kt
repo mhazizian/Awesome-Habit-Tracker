@@ -17,7 +17,7 @@ class BackupTest {
             Habit(7, "نوشیدن \"آب\", 2\n", everyDay, day.minusDays(3), type = HabitType.AMOUNT, target = 1.5, unit = "l", category = "Health"),
             Habit(3, "Walk", setOf(DayOfWeek.MONDAY), day.minusDays(9), archived = true, position = 1, pattern = Pattern(Rhythm.INTERVAL, 3, anchor = day.minusDays(5), endsOn = day.plusDays(9))),
             Habit(4, "Morning", everyDay, day.minusDays(1), position = 2, type = HabitType.CHECKLIST, target = 2.0, steps = listOf(Step(5, "Tea, hot"), Step(2, "نرمش")), goal = 20.0, goalPeriod = GoalPeriod.YEAR),
-            Habit(5, "Coffee", everyDay, day.minusDays(1), position = 3, type = HabitType.AVOID, maxTimes = 3, limitPeriod = LimitPeriod.MONTH, description = "Only \"decaf\" after noon"),
+            Habit(5, "Coffee", everyDay, day.minusDays(1), position = 3, type = HabitType.AVOID, maxTimes = 3, limitPeriod = LimitPeriod.MONTH, description = "Only \"decaf\" after noon", dayPart = DayPart.AFTERNOON),
         ),
         completions = listOf(Completion(7, day.minusDays(2), 0.1, 1.5), Completion(7, day.minusDays(1), 2.0, 1.5), Completion(4, day, 1.0, 2.0, setOf(5))),
         skips = listOf(Skip(7, day)),
@@ -27,7 +27,7 @@ class BackupTest {
         notes = listOf(Note(7, day.minusDays(1), "a \"note\",\nin two lines")),
         pauses = listOf(Pause(day.minusDays(30), day.minusDays(20)), Pause(day.plusDays(3))),
         settings = AppSettings(weekStart = null, calendar = HabitCalendar.JALALI, summaryAt = LocalTime.of(20, 15)),
-        homeOptions = HomeOptions(HabitOrder.NAME, finishedLast = false, hideFinished = true, compact = true, showSquares = false),
+        homeOptions = HomeOptions(HabitOrder.NAME, finishedLast = false, byTime = false, hideFinished = true, compact = true, showSquares = false),
     )
 
     @Test
@@ -212,6 +212,16 @@ class BackupTest {
             toCsv(histories.take(1), day),
         )
         assertEquals(1 + 10, toCsv(histories.subList(1, 2), day).trim().lines().size)
+    }
+
+    @Test
+    fun `a missing copy is mentioned after two weeks`() {
+        val state = BackupState(since = day.minusDays(14))
+        assertTrue(state.needsReminder(day))
+        assertFalse(state.needsReminder(day.minusDays(1)))
+        assertTrue(state.copy(weekly = true, copyFailed = true).needsReminder(day)) // nothing was saved
+        assertFalse(BackupState().needsReminder(day))
+        for (settled in listOf(state.copy(weekly = true), state.copy(hasCopy = true), state.copy(reminderClosed = true))) assertFalse(settled.needsReminder(day))
     }
 
     @Test

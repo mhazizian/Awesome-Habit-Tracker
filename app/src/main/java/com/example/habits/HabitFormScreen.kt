@@ -93,6 +93,7 @@ fun HabitFormScreen(
     val locale = LocalConfiguration.current.locales[0]
     var name by rememberSaveable { mutableStateOf(habit?.name.orEmpty()) }
     var description by rememberSaveable { mutableStateOf(habit?.description.orEmpty()) }
+    var dayPart by rememberSaveable { mutableStateOf(habit?.dayPart ?: DayPart.ANY) }
     var type by rememberSaveable { mutableStateOf(habit?.type ?: HabitType.ONCE) }
     var target by rememberSaveable {
         mutableStateOf(habit?.takeIf { it.hasTarget }?.let { editableAmount(it.target, locale) }.orEmpty())
@@ -125,6 +126,7 @@ fun HabitFormScreen(
     val draft = (habit ?: Habit(name = "", weekdays = weekdays, createdOn = startDate)).copy(
         name = name,
         description = description,
+        dayPart = dayPart,
         type = type,
         createdOn = startDate,
         category = group,
@@ -246,6 +248,7 @@ fun HabitFormScreen(
                     Help(stringResource(R.string.habit_days_from_today))
                 }
             }
+            DayPartPicker(dayPart, onChange = { dayPart = it })
             if (type != HabitType.AVOID) {
                 GoalPicker(goal, { goal = it }, goalPeriod, { goalPeriod = it }, type, unit, isError = goalAmount == null)
             } else {
@@ -479,6 +482,24 @@ private fun RhythmPicker(selected: Rhythm, onChange: (Rhythm) -> Unit) {
                 }
                 HabitsChip(stringResource(name), rhythm == selected) { onChange(rhythm) }
             }
+        }
+    }
+}
+
+@get:StringRes
+val DayPart.label get() = when (this) {
+    DayPart.MORNING -> R.string.part_morning
+    DayPart.AFTERNOON -> R.string.part_afternoon
+    DayPart.EVENING -> R.string.part_evening
+    DayPart.ANY -> R.string.part_any
+}
+
+@Composable
+private fun DayPartPicker(selected: DayPart, onChange: (DayPart) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.time_of_day), style = MaterialTheme.typography.titleSmall)
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (part in listOf(DayPart.ANY) + (DayPart.entries - DayPart.ANY)) HabitsChip(stringResource(part.label), part == selected) { onChange(part) }
         }
     }
 }

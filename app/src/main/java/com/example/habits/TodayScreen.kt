@@ -130,6 +130,8 @@ fun TodayScreen(
     timer: HabitTimer? = null,
     newVersion: String? = null,
     onDismissVersion: (String) -> Unit = {},
+    backup: BackupState = BackupState(),
+    copyActions: CopyActions? = null,
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
     /** The habit whose amount is being entered, or whose checklist is open. */
@@ -146,6 +148,13 @@ fun TodayScreen(
             val result = snackbar.showSnackbar(UndoVisuals(message, resources.getString(R.string.undo), onNote))
             if (result == SnackbarResult.ActionPerformed) undo()
         }
+    }
+
+    val message = backup.message
+    LaunchedEffect(message) {
+        if (message == null || copyActions == null) return@LaunchedEffect
+        snackbar.showSnackbar(resources.getString(message))
+        copyActions.messageShown()
     }
 
     val ticks = remember { Ticks(scope) }
@@ -184,7 +193,9 @@ fun TodayScreen(
         showUndo(resources.getString(message, habit.name.isolated())) { actions.setArchived(habit.id, !archived) }
     }
 
-    val scheduled = options.sort(state.scheduled, ticks::isFinished).filter { options.shows(it, ticks::isFinished) }
+    val groups = options.groups(state.scheduled, ticks::isFinished)
+        .map { (part, rows) -> part to rows.filter { options.shows(it, ticks::isFinished) } }.filter { it.second.isNotEmpty() }
+    val scheduled = groups.flatMap { it.second }
     val hidden = state.scheduled.size - scheduled.size
 
     // The list would otherwise follow the row at its top, also when that one was just finished and goes to the bottom.
@@ -256,6 +267,10 @@ fun TodayScreen(
                 item(key = "pause") { PauseBanner(pause, onEnd = { actions.endPause(pause) }.takeIf { state.date == state.today }) }
             }
             if (newVersion != null) item(key = "update") { UpdateBanner(newVersion, onDismiss = { onDismissVersion(newVersion) }) }
+            // One line of news is enough.
+            else if (copyActions != null && !state.isEmpty && state.date == state.today && backup.needsReminder(state.today)) {
+                item(key = "copy") { CopyBanner(backup, copyActions) }
+            }
             if (!state.isEmpty && options.showSquares) item { Week(state, bounces, onOpenDay, onOpenStatistics) }
             if (categories.isNotEmpty()) {
                 item { CategoryFilter(categories, options.category) { onOptions(options.copy(category = it)) } }
@@ -270,7 +285,10 @@ fun TodayScreen(
                     )
                 }
             }
-            items(scheduled, key = { it.id }) { HabitItem(it, scheduled = true) }
+            for ((part, rows) in groups) {
+                if (part != null) item(key = part.name) { PartHeading(part, Modifier.animateItem()) }
+                items(rows, key = { it.id }) { HabitItem(it, scheduled = true) }
+            }
             if (hidden > 0) {
                 item(key = "hidden") {
                     HorizontalDivider()
@@ -297,7 +315,7 @@ fun TodayScreen(
                     )
                 }
                 // Nothing is finished or unfinished here.
-                val order = options.copy(finishedLast = false)
+                val order = options.copy(finishedLast = false, byTime = false)
                 items(order.sort(state.notScheduled), key = { it.id }) { HabitItem(it, scheduled = false) }
             }
             if (state.archived.isNotEmpty()) {
@@ -679,6 +697,17 @@ private fun HabitListRow(
             }
         }
     } }
+}
+
+@Composable
+private fun PartHeading(part: DayPart, modifier: Modifier) = Column(modifier) {
+    HorizontalDivider()
+    Text(
+        stringResource(part.label),
+        Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.titleSmall,
+    )
 }
 
 /** @param onNote null when there is nothing to write about */
