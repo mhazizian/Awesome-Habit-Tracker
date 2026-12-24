@@ -39,12 +39,14 @@ Version 1.1 (2026-12-24): released on GitHub with batches 9 and 10, after a chec
 
 Order and descriptions (2026-12-24) **[asked]**, for version 1.2: finished habits go to the bottom of Today, unless that is turned off; an optional line that describes a habit. Also for 1.2: habits in groups for morning, afternoon and evening, with a switch in Settings **[asked]**, and a line on Today when nothing was ever saved outside the phone. Database version 11, backup format 6.
 
+Version 1.2 (2026-12-24): released on GitHub, after a check on the S9 (Android 10) and the emulator (Android 17), including an update from 1.1 that kept its habits. Both widgets were also seen with a limit and in Persian, where the order of their texts was fixed. The widget fix itself was seen only on the emulator. The MIT license was added just after the tag.
+
 ## Next
 
 No new batch is planned. These parts were built but not seen working on a phone:
 
 - A reminder that comes back an hour after "In 1 hour", and that button in Persian. The alarm was planned for the right time, but nobody waited for it.
-- The automatic update check on the next day, and the line on Today about a new version. The release of 1.2 shows both on a phone that still has 1.1.
+- The automatic update check on the next day, and the line on Today about a new version. A phone that still has 1.1 can show both now that 1.2 is out.
 - How the vibration feels, which only the user can judge.
 
 ## Later, if wanted
