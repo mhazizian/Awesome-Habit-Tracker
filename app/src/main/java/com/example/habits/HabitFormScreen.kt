@@ -92,6 +92,7 @@ fun HabitFormScreen(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     var name by rememberSaveable { mutableStateOf(habit?.name.orEmpty()) }
+    var description by rememberSaveable { mutableStateOf(habit?.description.orEmpty()) }
     var type by rememberSaveable { mutableStateOf(habit?.type ?: HabitType.ONCE) }
     var target by rememberSaveable {
         mutableStateOf(habit?.takeIf { it.hasTarget }?.let { editableAmount(it.target, locale) }.orEmpty())
@@ -123,6 +124,7 @@ fun HabitFormScreen(
 
     val draft = (habit ?: Habit(name = "", weekdays = weekdays, createdOn = startDate)).copy(
         name = name,
+        description = description,
         type = type,
         createdOn = startDate,
         category = group,
@@ -183,7 +185,10 @@ fun HabitFormScreen(
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.headlineMedium,
             )
-            FormTextField(name, { name = it }, R.string.habit_name, Modifier.fillMaxWidth().focusRequester(nameFocus))
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                FormTextField(name, { name = it }, R.string.habit_name, Modifier.fillMaxWidth().focusRequester(nameFocus))
+                FormTextField(description, { description = it }, R.string.description_optional, Modifier.fillMaxWidth())
+            }
             TypePicker(type, typeLocked, onChange = { type = it })
             if (type == HabitType.COUNT || type == HabitType.AMOUNT) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

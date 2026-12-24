@@ -118,7 +118,7 @@ class TodayViewModel(
         if (color != null && category.isNotEmpty()) dao.setCategoryColor(CategoryColor(category, color))
     }
 
-    private fun Habit.trimmed() = copy(name = name.trim(), unit = unit.trim(), category = category.trim())
+    private fun Habit.trimmed() = copy(name = name.trim(), unit = unit.trim(), category = category.trim(), description = description.trim())
 
     fun setArchived(habit: Habit, archived: Boolean) {
         viewModelScope.launch { change(habit, habit.copy(archived = archived)) }

@@ -25,6 +25,7 @@ class DemoApplication : HabitsApplication() {
             addFlexibleSampleData(database, LocalDate.now())
             addChecklistSampleData(database, LocalDate.now())
             addLimitedSampleData(database, LocalDate.now())
+            addSampleDescriptions(database)
         }
     }
 }
@@ -167,6 +168,20 @@ private suspend fun addChecklistSampleData(database: HabitDatabase, today: Local
         }
     }
     dao.setPause(Pause(today.minusDays(43), today.minusDays(37)))
+}
+
+/** Also reaches sample data made before descriptions existed. */
+private suspend fun addSampleDescriptions(database: HabitDatabase) = database.withWriteTransaction {
+    val dao = database.habitDao()
+    val habits = dao.habits().first()
+    if (habits.any { it.description.isNotEmpty() }) return@withWriteTransaction
+    val descriptions = mapOf(
+        "Read 20 minutes" to "In bed, before the light goes out",
+        "Meditate" to "Ten slow breaths are enough on a busy day, and it does not matter where or when they are taken",
+        "نوشیدن آب" to "یک لیوان بعد از هر نماز",
+        "Coffee after noon" to "It keeps me awake",
+    )
+    for (habit in habits) descriptions[habit.name]?.let { dao.update(habit.copy(description = it)) }
 }
 
 /** Something to avoid that may happen now and then. Also reaches sample data made before limits existed. */

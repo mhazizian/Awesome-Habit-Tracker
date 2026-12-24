@@ -89,7 +89,6 @@
     <string name="sort_by">Sort by</string>
     <string name="order_own">My order</string>
     <string name="order_name">Name</string>
-    <string name="order_unfinished">Unfinished first</string>
     <string name="show">Show</string>
     <string name="hide_finished">Hide finished</string>
     <string name="only_due">Only what is due</string>
@@ -457,4 +456,7 @@
     <string name="calendar_help_limit">Tap a day to enter how often it happened. On red days it was more than the limit.</string>
     <string name="add_short_note">Add note</string>
     <string name="in_an_hour">In 1 hour</string>
+
+    <string name="finished_last">Finished at the bottom</string>
+    <string name="description_optional">Description (optional)</string>
 </resources>

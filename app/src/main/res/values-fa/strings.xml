@@ -85,7 +85,6 @@
     <string name="sort_by">ترتیب</string>
     <string name="order_own">ترتیب خودم</string>
     <string name="order_name">نام</string>
-    <string name="order_unfinished">اول انجام‌نشده‌ها</string>
     <string name="show">نمایش</string>
     <string name="hide_finished">پنهان کردن تمام‌شده‌ها</string>
     <string name="only_due">فقط برنامهٔ همان روز</string>
@@ -447,4 +446,7 @@
     <string name="calendar_help_limit">برای ثبت تعداد دفعات، روی روز بزنید. در روزهای قرمز از حد مجاز بیشتر شده است.</string>
     <string name="add_short_note">افزودن یادداشت</string>
     <string name="in_an_hour">یک ساعت بعد</string>
+
+    <string name="finished_last">تمام‌شده‌ها در پایین</string>
+    <string name="description_optional">توضیح (اختیاری)</string>
 </resources>

@@ -201,6 +201,9 @@ private fun NameArea(history: HabitHistory, onNext: (() -> Unit)?, onPrevious: (
             },
             style = MaterialTheme.typography.headlineMedium,
         )
+        if (habit.description.isNotEmpty()) {
+            Text(habit.description.isolated(), Modifier.padding(vertical = 4.dp), style = MaterialTheme.typography.bodyLarge)
+        }
         if (history.avoid) AvoidHeading(Modifier.padding(vertical = 4.dp))
         if (!history.avoid || habit.archived) Text(
             when {

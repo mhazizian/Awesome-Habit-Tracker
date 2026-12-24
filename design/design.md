@@ -59,6 +59,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - The app checks for a new version by itself only when asked to in Settings, at most once a day. It opens the release page in the browser, and neither downloads nor installs anything.
 - In percentages, today counts only once it is done. Archived habits count for the days they were active.
 - A skipped day neither breaks nor adds to a streak, and is left out of every count and percentage. A day is never both done and skipped, and only a day on which the habit is due can be skipped.
+- Finished habits, also skipped ones, go below those that are still open, in either order. "Finished at the bottom" in "Sort and show" turns that off. Habits to avoid are never finished, so they stay. When the row at the top of the screen goes, the list stays where it is instead of following it.
 - "Hide finished" also hides skipped habits: nothing is left to do for them.
 - On an earlier day, dots and streaks are shown as they stood on that day. Archived habits stay hidden there.
 - Choosing "Reorder" switches the sorting to the user's own order.
@@ -114,7 +115,7 @@ In `TickReaction.kt`. Mockup: [tick-mockup.html](tick-mockup.html), option B.
 - The last habit of the day: today's column in the week chart bounces once.
 - Taking something back, also with "Undo", only fades.
 - It plays only for what the user just did on this screen, not when scrolling or opening another day. After a swipe it starts once the row is back in place.
-- With "Hide finished" or "Unfinished first", the row stays about 0.75 s before it goes.
+- With "Finished at the bottom" or "Hide finished", the row stays about 0.75 s before it goes.
 - When animations are removed on the phone, only the final colours are shown.
 - Text on the tint and on the spreading colour (33%) has a contrast of at least 4.5, light and dark, for all ten colours, which a unit test checks. Grey text is full strength while the colour spreads.
 
@@ -149,7 +150,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 ## Today screen
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
-- Row: habit name, seven dots, streak, goal, the note of the day, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap.
+- Row: habit name, its description on one line, seven dots, streak, goal, the note of the day, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap; a long description is cut off here and shown in full on the habit's page. Compact rows leave it out.
 - Dots, oldest first: filled = done, ring = missed, dash = not scheduled, or not done when any day will do, small dot = skipped, outlined = the day on screen.
 - Streak counts scheduled days only, or weeks or months, with "2 of 3 this week" beside it. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.

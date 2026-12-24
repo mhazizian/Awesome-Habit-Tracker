@@ -17,7 +17,7 @@ class BackupTest {
             Habit(7, "نوشیدن \"آب\", 2\n", everyDay, day.minusDays(3), type = HabitType.AMOUNT, target = 1.5, unit = "l", category = "Health"),
             Habit(3, "Walk", setOf(DayOfWeek.MONDAY), day.minusDays(9), archived = true, position = 1, pattern = Pattern(Rhythm.INTERVAL, 3, anchor = day.minusDays(5), endsOn = day.plusDays(9))),
             Habit(4, "Morning", everyDay, day.minusDays(1), position = 2, type = HabitType.CHECKLIST, target = 2.0, steps = listOf(Step(5, "Tea, hot"), Step(2, "نرمش")), goal = 20.0, goalPeriod = GoalPeriod.YEAR),
-            Habit(5, "Coffee", everyDay, day.minusDays(1), position = 3, type = HabitType.AVOID, maxTimes = 3, limitPeriod = LimitPeriod.MONTH),
+            Habit(5, "Coffee", everyDay, day.minusDays(1), position = 3, type = HabitType.AVOID, maxTimes = 3, limitPeriod = LimitPeriod.MONTH, description = "Only \"decaf\" after noon"),
         ),
         completions = listOf(Completion(7, day.minusDays(2), 0.1, 1.5), Completion(7, day.minusDays(1), 2.0, 1.5), Completion(4, day, 1.0, 2.0, setOf(5))),
         skips = listOf(Skip(7, day)),
@@ -27,7 +27,7 @@ class BackupTest {
         notes = listOf(Note(7, day.minusDays(1), "a \"note\",\nin two lines")),
         pauses = listOf(Pause(day.minusDays(30), day.minusDays(20)), Pause(day.plusDays(3))),
         settings = AppSettings(weekStart = null, calendar = HabitCalendar.JALALI, summaryAt = LocalTime.of(20, 15)),
-        homeOptions = HomeOptions(HabitOrder.NAME, hideFinished = true, compact = true, showSquares = false),
+        homeOptions = HomeOptions(HabitOrder.NAME, finishedLast = false, hideFinished = true, compact = true, showSquares = false),
     )
 
     @Test
@@ -138,6 +138,35 @@ class BackupTest {
                 emptyList(),
                 notes = listOf(Note(7, monday, "early")),
                 pauses = listOf(Pause(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 12))),
+            ),
+            parseBackup(file),
+        )
+    }
+
+    /** Never change this text either. */
+    @Test
+    fun `files of format 5 can still be read`() {
+        val file = """{"app":"habits","format":5,"exportedOn":"2026-12-24",
+            "habits":[{"id":7,"name":"Coffee","weekdays":["MONDAY"],"start":"2026-12-01","archived":false,"position":0,
+            "type":"AVOID","target":1,"unit":"","category":"",
+            "schedule":{"rhythm":"WEEKDAYS","times":1,"monthDays":[],"calendar":"GREGORIAN"},
+            "steps":[],"goal":0,"goalPeriod":"MONTH","maxTimes":3,"limitPeriod":"DAY"}],
+            "completions":[{"habit":7,"date":"2026-12-21","amount":2,"target":1}],"skips":[],"pastSchedules":[],"categories":[],
+            "reminders":[],"notes":[],"pauses":[],
+            "home":{"order":"UNFINISHED_FIRST","hideFinished":false,"onlyDue":true,"compact":false,"showSquares":true}}"""
+        assertEquals(
+            Backup(
+                listOf(
+                    Habit(
+                        7, "Coffee", setOf(DayOfWeek.MONDAY), LocalDate.of(2026, 12, 1), type = HabitType.AVOID,
+                        maxTimes = 3, limitPeriod = LimitPeriod.DAY,
+                    ),
+                ),
+                listOf(Completion(7, LocalDate.of(2026, 12, 21), 2.0)),
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                homeOptions = HomeOptions(onlyDue = true),
             ),
             parseBackup(file),
         )

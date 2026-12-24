@@ -56,6 +56,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -186,6 +187,16 @@ fun TodayScreen(
     val scheduled = options.sort(state.scheduled, ticks::isFinished).filter { options.shows(it, ticks::isFinished) }
     val hidden = state.scheduled.size - scheduled.size
 
+    // The list would otherwise follow the row at its top, also when that one was just finished and goes to the bottom.
+    val shownIds = scheduled.map { it.id }
+    val lastIds = remember { arrayOf(shownIds) }
+    SideEffect {
+        if (shownIds != lastIds[0] && shownIds.toSet() == lastIds[0].toSet()) {
+            listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
+        }
+        lastIds[0] = shownIds
+    }
+
     val allDone = state.dueCount > 0 && state.doneCount == state.dueCount
     val wasAllDone = remember(state.date) { booleanArrayOf(allDone) }
     var bounces by remember { mutableIntStateOf(0) }
@@ -285,8 +296,8 @@ fun TodayScreen(
                         style = MaterialTheme.typography.titleSmall,
                     )
                 }
-                // Nothing is finished or unfinished here, so that order does not apply.
-                val order = if (options.order == HabitOrder.NAME) options else options.copy(order = HabitOrder.OWN)
+                // Nothing is finished or unfinished here.
+                val order = options.copy(finishedLast = false)
                 items(order.sort(state.notScheduled), key = { it.id }) { HabitItem(it, scheduled = false) }
             }
             if (state.archived.isNotEmpty()) {
@@ -616,6 +627,15 @@ private fun HabitListRow(
                             habit.name.isolated(),
                             color = if (happened) text.onErrorContainer else text.onBackground,
                             style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                    if (!compact && habit.description.isNotEmpty()) {
+                        Text(
+                            habit.description.isolated(),
+                            color = if (happened) text.onErrorContainer else text.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyMedium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     if (!compact) DotsAndStreak(habit)
@@ -1032,7 +1052,7 @@ private fun TodayScreenPreview() {
                 date = LocalDate.of(2026, 12, 23),
                 today = LocalDate.of(2026, 12, 23),
                 scheduled = listOf(
-                    HabitRow(1, "Read 20 minutes", listOf(done, done, open, done, done, done, open), 3),
+                    HabitRow(1, "Read 20 minutes", listOf(done, done, open, done, done, done, open), 3, description = "In bed, before the light goes out"),
                     HabitRow(4, "Stretch", listOf(done, done, done, open, done, done, DayMark.SKIPPED), 2),
                     HabitRow(
                         5, "Drink water", listOf(done, done, open, done, done, done, open), 3,

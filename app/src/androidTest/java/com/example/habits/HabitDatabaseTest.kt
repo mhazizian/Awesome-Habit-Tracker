@@ -388,4 +388,26 @@ class HabitDatabaseTest {
         assertEquals(listOf(limited), database.habitDao().habits().first())
         database.close()
     }
+
+    @Test
+    fun version9KeepsEverythingAndTakesDescriptions() = runTest {
+        val old = helper.createDatabase(9)
+        old.execSQL("INSERT INTO habits (id, name, weekdays, createdOn, type, maxTimes, limitPeriod) VALUES (7, 'Sweets', 127, '2026-12-01', 'AVOID', 3, 'MONTH')")
+        old.execSQL("INSERT INTO completions (habitId, date, amount) VALUES (7, '2026-12-22', 2)")
+        old.close()
+        helper.runMigrationsAndValidate(10, emptyList()).close()
+
+        val database = HabitDatabase.open(context, name)
+        val sweets = Habit(
+            7, "Sweets", DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 1), type = HabitType.AVOID, maxTimes = 3, limitPeriod = LimitPeriod.MONTH,
+        )
+        assertEquals(
+            Backup(listOf(sweets), listOf(Completion(7, date.minusDays(1), 2.0)), emptyList(), emptyList(), emptyList()),
+            database.backupDao().read(),
+        )
+        val described = sweets.copy(description = "Fruit instead")
+        database.habitDao().update(described)
+        assertEquals(listOf(described), database.habitDao().habits().first())
+        database.close()
+    }
 }

@@ -37,9 +37,11 @@ Batch 10, habits to avoid and reminders (2026-12-24), also in version 1.1: a lim
 
 Version 1.1 (2026-12-24): released on GitHub with batches 9 and 10, after a check on the S9 (Android 10) and the emulator (Android 17), including an update from 1.0 that kept its habits.
 
+Order and descriptions (2026-12-24) **[asked]**, for version 1.2: finished habits go to the bottom of Today, unless that is turned off; an optional line that describes a habit. Database version 10, backup format 6.
+
 ## Next
 
-No new batch is planned. These parts of version 1.1 were built but not seen working on a phone:
+No new batch is planned. Version 1.2 is built but not released. These parts of version 1.1 were built but not seen working on a phone:
 
 - Both widgets with a habit that has a limit.
 - The new texts of batch 10 in Persian: the limit in the form, "Add note", and "In 1 hour". Those on Today were seen on the emulator.

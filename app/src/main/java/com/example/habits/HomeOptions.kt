@@ -8,11 +8,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-enum class HabitOrder { OWN, NAME, UNFINISHED_FIRST }
+enum class HabitOrder {
+    OWN, NAME;
+
+    companion object {
+        /** Up to version 1.1 there was also UNFINISHED_FIRST, which is [HomeOptions.finishedLast] now. */
+        fun of(name: String?) = if (name == "UNFINISHED_FIRST") OWN else entries.find { it.name == name }
+    }
+}
 
 /** How the Today screen lists the habits. */
 data class HomeOptions(
     val order: HabitOrder = HabitOrder.OWN,
+    /** Finished habits go below those that are still open. */
+    val finishedLast: Boolean = true,
     val hideFinished: Boolean = false,
     val onlyDue: Boolean = false,
     val compact: Boolean = false,
@@ -22,10 +31,12 @@ data class HomeOptions(
     val category: String? = null,
 ) {
     /** [rows] come in the user's own order. */
-    fun sort(rows: List<HabitRow>, finished: (HabitRow) -> Boolean = HabitRow::finished): List<HabitRow> = when (order) {
-        HabitOrder.OWN -> rows
-        HabitOrder.NAME -> rows.sortedWith(compareBy(Collator.getInstance()) { it.name })
-        HabitOrder.UNFINISHED_FIRST -> rows.sortedBy(finished)
+    fun sort(rows: List<HabitRow>, finished: (HabitRow) -> Boolean = HabitRow::finished): List<HabitRow> {
+        val ordered = when (order) {
+            HabitOrder.OWN -> rows
+            HabitOrder.NAME -> rows.sortedWith(compareBy(Collator.getInstance()) { it.name })
+        }
+        return if (finishedLast) ordered.sortedBy(finished) else ordered
     }
 
     /** Skipped habits are finished too: there is nothing left to do for them. */
@@ -42,7 +53,8 @@ class HomeOptionsStore(context: Context) {
     private fun load(): HomeOptions {
         val default = HomeOptions()
         return HomeOptions(
-            order = HabitOrder.entries.find { it.name == preferences.getString("order", null) } ?: default.order,
+            order = HabitOrder.of(preferences.getString("order", null)) ?: default.order,
+            finishedLast = preferences.getBoolean("finishedLast", default.finishedLast),
             hideFinished = preferences.getBoolean("hideFinished", default.hideFinished),
             onlyDue = preferences.getBoolean("onlyDue", default.onlyDue),
             compact = preferences.getBoolean("compact", default.compact),
@@ -58,6 +70,7 @@ class HomeOptionsStore(context: Context) {
 
     private fun SharedPreferences.Editor.write(options: HomeOptions) {
         putString("order", options.order.name)
+        putBoolean("finishedLast", options.finishedLast)
         putBoolean("hideFinished", options.hideFinished)
         putBoolean("onlyDue", options.onlyDue)
         putBoolean("compact", options.compact)

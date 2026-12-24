@@ -38,7 +38,6 @@ fun OptionsSheet(options: HomeOptions, onOptions: (HomeOptions) -> Unit, onReord
                         val label = when (order) {
                             HabitOrder.OWN -> R.string.order_own
                             HabitOrder.NAME -> R.string.order_name
-                            HabitOrder.UNFINISHED_FIRST -> R.string.order_unfinished
                         }
                         HabitsChip(stringResource(label), order == options.order) { onOptions(options.copy(order = order)) }
                     }
@@ -47,7 +46,8 @@ fun OptionsSheet(options: HomeOptions, onOptions: (HomeOptions) -> Unit, onReord
             TextButton(onClick = onReorder, modifier = Modifier.padding(start = 12.dp, bottom = 12.dp)) {
                 Text(stringResource(R.string.change_order))
             }
-            Column(Modifier.padding(horizontal = 24.dp)) { SectionTitle(stringResource(R.string.show)) }
+            Option(R.string.finished_last, options.finishedLast) { onOptions(options.copy(finishedLast = it)) }
+            Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) { SectionTitle(stringResource(R.string.show)) }
             Option(R.string.hide_finished, options.hideFinished) { onOptions(options.copy(hideFinished = it)) }
             Option(R.string.only_due, options.onlyDue) { onOptions(options.copy(onlyDue = it)) }
             Option(R.string.compact_rows, options.compact) { onOptions(options.copy(compact = it)) }

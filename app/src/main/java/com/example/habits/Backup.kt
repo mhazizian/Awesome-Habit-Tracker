@@ -25,7 +25,7 @@ data class Backup(
 class BackupException(val newer: Boolean, cause: Throwable? = null) : Exception(cause)
 
 /** Raise it whenever a file of the new form would be misread by an older app, and keep reading all older ones. */
-const val BACKUP_FORMAT = 5
+const val BACKUP_FORMAT = 6
 
 private const val PHONE_WEEK_START = "PHONE"
 
@@ -51,6 +51,7 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
             .put("goalPeriod", it.goalPeriod.name)
             .put("maxTimes", it.maxTimes)
             .put("limitPeriod", it.limitPeriod.name)
+            .put("description", it.description)
     })
     .put("completions", array(completions) {
         JSONObject().put("habit", it.habitId).put("date", it.date.toString()).put("amount", it.amount).put("target", it.target)
@@ -81,7 +82,7 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
         homeOptions?.let {
             put(
                 "home",
-                JSONObject().put("order", it.order.name).put("hideFinished", it.hideFinished).put("onlyDue", it.onlyDue)
+                JSONObject().put("order", it.order.name).put("finishedLast", it.finishedLast).put("hideFinished", it.hideFinished).put("onlyDue", it.onlyDue)
                     .put("compact", it.compact).put("showSquares", it.showSquares),
             )
         }
@@ -117,6 +118,8 @@ fun parseBackup(text: String): Backup = try {
                 // New in format 5.
                 maxTimes = if (format < 5) 0 else getInt("maxTimes").also { require(it in 0..MAX_LIMIT) },
                 limitPeriod = if (format < 5) LimitPeriod.WEEK else LimitPeriod.valueOf(getString("limitPeriod")),
+                // New in format 6.
+                description = if (format < 6) "" else getString("description"),
             )
         },
         completions = root.list("completions") {
@@ -145,7 +148,8 @@ fun parseBackup(text: String): Backup = try {
         },
         homeOptions = root.optJSONObject("home")?.run {
             HomeOptions(
-                order = HabitOrder.valueOf(getString("order")),
+                order = requireNotNull(HabitOrder.of(getString("order"))),
+                finishedLast = if (format < 6) true else getBoolean("finishedLast"),
                 hideFinished = getBoolean("hideFinished"),
                 onlyDue = getBoolean("onlyDue"),
                 compact = getBoolean("compact"),

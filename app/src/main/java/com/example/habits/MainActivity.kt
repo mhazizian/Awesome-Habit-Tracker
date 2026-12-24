@@ -181,8 +181,8 @@ private fun HabitsApp(
     } else if (open != null) {
         BackHandler { openHabitId = null }
         val ids = remember(shown, options.order) {
-            // Finishing a habit must not change what comes next, so "unfinished first" is ignored here.
-            val order = if (options.order == HabitOrder.NAME) options else options.copy(order = HabitOrder.OWN)
+            // Finishing a habit must not change what comes next, so where finished ones go is ignored here.
+            val order = options.copy(finishedLast = false)
             with(shown.today) { order.sort(scheduled) + order.sort(notScheduled) + archived }.map { it.id }
         }
         val index = ids.indexOf(open.habit.id)

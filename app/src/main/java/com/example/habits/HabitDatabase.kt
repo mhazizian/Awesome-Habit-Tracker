@@ -81,6 +81,8 @@ data class Habit(
     /** Only for something to avoid: how often it may happen in every [limitPeriod]. Zero when there is no limit. */
     @ColumnInfo(defaultValue = "0") val maxTimes: Int = 0,
     @ColumnInfo(defaultValue = "WEEK") val limitPeriod: LimitPeriod = LimitPeriod.WEEK,
+    /** One line in the user's own words, or empty. */
+    @ColumnInfo(defaultValue = "") val description: String = "",
 )
 
 /** The colour of a category. It stays when the category has no habits left, in case the name is used again. */
@@ -508,7 +510,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class, Reminder::class,
         Note::class, Pause::class,
     ],
-    version = 9,
+    version = 10,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -517,6 +519,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
         AutoMigration(from = 8, to = 9),
+        AutoMigration(from = 9, to = 10),
     ],
 )
 @ColumnTypeConverters(Converters::class)

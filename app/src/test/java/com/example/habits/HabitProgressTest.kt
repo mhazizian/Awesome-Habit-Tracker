@@ -179,9 +179,11 @@ class HabitProgressTest {
         fun row(name: String, mark: DayMark) = HabitRow(0, name, listOf(mark), 0, entry = null)
         val rows = listOf(row("b", DONE), row("C", OPEN), row("a", SKIPPED), row("d", OPEN))
         fun names(options: HomeOptions) = options.sort(rows).filter(options::shows).joinToString("") { it.name }
-        assertEquals("bCad", names(HomeOptions()))
-        assertEquals("abCd", names(HomeOptions(HabitOrder.NAME)))
-        assertEquals("Cdba", names(HomeOptions(HabitOrder.UNFINISHED_FIRST)))
+        assertEquals("Cdba", names(HomeOptions()))
+        assertEquals("Cdab", names(HomeOptions(HabitOrder.NAME)))
+        assertEquals("bCad", names(HomeOptions(finishedLast = false)))
+        assertEquals("abCd", names(HomeOptions(HabitOrder.NAME, finishedLast = false)))
+        assertEquals(HabitOrder.OWN, HabitOrder.of("UNFINISHED_FIRST")) // stored by version 1.1
         assertEquals("Cd", names(HomeOptions(hideFinished = true)))
     }
 
