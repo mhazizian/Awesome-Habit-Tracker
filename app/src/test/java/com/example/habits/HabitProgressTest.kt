@@ -182,8 +182,6 @@ class HabitProgressTest {
         assertEquals("abCd", names(HomeOptions(HabitOrder.NAME)))
         assertEquals("Cdba", names(HomeOptions(HabitOrder.UNFINISHED_FIRST)))
         assertEquals("Cd", names(HomeOptions(hideFinished = true)))
-        val toAvoid = HabitRow(9, "A", List(7) { DayMark.CLEAN }, 3, HabitType.AVOID)
-        for (order in HabitOrder.entries) assertEquals("A", HomeOptions(order).sort(listOf(toAvoid) + rows).last().name)
     }
 
     private fun typed(type: HabitType, amounts: Map<Long, DayEntry.Amount>, target: Double = 8.0, createdOn: LocalDate = wednesday.minusDays(30)) =

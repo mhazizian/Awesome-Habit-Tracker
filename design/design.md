@@ -94,7 +94,7 @@ Number, height and colour say the same, so the chart also works for colour-blind
 
 They are no task to do, so they share no shape with the others: squares instead of circles.
 
-- On the Today screen and in the list widget they come last in any order; on the screen under the heading "To avoid", with a red no-entry sign.
+- They follow the chosen sorting like any other habit (the user's choice). On the Today screen each has a red no-entry sign beside its name.
 - Without: a quiet row, small pale squares for the days, and the days without in bold as the achievement. The button is an outlined square with a plus.
 - Once it happened that day: the whole row turns red with a bar at its start, "Happened 2 times" replaces the days without, and the button is a filled red square with "2×". Past days on which it happened are red squares with a cross.
 - In a red or pink category they are grey, so that red only ever means that it happened.

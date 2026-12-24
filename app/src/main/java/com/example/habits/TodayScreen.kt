@@ -225,15 +225,7 @@ fun TodayScreen(
                     )
                 }
             }
-            val (toAvoid, toDo) = scheduled.partition { it.type == HabitType.AVOID }
-            items(toDo, key = { it.id }) { HabitItem(it, scheduled = true) }
-            if (toAvoid.isNotEmpty()) {
-                item(key = "avoid") {
-                    HorizontalDivider()
-                    AvoidHeading(Modifier.padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 12.dp))
-                }
-                items(toAvoid, key = { it.id }) { HabitItem(it, scheduled = true) }
-            }
+            items(scheduled, key = { it.id }) { HabitItem(it, scheduled = true) }
             if (hidden > 0) {
                 item(key = "hidden") {
                     HorizontalDivider()
@@ -563,11 +555,16 @@ private fun HabitListRow(
                         .padding(start = 24.dp, end = 12.dp, top = vertical, bottom = vertical),
                     verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 ) {
-                    Text(
-                        habit.name.isolated(),
-                        color = if (happened) colors.onErrorContainer else colors.onBackground,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        if (avoid) {
+                            Icon(painterResource(R.drawable.ic_avoid), stringResource(R.string.to_avoid), Modifier.size(18.dp), tint = colors.error)
+                        }
+                        Text(
+                            habit.name.isolated(),
+                            color = if (happened) colors.onErrorContainer else colors.onBackground,
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
                     if (!compact) DotsAndStreak(habit)
                     if (!compact && habit.note.isNotEmpty()) {
                         Text(
