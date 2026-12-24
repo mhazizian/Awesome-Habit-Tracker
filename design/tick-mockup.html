@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tick reactions mockup</title>
+<style>
+:root {
+  --bg:#FFF9F1; --on:#231A10; --muted:#6B5D4D; --line:#EEE1D1; --primary:#8F5200; --onprimary:#fff; --page:#EFE6DA;
+  --error:#B3261E; --onerror:#fff; --errorbox:#FFDDD6; --onerrorbox:#5C100B;
+  --teal:#00696B; --blue:#1B5FA8; --green:#2E6B2F;
+  --d0:#C8372D; --d1:#DB7A1E; --d2:#D9B21C; --d3:#8DBB55; --d4:#2F8A3B;
+}
+[data-theme=dark] {
+  --bg:#17130D; --on:#EDE1D4; --muted:#B3A491; --line:#342C22; --primary:#FFB95F; --onprimary:#17130D; --page:#0C0A07;
+  --error:#FF7566; --onerror:#3A0703; --errorbox:#4A1711; --onerrorbox:#FFDAD3;
+  --teal:#4FD1C5; --blue:#7FB5FF; --green:#7FCF7A;
+}
+* { box-sizing:border-box }
+body { margin:0; padding:20px; background:var(--page); color:var(--on); font:16px/1.4 Roboto,"Segoe UI",system-ui,sans-serif }
+h1 { font-size:22px; margin:0 0 4px } p { margin:0; color:var(--muted) }
+button { font:inherit; color:inherit; cursor:pointer }
+:focus-visible { outline:3px solid var(--primary); outline-offset:2px }
+.controls { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin:14px 0 18px }
+.controls label { display:flex; gap:6px; align-items:center; min-height:32px }
+.controls button { border:1px solid var(--muted); background:var(--bg); border-radius:18px; padding:5px 16px }
+.phones { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:18px; max-width:1200px }
+.option h2 { font-size:18px; margin:0 } .option > p { font-size:14px; min-height:60px; margin-bottom:8px }
+.phone { background:var(--bg); border-radius:24px; overflow:hidden; position:relative; padding:18px 0 64px }
+.top { display:flex; justify-content:space-between; align-items:end; padding:0 20px 14px }
+.top b { font-size:26px; font-weight:500; display:block }
+.day { width:38px; text-align:center; font-size:12px }
+.col { height:56px; border-radius:8px; background:var(--line); display:flex; align-items:end; overflow:hidden }
+.col i { display:block; width:100%; transition:height calc(.3s*var(--k,1)), background calc(.3s*var(--k,1)) }
+.wrap { overflow:hidden; border-top:1px solid var(--line) }
+.row { --c:var(--teal); position:relative; display:flex; align-items:center; padding:12px 14px 12px 20px; min-height:80px; overflow:hidden;
+  background:var(--bg); transition:background calc(.35s*var(--k,1)), color calc(.35s*var(--k,1)) }
+.wash,.part { position:absolute; inset:0; pointer-events:none }
+.wash { opacity:0 }
+.part { right:auto; width:0; background:color-mix(in srgb,var(--c) 14%,transparent); transition:width calc(.3s*var(--k,1)) }
+.text { flex:1; position:relative }
+.sub { font-size:14px; color:var(--muted); display:flex; gap:10px; align-items:center; margin-top:5px }
+.dots { display:flex; gap:4px } .dots i { width:9px; height:9px; border-radius:50%; background:var(--c) }
+.dots i.open { background:none; border:1.5px solid var(--muted) }
+.avoid .dots i { border-radius:2px; opacity:.6 } .avoid .dots i.bad { background:var(--error); opacity:1 }
+.sign { color:var(--error) }
+.btn { position:relative; width:52px; height:52px; border-radius:50%; border:2px solid var(--muted); background:none; padding:0; font-weight:700; display:grid; place-items:center;
+  transition:background calc(.2s*var(--k,1)), border-color calc(.2s*var(--k,1)); -webkit-tap-highlight-color:transparent }
+.avoid .btn { border-radius:16px }
+.count .btn { border-color:transparent; background:radial-gradient(closest-side,var(--bg) 84%,transparent 86%),conic-gradient(var(--c) var(--deg),var(--line) 0) }
+.row.done .btn { background:var(--c); border-color:var(--c); color:var(--onprimary) }
+.row.bad { background:var(--errorbox); color:var(--onerrorbox); box-shadow:inset 6px 0 var(--error) }
+.row.bad .sub { color:inherit } .row.bad .btn { background:var(--error); border-color:var(--error); color:var(--onerror) }
+/* What stays after the reaction */
+.calm .row.done { background:color-mix(in srgb,var(--c) 7%,var(--bg)) }
+.medium .row.done { background:color-mix(in srgb,var(--c) 17%,var(--bg)) }
+.strong .row.done { background:var(--c); color:var(--onprimary) }
+.row.done .part { width:0!important } .calm .part { display:none } .medium .row.done .sub { color:var(--on) }
+.strong .row.done .sub { color:inherit } .strong .row.done .dots i { background:var(--onprimary) }
+.strong .row.done .btn { background:var(--onprimary); border-color:var(--onprimary); color:var(--c) }
+.strong .row.bad { background:var(--error); color:var(--onerror) }
+.strong .row.bad .btn { background:var(--onerror); color:var(--error); border-color:var(--onerror) }
+.strong .row.bad .sign { color:inherit } .strong .row.bad .dots i { background:var(--onerror) }
+.snack { position:absolute; left:12px; right:12px; bottom:12px; background:var(--on); color:var(--bg); border-radius:8px; padding:6px 8px 6px 14px; font-size:14px;
+  display:flex; justify-content:space-between; align-items:center; visibility:hidden }
+.snack.show { visibility:visible } .snack button { border:0; background:none; font-weight:700; padding:6px 10px }
+.buzz { font-size:13px; min-height:20px; margin-top:6px }
+</style>
+</head>
+<body>
+<h1>Tick reactions</h1>
+<p>Tap the buttons on the right of each row. A second tap on a finished habit takes it back.</p>
+<div class="controls">
+  <button id="play">Play all</button><button id="reset">Reset</button>
+  <label><input type="checkbox" id="mirror" checked> Same tap in all three</label>
+  <label><input type="checkbox" id="slow"> Slow motion</label>
+  <label><input type="checkbox" id="dark"> Dark</label>
+  <label><input type="checkbox" id="hide"> Hide finished</label>
+  <label><input type="checkbox" id="still"> Animations removed on the phone</label>
+</div>
+<div class="phones" id="phones"></div>
+<script>
+const $ = id => document.getElementById(id);
+const OPTIONS = [
+  { id:'calm', name:'A. Calm', about:'Soft colour, small pop. Avoid: one small shake.', pop:1.12, shake:[4,2], ms:220, buzz:[12], bad:[30] },
+  { id:'medium', name:'B. Medium (proposed)', about:'Colour spreads from the button and leaves a pale tint. Avoid: red flash and a clear shake.', pop:1.25, shake:[9,3], ms:340, buzz:[20], bad:[45,50,45] },
+  { id:'strong', name:'C. Strong', about:'Colour spreads and the whole row stays coloured. Avoid: solid red and a hard shake.', pop:1.4, shake:[15,4], ms:480, buzz:[35], bad:[70,50,70,50,70] },
+];
+const START = () => [
+  { name:'Read', color:'teal', type:'once', n:0, target:1, streak:12 },
+  { name:'Glasses of water', color:'blue', type:'count', n:6, target:8, streak:4 },
+  { name:'Morning walk', color:'green', type:'once', n:0, target:1, streak:0 },
+  { name:'No sugar', color:'primary', type:'avoid', n:0, streak:9 },
+];
+const TICK = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5L19 7"/></svg>';
+const k = () => $('slow').checked ? 4 : 1;
+const move = (el, frames, ms, more = {}) => $('still').checked ? null : el.animate(frames, { duration:ms * k(), easing:'ease-out', ...more });
+
+class Phone {
+  constructor(option) {
+    this.o = option;
+    this.el = document.createElement('section');
+    this.el.className = 'option ' + option.id;
+    this.el.innerHTML = `<h2>${option.name}</h2><p>${option.about}</p><div class="phone"><div class="top"><div><b>Today</b><span class="sum"></span></div>
+      <div class="day"><span class="n"></span><div class="col"><i></i></div>Wed</div></div><div class="list"></div>
+      <div class="snack" role="status"><span></span><button>Undo</button></div></div><p class="buzz"></p>`;
+    $('phones').append(this.el);
+    this.find('.snack button').onclick = () => act(this, p => p.undo());
+    this.reset();
+  }
+  find(s) { return this.el.querySelector(s) }
+  reset() {
+    clearTimeout(this.snackTimer); this.habits = START(); this.before = null;
+    this.find('.snack').classList.remove('show'); this.find('.buzz').textContent = '';
+    this.find('.list').innerHTML = this.habits.map(h => `<div class="wrap"><div class="row ${h.type}" style="--c:var(--${h.color})"><div class="wash"></div><div class="part"></div>
+      <div class="text"><div>${h.type === 'avoid' ? '<span class="sign" aria-hidden="true">⊘ </span>' : ''}${h.name}</div><div class="sub"><span class="dots">${'<i></i>'.repeat(7)}</span><span class="info"></span></div></div>
+      <button class="btn" aria-label="${h.name}"></button></div></div>`).join('');
+    this.rows = [...this.el.querySelectorAll('.row')];
+    this.rows.forEach((row, i) => row.querySelector('.btn').onclick = () => act(this, p => p.tap(i)));
+    this.draw();
+  }
+  draw() {
+    this.habits.forEach((h, i) => {
+      const row = this.rows[i], avoid = h.type === 'avoid', done = !avoid && h.n >= h.target, btn = row.querySelector('.btn');
+      row.classList.toggle('done', done); row.classList.toggle('bad', avoid && h.n > 0);
+      row.style.setProperty('--deg', (h.n / (h.target || 1)) * 360 + 'deg');
+      row.querySelector('.part').style.width = h.type === 'count' ? h.n / h.target * 100 + '%' : 0;
+      btn.innerHTML = avoid ? (h.n ? h.n + '×' : '+') : done ? TICK : h.type === 'count' ? h.n : '';
+      row.querySelector('.dots').lastChild.className = avoid ? (h.n ? 'bad' : '') : done ? '' : 'open';
+      const streak = h.streak + (done ? 1 : 0);
+      row.querySelector('.info').textContent = avoid ? (h.n ? `Happened ${h.n === 1 ? 'once' : h.n + ' times'}` : `${h.streak} days without`)
+        : (h.type === 'count' ? `${h.n} of ${h.target} · ` : '') + (streak ? `${streak} ${streak === 1 ? 'day' : 'days'}` : 'No streak');
+    });
+    const due = this.habits.filter(h => h.type !== 'avoid'), done = due.filter(h => h.n >= h.target).length;
+    const part = due.reduce((sum, h) => sum + h.n / h.target, 0) / due.length;
+    this.all = done === due.length;
+    this.find('.sum').textContent = this.all ? 'all done' : `${done} of ${due.length} done`;
+    this.find('.n').textContent = `${done}/${due.length}`;
+    const bar = this.find('.col i');
+    bar.style.height = Math.max(8, part * 100) + '%';
+    bar.style.background = `var(--d${this.all ? 4 : part < .25 ? 0 : part < .5 ? 1 : part < .75 ? 2 : 3})`;
+  }
+  tap(i) {
+    const h = this.habits[i], row = this.rows[i], wasAll = this.all;
+    this.before = this.habits.map(x => x.n);
+    if (h.type === 'avoid') { h.n++; this.draw(); this.slip(row); return this.snack('No sugar: happened once more') }
+    if (h.n >= h.target) { h.n = h.type === 'count' ? h.target - 1 : 0; this.quiet(row); this.draw(); return this.buzz([], 'none') }
+    h.n++; this.draw();
+    if (h.n < h.target) {
+      move(row.querySelector('.btn'), [{ scale:1 }, { scale:1 + (this.o.pop - 1) / 2 }, { scale:1 }], 180);
+      return this.buzz([8], 'very light');
+    }
+    this.done(row);
+    this.buzz(this.o.buzz, 'one short');
+    if (this.all && !wasAll) move(this.find('.day'), [{ translate:0 }, { translate:`0 ${-(this.o.pop - 1) * 40}px` }, { translate:0 }, { translate:`0 ${-(this.o.pop - 1) * 14}px` }, { translate:0 }], 520, { delay:250 * k() });
+    if ($('hide').checked) { this.snack(h.name + ': done'); this.timer = setTimeout(() => this.fold(row), $('still').checked ? 0 : 600 * k()) }
+  }
+  done(row) {
+    move(row.querySelector('.btn'), [{ scale:.85 }, { scale:this.o.pop }, { scale:1 }], 320);
+    if (this.o.id === 'calm') return;
+    const wash = row.querySelector('.wash'), at = 'calc(100% - 40px) 50%', strong = this.o.id === 'strong';
+    wash.style.background = strong ? 'var(--c)' : 'color-mix(in srgb,var(--c) 48%,var(--bg))';
+    move(wash, [{ clipPath:`circle(20px at ${at})`, opacity:1 }, { clipPath:`circle(110% at ${at})`, opacity:1, offset:.55 }, { clipPath:`circle(110% at ${at})`, opacity:0 }], 650);
+  }
+  slip(row) {
+    const [far, times] = this.o.shake, frames = [{ translate:0 }];
+    for (let i = 0; i < times * 2; i++) frames.push({ translate:`${(i % 2 ? 1 : -1) * far * (1 - i / (times * 2))}px` });
+    move(row, [...frames, { translate:0 }], this.o.ms, { easing:'linear' });
+    move(row.querySelector('.btn'), [{ scale:1 }, { scale:this.o.pop }, { scale:1 }], 320);
+    if (this.o.id === 'medium') move(row, [{ background:'var(--error)', color:'var(--onerror)' }, { background:'var(--error)', color:'var(--onerror)', offset:.45 }, {}], 700);
+    // Already solid red: a second time needs its own flash.
+    if (this.o.id === 'strong') move(row, [{ filter:'brightness(1.5)' }, { filter:'none' }], 480);
+    this.buzz(this.o.bad, this.o.bad.length === 1 ? 'one longer' : `${(this.o.bad.length + 1) / 2} heavy`);
+  }
+  quiet(row) { row.getAnimations({ subtree:true }).filter(a => !(a instanceof CSSTransition)).forEach(a => a.cancel()) }
+  fold(row) {
+    const wrap = row.parentElement, end = () => wrap.style.display = 'none';
+    const a = move(wrap, [{ height:wrap.offsetHeight + 'px', opacity:1 }, { height:0, opacity:0 }], 250);
+    a ? a.onfinish = end : end();
+  }
+  undo() {
+    if (!this.before) return;
+    clearTimeout(this.timer);
+    this.habits.forEach((h, i) => h.n = this.before[i]);
+    this.rows.forEach(r => { r.parentElement.style.display = ''; this.quiet(r); r.parentElement.getAnimations().forEach(a => { a.onfinish = null; a.cancel() }) });
+    this.before = null; this.find('.snack').classList.remove('show'); this.draw(); this.buzz([], 'none');
+  }
+  snack(text) {
+    const s = this.find('.snack'); s.firstChild.textContent = text; s.classList.add('show');
+    clearTimeout(this.snackTimer); this.snackTimer = setTimeout(() => s.classList.remove('show'), 4000);
+  }
+  buzz(pattern, text) { this.find('.buzz').textContent = 'Vibration: ' + text; this.pattern = pattern }
+}
+const phones = OPTIONS.map(o => new Phone(o));
+function act(phone, what) {
+  ($('mirror').checked ? phones : [phone]).forEach(what);
+  // Only a phone can vibrate, and only in the strength of the option that was tapped.
+  if (phone.pattern?.length && navigator.vibrate) navigator.vibrate(phone.pattern);
+}
+let playing = 0;
+const reset = () => { playing++; phones.forEach(p => { clearTimeout(p.timer); p.reset() }) };
+$('reset').onclick = reset;
+$('play').onclick = async () => {
+  reset(); const mine = playing;
+  for (const i of [0, 1, 1, 2, 3, 3]) {
+    await new Promise(r => setTimeout(r, 900 * k()));
+    if (mine !== playing) return;
+    phones.forEach(p => p.tap(i));
+  }
+};
+$('dark').onchange = e => document.documentElement.dataset.theme = e.target.checked ? 'dark' : 'light';
+const speed = () => document.documentElement.style.setProperty('--k', $('still').checked ? 0 : k());
+$('slow').onchange = $('still').onchange = speed;
+$('hide').onchange = reset;
+$('still').checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+speed();
+</script>
+</body>
+</html>

@@ -9,6 +9,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Top of the Today screen: the last 7 days (ending today). First seven squares in shades of one colour, but the days looked alike, so the user asked for a redesign with clearly different colours (see "Week chart").
 - A short options menu: Statistics, Sort and show, Settings.
 - Habits to avoid look clearly different from the others, and one that happened looks negative (see "Habits to avoid").
+- A stronger reaction when something is ticked: option B, medium, of three (see "Tick reaction").
 - Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the week chart, or the options menu.
 - Five habit types, with checklists added later, and categories with a colour each.
 - Settings: the first day of the week, with Saturday as a choice, and the Jalali calendar.
@@ -100,6 +101,20 @@ They are no task to do, so they share no shape with the others: squares instead 
 - In a red or pink category they are grey, so that red only ever means that it happened.
 - A tap shows "Undo", because a slip of the finger would look bad.
 - Details: red days in the calendar and the grid, pale ones without, and red bars, since more is worse here.
+
+## Tick reaction
+
+Planned for batch 9, not built yet. Mockup: [tick-mockup.html](tick-mockup.html), option B. Its times and distances are a starting point, to be tuned in Habits Demo.
+
+- Done: the category's colour spreads from the button over the row in about 0.35 s, then fades to a pale tint (17%) that stays while the habit is done. The tick pops to 1.25 times its size, with one short vibration.
+- A count below its target: a small pop and a very light vibration. The pale tint covers the row as far as the target was reached.
+- A habit to avoid happened: the row flashes in full red, shakes sideways three times (9 dp, 0.34 s) with two heavy vibrations, and settles to the pale red described above. Every further occurrence does the same. Only these habits shake, so that a shake always means that something went wrong.
+- The last habit of the day: today's column in the week chart bounces once.
+- Taking something back, also with "Undo", only fades.
+- It plays only for what the user just did on this screen, not when scrolling or opening another day. After a swipe it starts once the row is back in place.
+- With "Hide finished" or "Unfinished first", the row stays about 0.6 s before it goes.
+- When animations are removed on the phone, only the final colours are shown.
+- Text on the tint and on the flash needs a contrast of at least 4.5, light and dark, for all ten colours.
 
 ## Widgets
 

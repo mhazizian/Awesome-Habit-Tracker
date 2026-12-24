@@ -31,8 +31,20 @@ Batch 7, comfort and checklists (2026-12-23): checklist habits with named steps 
 
 Batch 8, release (2026-12-23): the name Habits, the application ID `io.github.mhazizian.habits` and a signing key; version 1.0 as an APK on GitHub, not on Google Play (the user's choice).
 
+## Next
+
+Batch 9, reactions and habits to avoid (planned 2026-12-23, not started), for version 1.1:
+
+- A stronger reaction when something is ticked **[asked]**: option B, medium, in "Tick reaction" of [design.md](design.md).
+- A limit for habits to avoid, such as at most 3 a week. The row stays calm up to the limit and is red above it. Needs a database migration and a new backup format.
+- "Add note" beside "Undo" after a habit to avoid happened, to see later what leads to it.
+- "Snooze" in reminders, by one hour.
+
 ## Later, if wanted
 
+- Time of day: habits in groups for morning, afternoon and evening.
+- A weekly review: what went well, what slipped, and the notes of the week.
+- Measurements without a target, such as weight, as a line chart.
 - App lock.
 - Google Play.
 
