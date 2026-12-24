@@ -1,20 +1,73 @@
 # Habits
 
-A native Android habit tracker that works offline and keeps its data on the phone.
+A habit tracker for Android that works offline, keeps your data on your phone, and has no account, ads or tracking.
 
-Status: you can add, edit, archive and delete habits, check them off, see streaks and trends, and correct past days in a calendar. Habits can have several times a day, amounts, checklists, flexible schedules, goals, categories, notes and reminders, and there are two home screen widgets. Something to avoid can have a limit, such as three times a week. A timer fills in habits measured in time, and a pause protects streaks during a holiday. The app is in English and Persian, with the Gregorian or the Jalali calendar. Everything can be exported to a file and imported again.
+**[Download the latest version](https://github.com/mhazizian/Awesome-Habit-Tracker/releases/latest)** · Android 10 or later · English and Persian
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/today.png" alt="The Today screen: the last seven days as columns, and habits with their streaks and check buttons"></td>
+    <td width="33%"><img src="docs/images/habit.png" alt="A habit's page with its streak, a calendar of the month and a trend"></td>
+    <td width="33%"><img src="docs/images/statistics.png" alt="Statistics of all habits: a result of 89%, a trend, a pattern of days and a line per habit"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Today</b><br>Tick a habit and its row fills with colour</td>
+    <td align="center"><b>Each habit</b><br>Streak, calendar and trend</td>
+    <td align="center"><b>Statistics</b><br>How it is going, and on which days</td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/limit.png" alt="A habit to avoid with a limit of three a week: weeks above the limit are red in the chart"></td>
+    <td><img src="docs/images/dark.png" alt="The Today screen in dark mode"></td>
+    <td><img src="docs/images/persian.png" alt="The Today screen in Persian, from right to left, with dates in the Jalali calendar"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Things to avoid</b><br>With a limit, such as 3 a week</td>
+    <td align="center"><b>Dark mode</b><br>Follows your phone</td>
+    <td align="center"><b>Persian</b><br>Right to left, with the Jalali calendar</td>
+  </tr>
+</table>
+
+## What it does
+
+**Track any kind of habit**
+- Once a day, several times a day, an amount such as 500 words, or a checklist with steps.
+- Things to avoid: count the days without, or set a limit per day, week or month.
+- Schedules on chosen weekdays, every few days, on days of the month, or a number of times a week or month.
+- A stopwatch and a countdown for habits measured in time.
+
+**Stay on track**
+- Reminders with "Done", "Skip" and "In 1 hour", and an optional evening summary.
+- Two home screen widgets: today's habits, and the last seven days.
+- Goals for a week, month or year.
+- Skip a day, or pause everything for a holiday, without losing your streaks.
+
+**See how it is going**
+- Streaks, trends and weekday patterns, for one habit or all of them.
+- A calendar for every habit, where you can correct past days and write notes.
+- Categories with their own colours.
+
+## Your data stays yours
+
+Everything is stored on your phone. There is no account and no server.
+
+- **Keep a copy.** Export everything to one file in Settings and import it on another phone, or turn on a weekly copy to a folder you choose. If you lose the phone, those files are the only copy.
+- **Analyse it yourself.** Export a CSV file for Excel, R, Python or Stata.
+- **One use of the internet.** The app can ask GitHub whether there is a new version, when you tap "Check now" or, if you turn it on, at most once a day. GitHub then sees your IP address, as with any website. Nothing about you or your habits is sent.
 
 ## Install
 
-Download the APK from the [releases](https://github.com/mhazizian/Awesome-Habit-Tracker/releases) on a phone with Android 10 or later, and open it. Android asks once whether to allow installing from there.
+1. On your phone, open the [latest release](https://github.com/mhazizian/Awesome-Habit-Tracker/releases/latest) and download the `.apk` file.
+2. Open it. Android asks once whether to allow installing from there.
 
-There is no account and no server, so the data is only on the phone. Export it now and then in Settings, or turn on the weekly copy.
+To update, install the new version over the old one, and your habits stay. Do not uninstall the app first, because that erases them.
 
-The app uses the internet for one thing only: asking GitHub whether there is a new version. It does so when you tap "Check now" in Settings, or at most once a day if you turn that on there. GitHub then sees the phone's IP address, as with any website; nothing about you or your habits is sent. New versions are downloaded and installed by you, from the releases page.
+## Build it yourself
 
-## Requirements for building
+Habits is written in Kotlin with Jetpack Compose, Room and Glance. You need [Android Studio](https://developer.android.com/studio), which includes the JDK and installs the Android SDK. Open the project there and run it, or build it in PowerShell:
 
-- Android Studio (includes the JDK and installs the Android SDK)
-- An Android phone with USB debugging turned on
+```powershell
+$env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
+.\gradlew.bat assembleDebug
+```
 
-Project decisions and conventions are in [AGENTS.md](AGENTS.md).
+Decisions and conventions are in [AGENTS.md](AGENTS.md), the design in [design/design.md](design/design.md), and plans in [design/roadmap.md](design/roadmap.md).

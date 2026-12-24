@@ -42,22 +42,18 @@ Version 1.1 (2026-12-24): released on GitHub with batches 9 and 10, after a chec
 No new batch is planned. These parts of version 1.1 were built but not seen working on a phone:
 
 - Both widgets with a habit that has a limit.
-- The new texts of batch 10 in Persian: the limit in the form and on Today, "Add note", and "In 1 hour".
+- The new texts of batch 10 in Persian: the limit in the form, "Add note", and "In 1 hour". Those on Today were seen on the emulator.
 - A reminder that comes back an hour after "In 1 hour". The alarm was planned for the right time, but nobody waited for it.
 - The automatic update check on the next day, and the line on Today when a version after 1.1 is released.
 - How the vibration feels, which only the user can judge.
-
-To decide:
-
-- `.agents/`, a copy of the project's skills that appeared on 2026-12-24, probably for Codex: commit it, ignore it or delete it. Its `phone-check` names a script in `.Codex/skills`, which does not exist.
 
 ## Later, if wanted
 
 - Time of day: habits in groups for morning, afternoon and evening.
 - A weekly review: what went well, what slipped, and the notes of the week.
 - Measurements without a target, such as weight, as a line chart.
-- App lock.
-- Google Play.
+
+Set aside for now (the user's choice, 2026-12-24): an app lock and Google Play.
 
 Left out on purpose: tasks and to-do lists, accounts and cloud backup, priorities, many themes, an interval timer.
 

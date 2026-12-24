@@ -58,4 +58,5 @@ The SDK path is in `local.properties`, which is not committed.
 - Keep tests in proportion to this small app. Ask before following the `testing-setup` skill's defaults for Hilt, JaCoCo, Dropshots or multi-size screenshot tests.
 - `.claude/skills/android-cli` and `testing-setup` come from Google and are overwritten by updates. Put project rules here, not there.
 - Commit when a piece of work is finished or at a critical point, not after every prompt. Do not push.
+- The README is for visitors of the GitHub page. Its pictures in `docs/images` show made-up habits in Habits Demo, without the status bar. Renew them when those screens change much.
 - Never commit keystores, passwords or `local.properties`.
