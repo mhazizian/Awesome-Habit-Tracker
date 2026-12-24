@@ -41,12 +41,10 @@ Order and descriptions (2026-12-24) **[asked]**, for version 1.2: finished habit
 
 ## Next
 
-No new batch is planned. Version 1.2 is built but not released. These parts of version 1.1 were built but not seen working on a phone:
+No new batch is planned. These parts were built but not seen working on a phone:
 
-- Both widgets with a habit that has a limit.
-- The new texts of batch 10 in Persian: the limit in the form, "Add note", and "In 1 hour". Those on Today were seen on the emulator.
-- A reminder that comes back an hour after "In 1 hour". The alarm was planned for the right time, but nobody waited for it.
-- The automatic update check on the next day, and the line on Today when a version after 1.1 is released.
+- A reminder that comes back an hour after "In 1 hour", and that button in Persian. The alarm was planned for the right time, but nobody waited for it.
+- The automatic update check on the next day, and the line on Today about a new version. The release of 1.2 shows both on a phone that still has 1.1.
 - How the vibration feels, which only the user can judge.
 
 ## Later, if wanted
