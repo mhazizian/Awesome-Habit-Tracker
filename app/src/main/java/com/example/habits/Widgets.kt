@@ -106,8 +106,9 @@ private fun Frame(title: String, detail: String, content: @Composable () -> Unit
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(GlanceModifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, GlanceModifier.defaultWeight(), TextStyle(text, 16.sp, FontWeight.Medium), maxLines = 1)
-            Text(detail, style = TextStyle(muted, 13.sp), maxLines = 1)
+            // The app can be in Persian while the widget is laid out for an English phone.
+            Text(title.isolated(), GlanceModifier.defaultWeight(), TextStyle(text, 16.sp, FontWeight.Medium), maxLines = 1)
+            Text(detail.isolated(), style = TextStyle(muted, 13.sp), maxLines = 1)
         }
         content()
     }
@@ -144,7 +145,7 @@ private fun HabitItem(row: HabitRow, date: LocalDate) {
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(GlanceModifier.defaultWeight().clickable(actionStartActivity(openApp(context)))) {
             Text(row.name.isolated(), style = TextStyle(if (happened) error else text, 15.sp), maxLines = 1)
-            Text(context.statusText(row), style = TextStyle(if (happened) error else muted, 12.sp, if (happened) FontWeight.Bold else null), maxLines = 1)
+            Text(context.statusText(row).isolated(), style = TextStyle(if (happened) error else muted, 12.sp, if (happened) FontWeight.Bold else null), maxLines = 1)
         }
         Spacer(GlanceModifier.width(8.dp))
         // An amount must be typed, steps must be seen, and there is no way to undo a slip here, so these open the app.
@@ -203,8 +204,8 @@ private fun Week(day: DayState, calendar: HabitCalendar) {
     val days = day.squares
     val done = days.sumOf { it.share.done }
     val due = days.sumOf { it.share.due }
-    // What the title, the texts and the padding leave.
-    val barHeight = (LocalSize.current.height - 88.dp).coerceIn(16.dp, 160.dp)
+    // What the title, the texts and the padding leave. Persian letters are taller.
+    val barHeight = (LocalSize.current.height - if (locale.language == "fa") 104.dp else 88.dp).coerceIn(16.dp, 160.dp)
     Frame(context.getString(R.string.last_7_days), if (due == 0) "" else context.getString(R.string.done_of, done, due)) {
         Row(GlanceModifier.fillMaxWidth()) {
             for ((date, share) in days) {
@@ -217,7 +218,7 @@ private fun Week(day: DayState, calendar: HabitCalendar) {
                     )
                     Bar(share, barHeight)
                     Text(
-                        date.dayOfWeek.getDisplayName(DayStyle.NARROW_STANDALONE, locale) + " " + number,
+                        (date.dayOfWeek.getDisplayName(DayStyle.NARROW_STANDALONE, locale) + " " + number).isolated(),
                         style = TextStyle(if (date == day.today) text else muted, 11.sp, if (date == day.today) FontWeight.Bold else null),
                         maxLines = 1,
                     )

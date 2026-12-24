@@ -6,7 +6,7 @@ A habit tracker for Android that works offline, keeps your data on your phone, a
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/today.png" alt="The Today screen: the last seven days as columns, and habits with their streaks and check buttons"></td>
+    <td width="33%"><img src="docs/images/today.png" alt="The Today screen: the last seven days as columns, and habits grouped by time of day with their streaks and check buttons"></td>
     <td width="33%"><img src="docs/images/habit.png" alt="A habit's page with its streak, a calendar of the month and a trend"></td>
     <td width="33%"><img src="docs/images/statistics.png" alt="Statistics of all habits: a result of 89%, a trend, a pattern of days and a line per habit"></td>
   </tr>
@@ -34,6 +34,7 @@ A habit tracker for Android that works offline, keeps your data on your phone, a
 - Things to avoid: count the days without, or set a limit per day, week or month.
 - Schedules on chosen weekdays, every few days, on days of the month, or a number of times a week or month.
 - A stopwatch and a countdown for habits measured in time.
+- Morning, afternoon and evening habits in their own groups, with finished ones at the bottom.
 
 **Stay on track**
 - Reminders with "Done", "Skip" and "In 1 hour", and an optional evening summary.

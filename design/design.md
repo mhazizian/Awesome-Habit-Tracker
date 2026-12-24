@@ -27,7 +27,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - Each day keeps the target it had, so a new target applies from today.
 - Habits to avoid are due every day and cannot be skipped. They are left out of all totals, squares and percentages: only occurrences and days without are shown. Today counts as a day without only once it is over.
 - One optional category per habit, a name typed by the user. The filter on the home screen also applies to the header and the squares. A new habit gets the category being shown.
-- English and Persian. The app follows the phone's language, unless one is chosen in Settings. From Android 13 on, this is the phone's own setting per app. Widgets are laid out in the direction of the phone, not of the app.
+- English and Persian. The app follows the phone's language, unless one is chosen in Settings. From Android 13 on, this is the phone's own setting per app. Widgets are laid out in the direction of the phone, not of the app, so their texts are isolated to keep the numbers in place.
 - A checklist is done when every step is checked, and each step counts as a part of the day. A tap opens the list. Swiping, and "Done" in a reminder, check everything. Changed steps apply from today; correcting an earlier day measures it by the steps of now.
 - Notes belong to one habit and one day, whether it was done or not. They are written from the long-press menu, the details page, or by holding a day in the calendar, where a small dot marks them.
 - A pause applies to all habits but those to avoid, which need no time. Its days count as not scheduled, a week or month with a paused day cannot be missed, and no reminders come. It can begin in the past. "End now" makes today count again.
