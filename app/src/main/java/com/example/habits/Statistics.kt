@@ -208,17 +208,26 @@ class Occurrences(
         history.amounts.filterKeys { it in from..today && it.dayOfWeek == day }.values.sumOf { it.amount }.toInt()
     }
 
-    /** Clean days are full, days with an occurrence are empty, as everywhere else in the app. */
+    /** For the trend, when its points are as long as the limit is for. */
+    val maxPerPoint: Int? = history.habit.maxTimes.takeIf {
+        history.hasLimit && history.habit.limitPeriod == if (buckets.areWeeks) LimitPeriod.WEEK else LimitPeriod.MONTH
+    }
+
+    /** Clean days are full, days with an occurrence are empty, and those within the limit are full with something missing. */
     val days: List<DatedShare> = dates(from, today).map {
         DatedShare(
             it,
             when (history.mark(it)) {
                 DayMark.CLEAN -> Share(1, 1)
                 DayMark.OCCURRED -> Share(0, 1)
+                DayMark.ALLOWED -> Share(1, 1, 0.5)
                 else -> Share(0, 0)
             },
         )
     }
+
+    /** Whether anything happened that should not have. */
+    val slipped: Boolean = days.any { it.share.done < it.share.due }
 
     private fun count(from: LocalDate, to: LocalDate) =
         history.amounts.filterKeys { it in from..to }.values.sumOf { it.amount }.toInt()

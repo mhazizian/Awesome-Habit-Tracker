@@ -91,4 +91,20 @@ class RemindersTest {
         assertNull(left(state.copy(histories = state.histories.drop(1)), "21:00"))
         assertNull(summary(state, null, at("08:00"), at("21:00")))
     }
+
+    @Test
+    fun `a snoozed reminder comes back unless the habit was finished`() {
+        val snooze = Snooze(1, wednesday, at("09:00"))
+        assertEquals(snooze, Snooze.parse(snooze.toString()))
+        fun due(history: HabitHistory, now: LocalDateTime) = dueSnoozes(listOf(snooze), listOf(history), now).map { it.second }
+        assertEquals(emptyList<LocalDate>(), due(history(), at("08:59")))
+        assertEquals(listOf(wednesday), due(history(), at("09:00")))
+        assertEquals(listOf(wednesday), due(history(), at("14:00"))) // the phone was off
+        assertEquals(emptyList<LocalDate>(), due(history(done = setOf(wednesday)), at("09:00")))
+        assertEquals(emptyList<LocalDate>(), due(history(), at("08:00", wednesday.plusDays(1))))
+        // Snoozed past midnight, it is still about the day before.
+        val late = Snooze(1, wednesday, at("00:20", wednesday.plusDays(1)))
+        assertEquals(listOf(wednesday), dueSnoozes(listOf(late), listOf(history()), at("00:20", wednesday.plusDays(1))).map { it.second })
+        assertEquals(0, dueSnoozes(listOf(snooze.copy(habitId = 9)), listOf(history()), at("09:00")).size) // deleted
+    }
 }

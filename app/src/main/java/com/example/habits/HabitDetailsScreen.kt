@@ -280,7 +280,7 @@ fun calendarName(calendar: HabitCalendar): String = stringResource(
     },
 )
 
-/** The current streak against the longest. For something to avoid, the days without. */
+/** The current streak against the longest. For something to avoid, the days without, or how long it stayed within the limit. */
 @Composable
 private fun StreakMeter(history: HabitHistory, today: LocalDate) {
     val streaks = remember(history, today) { history.streaks(today) }
@@ -290,7 +290,7 @@ private fun StreakMeter(history: HabitHistory, today: LocalDate) {
         StreakUnit.MONTHS -> R.plurals.months_long
     }
     Meter(
-        stringResource(if (history.avoid) R.string.current_without else R.string.streak),
+        stringResource(if (history.hasLimit) R.string.limit_streak else if (history.avoid) R.string.current_without else R.string.streak),
         stringResource(R.string.streak_of_longest, pluralStringResource(length, streaks.current, streaks.current), amountText(streaks.longest.toDouble())),
         if (streaks.longest == 0) 0f else streaks.current.toFloat() / streaks.longest,
     )
@@ -330,7 +330,7 @@ private fun Calendar(
                 when (habit.type) {
                     HabitType.CHECKLIST -> R.string.calendar_help_checklist
                     HabitType.ONCE -> R.string.calendar_help
-                    HabitType.AVOID -> R.string.calendar_help_avoid
+                    HabitType.AVOID -> if (history.hasLimit) R.string.calendar_help_limit else R.string.calendar_help_avoid
                     else -> R.string.calendar_help_amount
                 },
             ) + " " + stringResource(R.string.calendar_help_note),
@@ -373,7 +373,7 @@ fun markText(mark: DayMark, isPast: Boolean): Int = when (mark) {
     DayMark.FREE -> R.string.state_not_done
     DayMark.OPEN -> if (isPast) R.string.state_missed else R.string.state_not_done
     DayMark.CLEAN -> R.string.state_clean
-    DayMark.OCCURRED -> R.string.state_occurred
+    DayMark.OCCURRED, DayMark.ALLOWED -> R.string.state_occurred
 }
 
 /** Such as "Missed", or "3 of 8 glasses" when an amount is recorded. */
@@ -388,7 +388,7 @@ fun dayText(history: HabitHistory, date: LocalDate, today: LocalDate): String {
 }
 
 /** Uses the same marks as the dots on the Today screen: filled = done, ring = missed, grey = skipped, outlined in colour = today.
- * Habits to avoid have squares: pale = without, red = it happened. */
+ * Habits to avoid have squares: pale = without, red = it happened, full in their own colour = within the limit. */
 @Composable
 private fun Day(
     date: LocalDate,
@@ -404,6 +404,7 @@ private fun Day(
     val done = mark == DayMark.DONE
     val clean = mark == DayMark.CLEAN && date <= today
     val happened = mark == DayMark.OCCURRED
+    val allowed = mark == DayMark.ALLOWED
     val shape = if (history.avoid) RoundedCornerShape(10.dp) else CircleShape
     val future = date > today
     val fullDate = rememberFormatter(FULL_DATE).format(date)
@@ -438,7 +439,7 @@ private fun Day(
                 .size(if (date == today) 32.dp else 40.dp)
                 .background(
                     when {
-                        done -> colors.primary
+                        done || allowed -> colors.primary
                         happened -> colors.error
                         clean -> colors.primaryContainer
                         mark == DayMark.SKIPPED -> colors.outlineVariant
@@ -453,7 +454,7 @@ private fun Day(
                 amountText(LocalAppSettings.current.calendar.dayOfMonth(date).toDouble()),
                 modifier = Modifier.clearAndSetSemantics {},
                 color = when {
-                    done -> colors.onPrimary
+                    done || allowed -> colors.onPrimary
                     happened -> colors.onError
                     clean -> colors.onPrimaryContainer
                     future -> colors.onSurfaceVariant.copy(alpha = 0.55f)

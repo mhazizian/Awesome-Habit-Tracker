@@ -9,10 +9,22 @@ import java.time.temporal.TemporalAdjusters
 /**
  * [OPEN] is a scheduled day on which the target was not reached: missed, or still to do if it is today.
  * [SKIPPED] days count as neither. Habits to avoid only have [CLEAN] days, days on which it [OCCURRED],
- * and [NOT_SCHEDULED] ones before their start or while archived. [FREE] is a day on which a habit with a number
+ * and [NOT_SCHEDULED] ones before their start or while archived. With a limit, it only [OCCURRED] when that was more
+ * than the limit, and was [ALLOWED] otherwise. [FREE] is a day on which a habit with a number
  * of times a week or month was not done, which is neither missed nor left to do.
  */
-enum class DayMark { DONE, OPEN, SKIPPED, NOT_SCHEDULED, CLEAN, OCCURRED, FREE }
+enum class DayMark { DONE, OPEN, SKIPPED, NOT_SCHEDULED, CLEAN, ALLOWED, OCCURRED, FREE }
+
+/** How often something to avoid happened in a day, week or month that has a limit. */
+data class Limit(val used: Int, val max: Int, val period: LimitPeriod) {
+    val over get() = used > max
+}
+
+val LimitPeriod.streakUnit get() = when (this) {
+    LimitPeriod.DAY -> StreakUnit.DAYS
+    LimitPeriod.WEEK -> StreakUnit.WEEKS
+    LimitPeriod.MONTH -> StreakUnit.MONTHS
+}
 
 data class Streaks(val current: Int, val longest: Int)
 
@@ -41,7 +53,19 @@ data class HabitHistory(
 
     /** Whether it now has a number of times a week or month. */
     val flexible get() = habit.schedule.flexible
-    val streakUnit get() = habit.pattern.rhythm.streakUnit
+    val streakUnit get() = if (hasLimit) habit.limitPeriod.streakUnit else habit.pattern.rhythm.streakUnit
+    val hasLimit get() = avoid && habit.maxTimes > 0
+
+    /** As it stood at the end of [date]. The limit of now is also used for the past. */
+    fun limit(date: LocalDate): Limit? {
+        if (!hasLimit) return null
+        val start = when (habit.limitPeriod) {
+            LimitPeriod.DAY -> date
+            LimitPeriod.WEEK -> periodStart(date, Rhythm.PER_WEEK)
+            LimitPeriod.MONTH -> periodStart(date, Rhythm.PER_MONTH)
+        }
+        return Limit(dates(start, date).sumOf(::amount).toInt(), habit.maxTimes, habit.limitPeriod)
+    }
 
     fun amount(date: LocalDate): Double = amounts[date]?.amount ?: 0.0
 
@@ -121,7 +145,7 @@ data class HabitHistory(
 
     /** Days before the start date count as not scheduled, unless they were marked done. */
     fun mark(date: LocalDate): DayMark = when {
-        avoid -> if (amount(date) > 0) DayMark.OCCURRED else if (isDue(date)) DayMark.CLEAN else DayMark.NOT_SCHEDULED
+        avoid -> if (amount(date) > 0) (if (limit(date)?.over == false) DayMark.ALLOWED else DayMark.OCCURRED) else if (isDue(date)) DayMark.CLEAN else DayMark.NOT_SCHEDULED
         date in done -> DayMark.DONE
         !isDue(date) -> DayMark.NOT_SCHEDULED
         scheduleOn(date).flexible -> DayMark.FREE
@@ -131,7 +155,8 @@ data class HabitHistory(
 
     /**
      * Scheduled days done in a row, as they stood on [until]. Skipped days neither break nor add to a streak,
-     * and today does not break the current one while it is still open. For habits to avoid: finished days without one.
+     * and today does not break the current one while it is still open. For habits to avoid: finished days without one,
+     * or days, weeks or months that stayed within the limit.
      * With a number of times a week or month: weeks or months that reached it, see [streakUnit].
      */
     fun streaks(today: LocalDate, until: LocalDate = today): Streaks {
@@ -141,6 +166,7 @@ data class HabitHistory(
 
     /** All streaks up to [until], oldest first. */
     fun runs(today: LocalDate, until: LocalDate = today): List<Run> {
+        if (hasLimit && habit.limitPeriod != LimitPeriod.DAY) return limitRuns(today, until)
         if (avoid) return cleanRuns(today, until)
         if (flexible) return periodRuns(today, until)
         val first = done.minOrNull()?.takeIf { it <= until } ?: return emptyList()
@@ -182,11 +208,28 @@ data class HabitHistory(
             dates(first, until).map { date ->
                 date to when (mark(date)) {
                     DayMark.OCCURRED -> false
-                    DayMark.CLEAN -> if (date == today) null else true
+                    DayMark.CLEAN, DayMark.ALLOWED -> if (date == today) null else true
                     else -> null
                 }
             },
         )
+    }
+
+    /** A week or month breaks the streak as soon as it is over the limit, and adds to it once it is over and was whole. */
+    private fun limitRuns(today: LocalDate, until: LocalDate): List<Run> {
+        val rhythm = if (habit.limitPeriod == LimitPeriod.MONTH) Rhythm.PER_MONTH else Rhythm.PER_WEEK
+        val first = minOf(habit.createdOn, amounts.keys.minOrNull() ?: habit.createdOn)
+        val periods = generateSequence(periodStart(first, rhythm)) { periodEnd(it, rhythm).plusDays(1) }.takeWhile { it <= until }
+        return runs(
+            periods.asIterable().map { start ->
+                val end = periodEnd(start, rhythm)
+                start to when {
+                    limit(minOf(end, until))?.over == true -> false
+                    end < today && end <= until && dates(start, end).all(::isDue) -> true
+                    else -> null
+                }
+            },
+        ).map { it.copy(end = periodEnd(it.end, rhythm)) }
     }
 }
 
@@ -223,6 +266,8 @@ data class HabitRow(
     val progress: GoalProgress? = null,
     /** What the user wrote for the day on screen. */
     val note: String = "",
+    /** Of something to avoid, up to the day on screen. */
+    val limit: Limit? = null,
 ) {
     val mark get() = week.last()
 
@@ -300,6 +345,7 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>, v
             steps = history.habit.steps,
             progress = history.goalProgress(day),
             note = history.notes[day].orEmpty(),
+            limit = history.limit(day),
         )
         val (archived, active) = histories.partition { it.habit.archived }
         val (scheduled, notScheduled) = active.partition { it.isDue(day) }

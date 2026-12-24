@@ -77,8 +77,12 @@ fun shareColor(share: Share, colors: ColorScheme): Color {
     }
 }
 
-/** For something to avoid: days without are pale, so that those on which it happened stand out. */
-fun avoidColor(share: Share, colors: ColorScheme): Color = if (share.done < share.due) colors.error else colors.primaryContainer
+/** For something to avoid: days without are pale, so that those on which it happened stand out. Within the limit it is no slip. */
+fun avoidColor(share: Share, colors: ColorScheme): Color = when {
+    share.done < share.due -> colors.error
+    share.fraction < 1 && share.due > 0 -> lerp(colors.primaryContainer, colors.primary, 0.7f)
+    else -> colors.primaryContainer
+}
 
 /** Such as "Wednesday, 23 December 2026: 2 of 4 done". */
 @Composable

@@ -28,7 +28,7 @@ private fun lastDay(time: LocalTime, weekdays: Set<DayOfWeek>, from: LocalDateTi
 fun HabitHistory.needsReminder(date: LocalDate): Boolean = pauses.none { date in it } && when (mark(date)) {
     DayMark.OPEN -> true
     DayMark.FREE -> goal(date)?.reached != true
-    DayMark.CLEAN, DayMark.OCCURRED -> true
+    DayMark.CLEAN, DayMark.ALLOWED, DayMark.OCCURRED -> true
     DayMark.DONE, DayMark.SKIPPED, DayMark.NOT_SCHEDULED -> false
 }
 
@@ -37,6 +37,21 @@ fun dueReminders(histories: List<HabitHistory>, from: LocalDateTime, to: LocalDa
     histories.filter { !it.habit.archived }.mapNotNull { history ->
         history.reminders.mapNotNull { lastDay(it.time, it.weekdays, from, to) }.maxOrNull()
             ?.takeIf(history::needsReminder)?.let { history to it }
+    }
+
+/** A reminder about [date] that the user wants to see again [at] a later moment. */
+data class Snooze(val habitId: Long, val date: LocalDate, val at: LocalDateTime) {
+    override fun toString() = "$habitId/$date/$at"
+
+    companion object {
+        fun parse(text: String): Snooze = text.split('/').let { (id, date, at) -> Snooze(id.toLong(), LocalDate.parse(date), LocalDateTime.parse(at)) }
+    }
+}
+
+/** Those to show again now, unless the habit was finished in the meantime. Like other reminders, they may come an hour late past midnight. */
+fun dueSnoozes(snoozes: Collection<Snooze>, histories: List<HabitHistory>, now: LocalDateTime): List<Pair<HabitHistory, LocalDate>> =
+    snoozes.filter { it.at <= now && (it.date == now.toLocalDate() || it.at > now.minusHours(1)) }.mapNotNull { snooze ->
+        histories.find { it.habit.id == snooze.habitId && !it.habit.archived && it.needsReminder(snooze.date) }?.let { it to snooze.date }
     }
 
 /** What is left of the day, when the evening summary was due. Habits that fit any day of the week are not "left". */

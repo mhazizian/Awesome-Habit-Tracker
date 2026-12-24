@@ -100,6 +100,8 @@ fun HabitFormScreen(
     var steps by rememberSaveable { mutableStateOf(habit?.steps?.ifEmpty { null } ?: listOf(Step(nextStepId, ""))) }
     var goalPeriod by rememberSaveable { mutableStateOf(habit?.takeIf { it.goal > 0 }?.goalPeriod) }
     var goal by rememberSaveable { mutableStateOf(habit?.goal?.takeIf { it > 0 }?.let { editableAmount(it, locale) }.orEmpty()) }
+    var limitPeriod by rememberSaveable { mutableStateOf(habit?.takeIf { it.maxTimes > 0 }?.limitPeriod) }
+    var maxTimes by rememberSaveable { mutableStateOf(editableAmount((habit?.maxTimes?.takeIf { it > 0 } ?: 3).toDouble(), locale)) }
     var weekdays by rememberSaveable { mutableStateOf(habit?.weekdays ?: DayOfWeek.entries.toSet()) }
     val before = habit?.pattern ?: Pattern()
     var rhythm by rememberSaveable { mutableStateOf(before.rhythm) }
@@ -125,10 +127,13 @@ fun HabitFormScreen(
         createdOn = startDate,
         category = group,
         steps = emptyList(),
+        maxTimes = 0,
     )
     val namedSteps = steps.map { it.copy(name = it.name.trim()) }.filter { it.name.isNotEmpty() }
     val goalAmount = if (goalPeriod == null || type == HabitType.AVOID) 0.0
     else parseAmount(goal, wholeOnly = type != HabitType.AMOUNT)?.takeIf { it > 0 }
+    /** Zero without a limit, or null when it is wrong. */
+    val limit = if (limitPeriod == null) 0 else parseTimes(maxTimes, MAX_LIMIT)
     val amount = parseAmount(target, wholeOnly = type == HabitType.COUNT)?.takeIf { it > 0 }
     val calendar = LocalAppSettings.current.calendar
     /** Null while something is missing or wrong. */
@@ -152,7 +157,12 @@ fun HabitFormScreen(
     // A habit to avoid counts every day, and has nothing to reach.
     val result = when (type) {
         HabitType.ONCE -> planned?.copy(target = 1.0, unit = "")
-        HabitType.AVOID -> draft.copy(weekdays = everyDay, pattern = Pattern(endsOn = endDate), target = 1.0, unit = "")
+        HabitType.AVOID -> limit?.let {
+            draft.copy(
+                weekdays = everyDay, pattern = Pattern(endsOn = endDate), target = 1.0, unit = "",
+                maxTimes = it, limitPeriod = limitPeriod ?: LimitPeriod.WEEK,
+            )
+        }
         HabitType.COUNT, HabitType.AMOUNT -> amount?.let { planned?.copy(target = it, unit = unit) }
         HabitType.CHECKLIST ->
             if (namedSteps.isEmpty()) null else planned?.copy(target = namedSteps.size.toDouble(), unit = "", steps = namedSteps)
@@ -233,6 +243,8 @@ fun HabitFormScreen(
             }
             if (type != HabitType.AVOID) {
                 GoalPicker(goal, { goal = it }, goalPeriod, { goalPeriod = it }, type, unit, isError = goalAmount == null)
+            } else {
+                LimitPicker(maxTimes, { maxTimes = it }, limitPeriod, { limitPeriod = it }, isError = limit == null)
             }
             StartDatePicker(startDate, today, type, onChange = { startDate = it })
             EndDatePicker(endDate, startDate, today, datesFit, onChange = { endDate = it })

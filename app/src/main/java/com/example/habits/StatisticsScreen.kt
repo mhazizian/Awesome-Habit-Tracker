@@ -132,7 +132,7 @@ private fun AvoidLine(history: HabitHistory, period: Period, today: LocalDate, o
         occurrences.change,
         description = listOfNotNull(timesText(occurrences.total), occurrenceChange(occurrences).takeIf { period != Period.ALL }),
         onOpen,
-    ) { Sparkline(occurrences.points.map { it.count.toFloat() / most }, line = false, MaterialTheme.colorScheme.error, it) }
+    ) { Sparkline(occurrences.points.map { it.count.toFloat() / most }, line = false, if (occurrences.slipped) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, it) }
 }
 
 /** One habit on one line. Large text leaves no room for the small [chart]. */

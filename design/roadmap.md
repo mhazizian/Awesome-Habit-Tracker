@@ -33,13 +33,11 @@ Batch 8, release (2026-12-23): the name Habits, the application ID `io.github.mh
 
 Batch 9, reactions and shorter statistics (2026-12-24), version 1.1: a stronger reaction when something is ticked **[asked]**; both statistics pages shorter, with more charts **[asked]**; an update checker that reads the GitHub releases **[asked]**, off until turned on in Settings, and the first use of the network. No database change.
 
+Batch 10, habits to avoid and reminders (2026-12-24), also in version 1.1: a limit for habits to avoid, such as at most 3 a week; "Add note" beside "Undo" after one happened; "In 1 hour" in reminders. Database version 9, backup format 5.
+
 ## Next
 
-Batch 10, habits to avoid and reminders (proposed, not started):
-
-- A limit for habits to avoid, such as at most 3 a week. The row stays calm up to the limit, and is red and shakes above it. Needs a database migration and a new backup format.
-- "Add note" beside "Undo" after a habit to avoid happened, to see later what leads to it.
-- "Snooze" in reminders, by one hour.
+Nothing is planned. Version 1.1 is built but not released on GitHub yet.
 
 ## Later, if wanted
 

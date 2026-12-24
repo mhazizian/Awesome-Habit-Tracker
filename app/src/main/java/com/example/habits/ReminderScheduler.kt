@@ -38,15 +38,34 @@ class ReminderScheduler(private val context: Context) {
     suspend fun sync(state: HabitsState, summaryAt: LocalTime?) = lock.withLock {
         val now = LocalDateTime.now()
         val planned = preferences.getString(NEXT, null)?.let(LocalDateTime::parse)
+        val snoozed = snoozes()
+        val again = dueSnoozes(snoozed, state.histories, now)
+        val waiting = snoozed.filter { it.at > now }
         // Otherwise a reminder that was just added for an earlier time would go off at once.
         if (planned != null && planned <= now) {
-            dueReminders(state.histories, planned, now).forEach { (history, date) -> show(state, history, date) }
+            (dueReminders(state.histories, planned, now) + again).distinct().forEach { (history, date) -> show(state, history, date) }
             summary(state, summaryAt, planned, now)?.let { (date, rows) -> showSummary(date, rows) }
         }
-        val next = nextMoment(state.histories.filter { !it.habit.archived }.flatMap { it.reminders }, summaryAt, now)
-        preferences.edit(commit = true) { putString(NEXT, next?.toString()) }
+        val next = listOfNotNull(
+            nextMoment(state.histories.filter { !it.habit.archived }.flatMap { it.reminders }, summaryAt, now),
+            waiting.minOfOrNull { it.at },
+        ).minOrNull()
+        preferences.edit(commit = true) {
+            putString(NEXT, next?.toString())
+            putStringSet(SNOOZED, waiting.map { it.toString() }.toSet())
+        }
         plan(next)
         removeFinished(state)
+    }
+
+    private fun snoozes() = preferences.getStringSet(SNOOZED, null).orEmpty().map(Snooze::parse)
+
+    /** Takes the reminder away and shows it again in an hour. Must be followed by [sync], which plans the alarm. */
+    suspend fun snooze(habitId: Long, date: LocalDate) = lock.withLock {
+        val others = snoozes().filter { it.habitId != habitId }
+        val again = Snooze(habitId, date, LocalDateTime.now().plusHours(1))
+        preferences.edit(commit = true) { putStringSet(SNOOZED, (others + again).map { it.toString() }.toSet()) }
+        remove(habitId)
     }
 
     private fun plan(next: LocalDateTime?) {
@@ -89,6 +108,7 @@ class ReminderScheduler(private val context: Context) {
                 notification.addAction(0, texts.getString(R.string.skip), broadcast(ReminderReceiver.SKIP, row.id, date))
             }
         }
+        notification.addAction(0, texts.getString(R.string.in_an_hour), broadcast(ReminderReceiver.SNOOZE, row.id, date))
         notifications.notify(HABIT, row.id.toInt(), notification.build())
     }
 
@@ -128,6 +148,7 @@ class ReminderScheduler(private val context: Context) {
 
     private companion object {
         const val NEXT = "next"
+        const val SNOOZED = "snoozed"
         const val DATE = "habits.date"
         const val HABIT = "habit"
         const val REMINDERS = "reminders"
@@ -160,6 +181,7 @@ fun Context.statusText(row: HabitRow): String {
     fun amount(value: Double) = formatAmount(value, locale)
     val goal = row.goal
     return when {
+        row.limit != null -> limitText(row.limit)
         row.type == HabitType.AVOID ->
             if (row.amount > 0) resources.getQuantityString(R.plurals.happened, row.amount.toInt(), row.amount.toInt())
             else resources.getQuantityString(R.plurals.days_without, row.streak, row.streak)
@@ -182,7 +204,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.scope.launch {
             try {
-                if (intent.action == DONE || intent.action == SKIP) record(app, intent)
+                if (intent.action == DONE || intent.action == SKIP || intent.action == SNOOZE) record(app, intent)
                 app.timer.check()
                 app.refresh(app.currentState())
             } finally {
@@ -195,6 +217,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val (id, day) = intent.data?.schemeSpecificPart?.split("/") ?: return
         val habitId = id.toLong()
         val date = LocalDate.parse(day)
+        if (intent.action == SNOOZE) return app.snooze(habitId, date)
         // It may have been finished elsewhere in the meantime.
         val row = app.currentState().on(date).scheduled.find { it.id == habitId && !it.done && !it.skipped }
         if (row != null) {
@@ -209,6 +232,7 @@ class ReminderReceiver : BroadcastReceiver() {
         const val NEW_DAY = "com.example.habits.NEW_DAY"
         const val DONE = "com.example.habits.DONE"
         const val SKIP = "com.example.habits.SKIP"
+        const val SNOOZE = "com.example.habits.SNOOZE"
         const val TIMER_OVER = "com.example.habits.TIMER_OVER"
     }
 }

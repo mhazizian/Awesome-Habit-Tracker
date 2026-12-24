@@ -363,4 +363,29 @@ class HabitDatabaseTest {
         assertEquals(emptyList<Pause>(), dao.pauses().first())
         database.close()
     }
+
+    @Test
+    fun version8KeepsEverythingAndTakesLimits() = runTest {
+        val old = helper.createDatabase(8)
+        old.execSQL("INSERT INTO habits (id, name, weekdays, createdOn, type, goal, goalPeriod) VALUES (7, 'Sweets', 127, '2026-12-01', 'AVOID', 0, 'WEEK')")
+        old.execSQL("INSERT INTO completions (habitId, date, amount) VALUES (7, '2026-12-22', 2)")
+        old.execSQL("INSERT INTO notes (habitId, date, text) VALUES (7, '2026-12-22', 'party')")
+        old.execSQL("INSERT INTO pauses (start) VALUES ('2026-12-10')")
+        old.close()
+        helper.runMigrationsAndValidate(9, emptyList()).close()
+
+        val database = HabitDatabase.open(context, name)
+        val sweets = Habit(7, "Sweets", DayOfWeek.entries.toSet(), LocalDate.of(2026, 12, 1), type = HabitType.AVOID, goalPeriod = GoalPeriod.WEEK)
+        assertEquals(
+            Backup(
+                listOf(sweets), listOf(Completion(7, date.minusDays(1), 2.0)), emptyList(), emptyList(), emptyList(),
+                notes = listOf(Note(7, date.minusDays(1), "party")), pauses = listOf(Pause(LocalDate.of(2026, 12, 10))),
+            ),
+            database.backupDao().read(),
+        )
+        val limited = sweets.copy(maxTimes = 3, limitPeriod = LimitPeriod.MONTH)
+        database.habitDao().update(limited)
+        assertEquals(listOf(limited), database.habitDao().habits().first())
+        database.close()
+    }
 }

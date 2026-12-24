@@ -58,6 +58,9 @@ open class HabitsApplication : Application() {
         return states.first()
     }
 
+    /** Must be followed by [refresh]. */
+    suspend fun snooze(habitId: Long, date: LocalDate) = scheduler.snooze(habitId, date)
+
     /** Shows reminders that are due, plans the next one, and brings the widgets up to date. */
     suspend fun refresh(state: HabitsState) {
         scheduler.sync(state, settings.state.value.summaryAt)

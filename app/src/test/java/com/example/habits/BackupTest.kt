@@ -17,6 +17,7 @@ class BackupTest {
             Habit(7, "نوشیدن \"آب\", 2\n", everyDay, day.minusDays(3), type = HabitType.AMOUNT, target = 1.5, unit = "l", category = "Health"),
             Habit(3, "Walk", setOf(DayOfWeek.MONDAY), day.minusDays(9), archived = true, position = 1, pattern = Pattern(Rhythm.INTERVAL, 3, anchor = day.minusDays(5), endsOn = day.plusDays(9))),
             Habit(4, "Morning", everyDay, day.minusDays(1), position = 2, type = HabitType.CHECKLIST, target = 2.0, steps = listOf(Step(5, "Tea, hot"), Step(2, "نرمش")), goal = 20.0, goalPeriod = GoalPeriod.YEAR),
+            Habit(5, "Coffee", everyDay, day.minusDays(1), position = 3, type = HabitType.AVOID, maxTimes = 3, limitPeriod = LimitPeriod.MONTH),
         ),
         completions = listOf(Completion(7, day.minusDays(2), 0.1, 1.5), Completion(7, day.minusDays(1), 2.0, 1.5), Completion(4, day, 1.0, 2.0, setOf(5))),
         skips = listOf(Skip(7, day)),
@@ -112,6 +113,36 @@ class BackupTest {
         )
     }
 
+    /** Never change this text either. */
+    @Test
+    fun `files of format 4 can still be read`() {
+        val file = """{"app":"habits","format":4,"exportedOn":"2026-12-24",
+            "habits":[{"id":7,"name":"Morning","weekdays":["MONDAY"],"start":"2026-12-01","archived":false,"position":0,
+            "type":"CHECKLIST","target":1,"unit":"","category":"",
+            "schedule":{"rhythm":"WEEKDAYS","times":1,"monthDays":[],"calendar":"GREGORIAN"},
+            "steps":[{"id":5,"name":"Tea"}],"goal":20,"goalPeriod":"YEAR"}],
+            "completions":[{"habit":7,"date":"2026-12-21","amount":1,"target":1,"steps":[5]}],"skips":[],"pastSchedules":[],"categories":[],
+            "reminders":[],"notes":[{"habit":7,"date":"2026-12-21","text":"early"}],"pauses":[{"start":"2026-12-10","end":"2026-12-12"}]}"""
+        val monday = LocalDate.of(2026, 12, 21)
+        assertEquals(
+            Backup(
+                listOf(
+                    Habit(
+                        7, "Morning", setOf(DayOfWeek.MONDAY), LocalDate.of(2026, 12, 1), type = HabitType.CHECKLIST,
+                        steps = listOf(Step(5, "Tea")), goal = 20.0, goalPeriod = GoalPeriod.YEAR,
+                    ),
+                ),
+                listOf(Completion(7, monday, steps = setOf(5))),
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                notes = listOf(Note(7, monday, "early")),
+                pauses = listOf(Pause(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 12))),
+            ),
+            parseBackup(file),
+        )
+    }
+
     @Test
     fun `damaged files are refused`() {
         val good = backup.toJson(day)
@@ -125,6 +156,8 @@ class BackupTest {
             good.replace("21:30", "25:30"),
             backup.copy(notes = listOf(Note(99, day, "x"))).toJson(day),
             backup.copy(pauses = listOf(Pause(day, day.minusDays(1)))).toJson(day),
+            good.replace("\"maxTimes\":3", "\"maxTimes\":-1"),
+            good.replace("\"AVOID\"", "\"ONCE\""), // a limit for something to do
             good.replace("CHECKLIST", "ONCE"), // steps without a checklist
             backup.copy(reminders = listOf(Reminder(99, LocalTime.NOON))).toJson(day),
             backup.copy(habits = backup.habits.take(1)).toJson(day), // a schedule without its habit

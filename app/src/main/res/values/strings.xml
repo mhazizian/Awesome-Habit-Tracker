@@ -445,4 +445,16 @@
     <string name="update_available">Version %1$s is available</string>
     <string name="download">Download</string>
     <string name="dismiss">Dismiss</string>
+
+    <string name="limit_optional">Limit (optional)</string>
+    <string name="limit_per_day">Each day</string>
+    <string name="limit_times">At most how often</string>
+    <string name="limit_help">Up to this number nothing turns red. The streak counts the days, weeks or months that stayed within it, also in the past.</string>
+    <string name="limit_day" tools:ignore="PluralsCandidate">%1$d of %2$d for the day</string>
+    <string name="within_limit">%1$s within the limit</string>
+    <string name="limit_streak">Within the limit</string>
+    <string name="reference_limit">Dashed: the limit, %1$s</string>
+    <string name="calendar_help_limit">Tap a day to enter how often it happened. On red days it was more than the limit.</string>
+    <string name="add_short_note">Add note</string>
+    <string name="in_an_hour">In 1 hour</string>
 </resources>

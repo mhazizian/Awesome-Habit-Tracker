@@ -51,6 +51,9 @@ enum class HabitType {
 data class Step(val id: Long, val name: String) : java.io.Serializable // so that the form can keep them while the screen turns
 
 /** The stored names are permanent. */
+enum class LimitPeriod { DAY, WEEK, MONTH }
+
+/** The stored names are permanent. */
 enum class GoalPeriod { WEEK, MONTH, YEAR }
 
 @Entity(tableName = "habits")
@@ -75,6 +78,9 @@ data class Habit(
     /** What to reach in every [goalPeriod]: days, or a total amount for a count or an amount. Zero when there is no goal. */
     @ColumnInfo(defaultValue = "0") val goal: Double = 0.0,
     @ColumnInfo(defaultValue = "MONTH") val goalPeriod: GoalPeriod = GoalPeriod.MONTH,
+    /** Only for something to avoid: how often it may happen in every [limitPeriod]. Zero when there is no limit. */
+    @ColumnInfo(defaultValue = "0") val maxTimes: Int = 0,
+    @ColumnInfo(defaultValue = "WEEK") val limitPeriod: LimitPeriod = LimitPeriod.WEEK,
 )
 
 /** The colour of a category. It stays when the category has no habits left, in case the name is used again. */
@@ -502,7 +508,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         Habit::class, Completion::class, PastSchedule::class, Skip::class, CategoryColor::class, Reminder::class,
         Note::class, Pause::class,
     ],
-    version = 8,
+    version = 9,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -510,6 +516,7 @@ val MIGRATION_4_5 = object : Migration(4, 5) {
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 7, to = 8),
+        AutoMigration(from = 8, to = 9),
     ],
 )
 @ColumnTypeConverters(Converters::class)

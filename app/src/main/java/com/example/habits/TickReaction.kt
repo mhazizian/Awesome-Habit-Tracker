@@ -43,7 +43,7 @@ enum class Reaction {
     /** Also for taking something back. */
     NONE,
 
-    /** A part was done, or something that is fine happened. */
+    /** A part was done, or something to avoid happened within its limit. */
     STEP,
     DONE,
 

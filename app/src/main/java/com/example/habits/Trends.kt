@@ -59,7 +59,7 @@ fun share(
             when (history.mark(date)) {
                 DayMark.DONE -> { done++; due++; achieved++ }
                 DayMark.OPEN -> if (date != today || countOpenToday) { due++; achieved += history.fraction(date) }
-                DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.OCCURRED, DayMark.FREE -> Unit
+                DayMark.SKIPPED, DayMark.NOT_SCHEDULED, DayMark.CLEAN, DayMark.ALLOWED, DayMark.OCCURRED, DayMark.FREE -> Unit
             }
             if (countPeriods && date < today) due += history.missingOn(date)
         }

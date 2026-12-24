@@ -47,7 +47,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - An import replaces everything, asks first, and can be undone. The export is one readable JSON file; CSV has one row per habit and day, with Gregorian dates.
 - The weekly copy is off at first. It is made when the app is opened and the last one is at least 7 days old, because this needs no background work. Old copies are never deleted.
 - Changing a habit's days applies from today on. Earlier days keep the old schedule, so an edit never breaks a past streak.
-- A habit has no reminder at first. One is shown only when the habit is due and not finished, and disappears when it is finished elsewhere. "Done" fills a count or amount up to its target. Habits to avoid get neither button, those with a number of times a week or month no "Skip".
+- A habit has no reminder at first. One is shown only when the habit is due and not finished, and disappears when it is finished elsewhere. "Done" fills a count or amount up to its target. Habits to avoid get neither button, those with a number of times a week or month no "Skip". "In 1 hour" shows any reminder again after an hour, unless the habit is finished by then.
 - A reminder that comes late still counts on its own day, and up to an hour later past midnight. Several missed ones for a habit give one notification.
 - The evening summary is off at first, and 21:00 when turned on. It lists the scheduled habits that are still open, and is not shown when there are none.
 - From Android 12 on, reminders can be up to an hour late unless the user allows exact alarms. The app says so below the time, with a button for it, and never asks by itself.
@@ -98,8 +98,10 @@ They are no task to do, so they share no shape with the others: squares instead 
 - They follow the chosen sorting like any other habit (the user's choice). On the Today screen each has a red no-entry sign beside its name.
 - Without: a quiet row, small pale squares for the days, and the days without in bold as the achievement. The button is an outlined square with a plus.
 - Once it happened that day: the whole row turns red with a bar at its start, "Happened 2 times" replaces the days without, and the button is a filled red square with "2×". Past days on which it happened are red squares with a cross.
+- A limit is optional: at most so many times a day, week or month. Up to it nothing turns red: the row stays plain with "2 of 3 this week", and the button and the past days are squares in the habit's own colour. The time that goes over it turns the row red, as without a limit. On later days of that week or month the row is plain again, with the count in red.
+- The streak then counts the days, weeks or months that stayed within the limit. A week or month that was not whole, such as the first one, does not add to it. The limit of now also applies to the past.
 - In a red or pink category they are grey, so that red only ever means that it happened.
-- A tap shows "Undo", because a slip of the finger would look bad.
+- A tap shows "Undo", because a slip of the finger would look bad, and beside it "Add note", to see later what leads to it.
 - Details: red days in the calendar and the grid, pale ones without, and red bars, since more is worse here.
 
 ## Tick reaction
@@ -108,7 +110,7 @@ In `TickReaction.kt`. Mockup: [tick-mockup.html](tick-mockup.html), option B.
 
 - Done: the category's colour spreads from the button over the row in about 0.35 s, then fades to a pale tint (17%) that stays while the habit is done. The tick pops to 1.25 times its size, with one short vibration.
 - A count below its target: a small pop and a very light vibration. The pale tint covers the row as far as the target was reached.
-- A habit to avoid happened: the row flashes in full red, shakes sideways three times (9 dp, 0.34 s) with two heavy vibrations, and settles to the pale red described above. Every further occurrence does the same. Only these habits shake, so that a shake always means that something went wrong.
+- A habit to avoid happened, or went over its limit: the row flashes in full red, shakes sideways three times (9 dp, 0.34 s) with two heavy vibrations, and settles to the pale red described above. Every further occurrence does the same. Within the limit it only pops, like a count. Only these habits shake, so that a shake always means that something went wrong.
 - The last habit of the day: today's column in the week chart bounces once.
 - Taking something back, also with "Undo", only fades.
 - It plays only for what the user just did on this screen, not when scrolling or opening another day. After a swipe it starts once the row is back in place.
@@ -133,7 +135,7 @@ One habit: the streak as a bar against the longest, and the goal if there is one
 
 - Amounts and counts: the trend is the average per day in their own unit, with the target as the dashed line, so that an unfinished week does not look like a drop. The total stands beside the percentage.
 - Checklists: one more chart, a bar per step, the least checked first.
-- To avoid: red bars per week or month, days without against the longest, no percentage. The weekday with the most is highlighted.
+- To avoid: red bars per week or month, days without against the longest, no percentage. The weekday with the most is highlighted. With a limit, bars within it have the habit's own colour, and the limit is a dashed line when it is for as long as a bar.
 - Periods: 3 months, 1 year or everything. "4 weeks" goes, since four points show no trend.
 - A point with fewer than 7 scheduled days takes the week or month before along. A habit with fewer than 7 in the whole period shows "2 of 5" and no line.
 - Exact numbers appear when a chart is tapped. Screen readers need the same numbers.

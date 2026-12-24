@@ -306,7 +306,7 @@ fun LazyListScope.occurrenceSections(occurrences: Occurrences, today: LocalDate,
     val period = occurrences.period
     section("result", period) { OccurrenceResult(occurrences) }
     section("pattern", period) {
-        PatternSection(occurrences.days, today, history, countBars { occurrences.weekdays[it] ?: 0 }, MaterialTheme.colorScheme.error, onOpenDay = null)
+        PatternSection(occurrences.days, today, history, countBars { occurrences.weekdays[it] ?: 0 }, if (occurrences.slipped) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, onOpenDay = null)
     }
 }
 
@@ -317,20 +317,23 @@ private fun OccurrenceResult(occurrences: Occurrences) {
         Result(
             timesText(occurrences.total),
             if (occurrences.period == Period.ALL) null else occurrenceChange(occurrences),
-            if (occurrences.total > 0) colors.error else colors.primary,
+            if (occurrences.slipped) colors.error else colors.primary,
         )
         val points = occurrences.points
         val weeks = occurrences.buckets.areWeeks
         // Even, so that the middle of the axis is a whole number too.
-        val top = roundTop(maxOf(2, points.maxOf { it.count }).toDouble()).toInt().let { it + it % 2 }
+        val max = occurrences.maxPerPoint
+        val top = roundTop(maxOf(2, max ?: 0, points.maxOf { it.count }).toDouble()).toInt().let { it + it % 2 }
         TrendChart(
             points.mapIndexed { index, point ->
-                Bar(point.count.toFloat() / top, stepText(point.date, index == points.lastIndex, weeks, timesText(point.count)), alarm = true)
+                Bar(point.count.toFloat() / top, stepText(point.date, index == points.lastIndex, weeks, timesText(point.count)), alarm = point.count > (max ?: 0))
             },
             line = false,
             ends = stepEnds(points.map { it.date }, weeks),
             axis = listOf(top, top / 2, 0).map { amountText(it.toDouble()) },
+            reference = max?.let { it.toFloat() / top },
         )
+        if (max != null) Help(stringResource(R.string.reference_limit, amountText(max.toDouble())))
     }
 }
 

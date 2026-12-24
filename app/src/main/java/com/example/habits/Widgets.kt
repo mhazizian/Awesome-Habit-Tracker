@@ -176,7 +176,7 @@ private fun HabitItem(row: HabitRow, date: LocalDate) {
                 row.amount == 0.0 -> Symbol(R.drawable.ic_add, muted, 18)
                 else -> Text(
                     formatAmount(row.amount, context.resources.configuration.locales[0])
-                        .let { if (happened) context.getString(R.string.times_short, it) else it },
+                        .let { if (avoid) context.getString(R.string.times_short, it) else it },
                     style = TextStyle(if (happened) onError else if (row.done) onColor else text, 13.sp, FontWeight.Medium),
                     maxLines = 1,
                 )

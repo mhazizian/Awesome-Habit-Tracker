@@ -34,6 +34,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -43,10 +44,14 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -134,10 +139,10 @@ fun TodayScreen(
     val scope = rememberCoroutineScope()
     val resources = LocalResources.current
 
-    fun showUndo(message: String, undo: () -> Unit) {
+    fun showUndo(message: String, onNote: (() -> Unit)? = null, undo: () -> Unit) {
         snackbar.currentSnackbarData?.dismiss()
         scope.launch {
-            val result = snackbar.showSnackbar(message, resources.getString(R.string.undo), duration = SnackbarDuration.Short)
+            val result = snackbar.showSnackbar(UndoVisuals(message, resources.getString(R.string.undo), onNote))
             if (result == SnackbarResult.ActionPerformed) undo()
         }
     }
@@ -164,7 +169,12 @@ fun TodayScreen(
         val before = habit.entry
         ticks.expect(habit)
         actions.addOne(habit.id, state.date, habit.target)
-        showUndo(resources.getString(R.string.occurred_once, habit.name.isolated())) { undoEntry(habit, before) }
+        val note = {
+            // The message can still be there on another day.
+            onOpenDay(state.date)
+            notingId = habit.id
+        }
+        showUndo(resources.getString(R.string.occurred_once, habit.name.isolated()), note) { undoEntry(habit, before) }
     }
 
     fun setArchived(habit: HabitRow, archived: Boolean) {
@@ -209,7 +219,7 @@ fun TodayScreen(
 
     Scaffold(
         contentWindowInsets = WindowInsets.safeDrawing,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar) { UndoSnackbar(it) } },
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -651,6 +661,31 @@ private fun HabitListRow(
     } }
 }
 
+/** @param onNote null when there is nothing to write about */
+private class UndoVisuals(override val message: String, override val actionLabel: String, val onNote: (() -> Unit)?) : SnackbarVisuals {
+    override val withDismissAction = false
+
+    /** Longer with two things to choose from. */
+    override val duration = if (onNote == null) SnackbarDuration.Short else SnackbarDuration.Long
+}
+
+@Composable
+private fun UndoSnackbar(data: SnackbarData) {
+    val visuals = data.visuals
+    val onNote = (visuals as? UndoVisuals)?.onNote ?: return Snackbar(data)
+    val colors = ButtonDefaults.textButtonColors(contentColor = SnackbarDefaults.actionColor)
+    Snackbar(
+        modifier = Modifier.padding(12.dp),
+        action = {
+            FlowRow {
+                TextButton(onClick = { data.dismiss(); onNote() }, colors = colors) { Text(stringResource(R.string.add_short_note)) }
+                TextButton(onClick = data::performAction, colors = colors) { Text(visuals.actionLabel.orEmpty()) }
+            }
+        },
+        actionOnNewLine = true,
+    ) { Text(visuals.message) }
+}
+
 /** From the end of a row to the middle of its button, in dp. */
 private const val BUTTON_MIDDLE = 42f
 
@@ -728,11 +763,32 @@ private fun DotsAndStreak(habit: HabitRow) {
     }
 }
 
-/** The days without are what counts here. When it happened today, only that does. */
+/** The days without are what counts here. When it happened today, only that does. With a limit, how much of it is used. */
 @Composable
 private fun AvoidStatus(habit: HabitRow) {
     val colors = MaterialTheme.colorScheme
     val happened = habit.mark == DayMark.OCCURRED
+    if (habit.limit != null) {
+        Text(
+            limitText(habit.limit),
+            color = if (happened) colors.onErrorContainer else if (habit.limit.over) colors.error else colors.onSurface,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = if (habit.limit.over) FontWeight.Bold else null,
+        )
+        if (habit.streak > 0) {
+            val length = when (habit.streakUnit) {
+                StreakUnit.DAYS -> R.plurals.days
+                StreakUnit.WEEKS -> R.plurals.weeks
+                StreakUnit.MONTHS -> R.plurals.months_long
+            }
+            Text(
+                stringResource(R.string.within_limit, pluralStringResource(length, habit.streak, habit.streak)),
+                color = if (happened) colors.onErrorContainer else colors.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        return
+    }
     Text(
         if (happened) progressText(habit.type, habit.amount, habit.target, habit.unit)
         else pluralStringResource(R.plurals.days_without, habit.streak, habit.streak),
@@ -765,7 +821,7 @@ private fun WeekDots(habit: HabitRow) {
         stringResource(
             R.string.week_summary_avoid,
             past.count { it == DayMark.CLEAN },
-            past.count { it == DayMark.OCCURRED },
+            past.count { it == DayMark.OCCURRED || it == DayMark.ALLOWED },
         )
     } else {
         stringResource(R.string.week_summary, past.count { it == DayMark.DONE }, past.count { it == DayMark.OPEN })
@@ -800,6 +856,7 @@ private fun Dot(mark: DayMark) {
             DayMark.DONE -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary, CircleShape))
             // Quiet squares, so that the day on which it happened stands out.
             DayMark.CLEAN -> Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(2.dp)))
+            DayMark.ALLOWED -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp)))
             DayMark.OPEN -> Box(Modifier.fillMaxSize().border(1.5.dp, muted, CircleShape))
             DayMark.OCCURRED -> Icon(
                 painterResource(R.drawable.ic_close),
@@ -849,16 +906,17 @@ private fun CheckButton(habit: HabitRow, compact: Boolean, modifier: Modifier, o
 }
 
 /**
- * For habits to avoid. Square, unlike every button that something is done with, and red once it happened.
+ * For habits to avoid. Square, unlike every button that something is done with, and red once it happened, or happened too often.
  * A tap counts one more, a long press opens the number.
  */
 @Composable
 private fun AvoidButton(habit: HabitRow, compact: Boolean, modifier: Modifier, onTap: () -> Unit, onEnter: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val happened = habit.amount > 0
+    val happened = habit.mark == DayMark.OCCURRED
+    val counted = habit.amount > 0
     val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
     val fill by animateColorAsState(if (happened) colors.error else colors.error.copy(alpha = 0f), label = "fill")
-    val outline by animateColorAsState(if (happened) colors.error else colors.outline, label = "outline")
+    val outline by animateColorAsState(if (happened) colors.error else if (counted) colors.primary else colors.outline, label = "outline")
     val state = progressText(habit.type, habit.amount, habit.target, habit.unit)
     Box(
         modifier = modifier
@@ -880,11 +938,11 @@ private fun AvoidButton(habit: HabitRow, compact: Boolean, modifier: Modifier, o
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (happened) {
+        if (counted) {
             Text(
                 stringResource(R.string.times_short, amountText(habit.amount)),
                 modifier = Modifier.padding(horizontal = 7.dp).clearAndSetSemantics {},
-                color = colors.onError,
+                color = if (happened) colors.onError else colors.onSurface,
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 20.sp),
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -983,6 +1041,10 @@ private fun TodayScreenPreview() {
                     HabitRow(
                         6, "Bite my nails", List(5) { DayMark.CLEAN } + DayMark.OCCURRED + DayMark.OCCURRED, 0,
                         HabitType.AVOID, color = HabitColor.RED, entry = DayEntry.Amount(2.0),
+                    ),
+                    HabitRow(
+                        10, "Coffee after noon", List(4) { DayMark.CLEAN } + DayMark.ALLOWED + DayMark.CLEAN + DayMark.ALLOWED, 4, HabitType.AVOID,
+                        color = HabitColor.TEAL, entry = DayEntry.Amount(1.0), limit = Limit(2, 3, LimitPeriod.WEEK), streakUnit = StreakUnit.WEEKS,
                     ),
                     HabitRow(9, "Sweets", List(3) { DayMark.CLEAN } + DayMark.OCCURRED + List(3) { DayMark.CLEAN }, 2, HabitType.AVOID, color = HabitColor.BLUE),
                     HabitRow(

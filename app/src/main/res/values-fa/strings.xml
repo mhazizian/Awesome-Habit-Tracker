@@ -435,4 +435,16 @@
     <string name="update_available">نسخهٔ %1$s آماده است</string>
     <string name="download">دریافت</string>
     <string name="dismiss">بستن</string>
+
+    <string name="limit_optional">حد مجاز (اختیاری)</string>
+    <string name="limit_per_day">هر روز</string>
+    <string name="limit_times">حداکثر چند بار</string>
+    <string name="limit_help">تا این تعداد چیزی قرمز نمی‌شود. زنجیره، روزها، هفته‌ها یا ماه‌هایی را می‌شمارد که از آن بیشتر نشده‌اند، در گذشته هم.</string>
+    <string name="limit_day" tools:ignore="PluralsCandidate">%1$d از %2$d در روز</string>
+    <string name="within_limit">%1$s در حد مجاز</string>
+    <string name="limit_streak">در حد مجاز</string>
+    <string name="reference_limit">خط‌چین: حد مجاز، %1$s</string>
+    <string name="calendar_help_limit">برای ثبت تعداد دفعات، روی روز بزنید. در روزهای قرمز از حد مجاز بیشتر شده است.</string>
+    <string name="add_short_note">افزودن یادداشت</string>
+    <string name="in_an_hour">یک ساعت بعد</string>
 </resources>

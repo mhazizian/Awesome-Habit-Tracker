@@ -2,7 +2,7 @@
 
 A native Android habit tracker that works offline and keeps its data on the phone.
 
-Status: you can add, edit, archive and delete habits, check them off, see streaks and trends, and correct past days in a calendar. Habits can have several times a day, amounts, checklists, flexible schedules, goals, categories, notes and reminders, and there are two home screen widgets. A timer fills in habits measured in time, and a pause protects streaks during a holiday. The app is in English and Persian, with the Gregorian or the Jalali calendar. Everything can be exported to a file and imported again.
+Status: you can add, edit, archive and delete habits, check them off, see streaks and trends, and correct past days in a calendar. Habits can have several times a day, amounts, checklists, flexible schedules, goals, categories, notes and reminders, and there are two home screen widgets. Something to avoid can have a limit, such as three times a week. A timer fills in habits measured in time, and a pause protects streaks during a holiday. The app is in English and Persian, with the Gregorian or the Jalali calendar. Everything can be exported to a file and imported again.
 
 ## Install
 

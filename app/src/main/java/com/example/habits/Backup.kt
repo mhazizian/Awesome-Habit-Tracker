@@ -25,7 +25,7 @@ data class Backup(
 class BackupException(val newer: Boolean, cause: Throwable? = null) : Exception(cause)
 
 /** Raise it whenever a file of the new form would be misread by an older app, and keep reading all older ones. */
-const val BACKUP_FORMAT = 4
+const val BACKUP_FORMAT = 5
 
 private const val PHONE_WEEK_START = "PHONE"
 
@@ -49,6 +49,8 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
             .put("steps", stepsJson(it.steps))
             .put("goal", it.goal)
             .put("goalPeriod", it.goalPeriod.name)
+            .put("maxTimes", it.maxTimes)
+            .put("limitPeriod", it.limitPeriod.name)
     })
     .put("completions", array(completions) {
         JSONObject().put("habit", it.habitId).put("date", it.date.toString()).put("amount", it.amount).put("target", it.target)
@@ -112,6 +114,9 @@ fun parseBackup(text: String): Backup = try {
                 steps = if (format < 4) emptyList() else stepsFrom(getJSONArray("steps")),
                 goal = if (format < 4) 0.0 else getDouble("goal").also { require(it.isFinite() && it >= 0) },
                 goalPeriod = if (format < 4) GoalPeriod.MONTH else GoalPeriod.valueOf(getString("goalPeriod")),
+                // New in format 5.
+                maxTimes = if (format < 5) 0 else getInt("maxTimes").also { require(it in 0..MAX_LIMIT) },
+                limitPeriod = if (format < 5) LimitPeriod.WEEK else LimitPeriod.valueOf(getString("limitPeriod")),
             )
         },
         completions = root.list("completions") {
@@ -174,6 +179,7 @@ private fun check(backup: Backup) {
     for (habit in backup.habits) {
         unique(habit.steps.map { it.id })
         require((habit.type == HabitType.CHECKLIST) == habit.steps.isNotEmpty())
+        require(habit.type == HabitType.AVOID || habit.maxTimes == 0)
     }
     // A day is never both done and skipped.
     unique(backup.completions.map { it.habitId to it.date } + backup.skips.map { it.habitId to it.date })
@@ -245,7 +251,7 @@ private fun csvStatus(history: HabitHistory, date: LocalDate, today: LocalDate):
     DayMark.SKIPPED -> "skipped"
     DayMark.NOT_SCHEDULED -> if (history.isDueButPaused(date)) "paused" else "not_scheduled"
     DayMark.CLEAN -> "without"
-    DayMark.OCCURRED -> "occurred"
+    DayMark.OCCURRED, DayMark.ALLOWED -> "occurred"
     DayMark.FREE -> "free"
 }
 

@@ -24,6 +24,7 @@ class DemoApplication : HabitsApplication() {
             addTypedSampleData(database, LocalDate.now())
             addFlexibleSampleData(database, LocalDate.now())
             addChecklistSampleData(database, LocalDate.now())
+            addLimitedSampleData(database, LocalDate.now())
         }
     }
 }
@@ -166,6 +167,22 @@ private suspend fun addChecklistSampleData(database: HabitDatabase, today: Local
         }
     }
     dao.setPause(Pause(today.minusDays(43), today.minusDays(37)))
+}
+
+/** Something to avoid that may happen now and then. Also reaches sample data made before limits existed. */
+private suspend fun addLimitedSampleData(database: HabitDatabase, today: LocalDate) = database.withWriteTransaction {
+    val dao = database.habitDao()
+    if (dao.habits().first().any { it.maxTimes > 0 }) return@withWriteTransaction
+    val random = Random(5)
+    val id = dao.addLast(
+        Habit(
+            name = "Coffee after noon", weekdays = everyDay, createdOn = today.minusDays(180), type = HabitType.AVOID,
+            category = "Health", maxTimes = 3, limitPeriod = LimitPeriod.WEEK,
+        ),
+    )
+    for (daysAgo in 1L..180L) {
+        if (random.nextDouble() < 0.33) dao.setEntry(id, today.minusDays(daysAgo), DayEntry.Amount(1.0))
+    }
 }
 
 /** One habit of each other rhythm, and a challenge with an end. Also reaches sample data made before these existed. */
