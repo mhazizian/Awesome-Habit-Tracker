@@ -54,7 +54,7 @@ import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
 /** The darker (or, in dark mode, brighter), the more was done. Grey = nothing done. */
-private fun shareColor(share: Share, colors: ColorScheme): Color {
+fun shareColor(share: Share, colors: ColorScheme): Color {
     val fraction = share.fraction
     return when {
         share.due == 0 -> colors.background
@@ -65,6 +65,9 @@ private fun shareColor(share: Share, colors: ColorScheme): Color {
         else -> colors.primary
     }
 }
+
+/** For something to avoid: days without are pale, so that those on which it happened stand out. */
+fun avoidColor(share: Share, colors: ColorScheme): Color = if (share.done < share.due) colors.error else colors.primaryContainer
 
 /** Such as "Wednesday, 23 December 2026: 2 of 4 done". */
 @Composable
@@ -205,6 +208,7 @@ fun DayGrid(
     onSelect: (LocalDate) -> Unit,
     describe: @Composable (DatedShare) -> String,
     modifier: Modifier = Modifier,
+    color: (Share, ColorScheme) -> Color = ::shareColor,
 ) {
     val colors = MaterialTheme.colorScheme
     val calendar = LocalAppSettings.current.calendar
@@ -277,7 +281,7 @@ fun DayGrid(
                         Stroke(line),
                     )
                 } else {
-                    drawRoundRect(shareColor(day.share, colors), topLeft, square, corner)
+                    drawRoundRect(color(day.share, colors), topLeft, square, corner)
                 }
                 if (day.date == selected) {
                     val line = 2.dp.toPx()

@@ -51,10 +51,11 @@ fun parseAmount(text: String, wholeOnly: Boolean): Double? {
 @Composable
 fun amountText(amount: Double): String = formatAmount(amount, LocalConfiguration.current.locales[0])
 
-/** Such as "3 of 8 glasses", "2 of 5 steps", or "2 times" for a habit to avoid. */
+/** Such as "3 of 8 glasses", "2 of 5 steps", or "Happened 2 times" for a habit to avoid. */
 @Composable
 fun progressText(type: HabitType, amount: Double, target: Double, unit: String): String = when {
-    type == HabitType.AVOID -> timesText(amount.toInt())
+    type == HabitType.AVOID ->
+        if (amount > 0) pluralStringResource(R.plurals.happened, amount.toInt(), amount.toInt()) else stringResource(R.string.state_clean)
     type == HabitType.CHECKLIST -> pluralStringResource(R.plurals.steps_of, target.toInt(), amountText(amount), amountText(target))
     unit.isEmpty() -> stringResource(R.string.amount_of, amountText(amount), amountText(target))
     else -> stringResource(R.string.amount_of_unit, amountText(amount), amountText(target), unit)

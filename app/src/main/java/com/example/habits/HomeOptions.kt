@@ -22,11 +22,12 @@ data class HomeOptions(
     val category: String? = null,
 ) {
     /** [rows] come in the user's own order. */
+    /** Those to avoid come last in any order, because they are no task to do. */
     fun sort(rows: List<HabitRow>): List<HabitRow> = when (order) {
         HabitOrder.OWN -> rows
         HabitOrder.NAME -> rows.sortedWith(compareBy(Collator.getInstance()) { it.name })
         HabitOrder.UNFINISHED_FIRST -> rows.sortedBy { it.finished }
-    }
+    }.sortedBy { it.type == HabitType.AVOID }
 
     /** Skipped habits are finished too: there is nothing left to do for them. */
     fun shows(row: HabitRow) = !hideFinished || !row.finished

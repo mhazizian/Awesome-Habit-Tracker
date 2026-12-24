@@ -182,6 +182,8 @@ class HabitProgressTest {
         assertEquals("abCd", names(HomeOptions(HabitOrder.NAME)))
         assertEquals("Cdba", names(HomeOptions(HabitOrder.UNFINISHED_FIRST)))
         assertEquals("Cd", names(HomeOptions(hideFinished = true)))
+        val toAvoid = HabitRow(9, "A", List(7) { DayMark.CLEAN }, 3, HabitType.AVOID)
+        for (order in HabitOrder.entries) assertEquals("A", HomeOptions(order).sort(listOf(toAvoid) + rows).last().name)
     }
 
     private fun typed(type: HabitType, amounts: Map<Long, DayEntry.Amount>, target: Double = 8.0, createdOn: LocalDate = wednesday.minusDays(30)) =
@@ -269,6 +271,11 @@ class HabitProgressTest {
         for (level in DayLevel.entries) {
             assertTrue("$level light", contrast(level.light, Color(0xFFEEE1D1)) >= 3)
             assertTrue("$level dark", contrast(level.dark, Color(0xFF342C22)) >= 3)
+        }
+        for (colors in listOf(LightColors, DarkColors)) {
+            assertTrue(contrast(colors.error, colors.background) >= 4.5)
+            assertTrue(contrast(colors.onError, colors.error) >= 4.5)
+            assertTrue(contrast(colors.onErrorContainer, colors.errorContainer) >= 4.5)
         }
         assertTrue(contrast(DayLevel.ALL.light, Color.White) >= 4.5)
         assertTrue(contrast(DayLevel.ALL.dark, Color(0xFF17130D)) >= 4.5)

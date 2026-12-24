@@ -23,6 +23,9 @@ enum class HabitColor(val light: Color, val dark: Color) {
     GREY(Color(0xFF5C5F62), Color(0xFFBFC3C7)),
 }
 
+/** For something to avoid, red only ever means that it happened, whatever its category. */
+fun HabitColor.besideRed(): HabitColor = if (this == HabitColor.RED || this == HabitColor.PINK) HabitColor.GREY else this
+
 /** Suggested for a new category: one that no other category has, if there is any left. */
 fun unusedColor(used: Collection<HabitColor>): HabitColor =
     HabitColor.entries.find { it != HabitColor.SAFFRON && it !in used } ?: HabitColor.SAFFRON

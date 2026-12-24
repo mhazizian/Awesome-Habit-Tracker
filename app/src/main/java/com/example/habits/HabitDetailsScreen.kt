@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
@@ -79,7 +81,7 @@ fun HabitDetailsScreen(
     /** The day whose note is being written. */
     var notingDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
-    HabitColorTheme(history.color) { Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
+    HabitColorTheme(if (history.avoid) history.color.besideRed() else history.color) { Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
         val histories = remember(history) { listOf(history) }
         val statistics = if (history.avoid) null else rememberStatistics(histories, period, today)
         val occurrences = if (history.avoid) rememberOccurrences(history, period, today) else null
@@ -199,10 +201,10 @@ private fun NameArea(history: HabitHistory, onNext: (() -> Unit)?, onPrevious: (
             },
             style = MaterialTheme.typography.headlineMedium,
         )
-        Text(
+        if (history.avoid) AvoidHeading(Modifier.padding(vertical = 4.dp))
+        if (!history.avoid || habit.archived) Text(
             when {
                 habit.archived -> stringResource(R.string.archived)
-                history.avoid -> stringResource(R.string.type_avoid)
                 habit.type == HabitType.ONCE -> scheduleText(habit.schedule)
                 else -> stringResource(R.string.today_subtitle, targetText(habit), scheduleText(habit.schedule))
             },
@@ -287,7 +289,9 @@ private fun Stats(history: HabitHistory, today: LocalDate) {
     ) {
         if (history.avoid) {
             val times = history.amounts.filterKeys { it <= today }.values.sumOf { it.amount }.toInt()
-            Stat(streaks.current, R.string.current_without, Modifier.weight(1f))
+            val colors = MaterialTheme.colorScheme
+            val color = if (history.mark(today) == DayMark.OCCURRED) colors.error else if (streaks.current > 0) colors.primary else colors.onSurface
+            Stat(streaks.current, R.string.current_without, Modifier.weight(1f), color)
             Stat(streaks.longest, R.string.longest_without, Modifier.weight(1f))
             Stat(times, R.string.times_in_total, Modifier.weight(1f))
         } else {
@@ -304,9 +308,9 @@ private fun Stats(history: HabitHistory, today: LocalDate) {
 }
 
 @Composable
-private fun Stat(value: Int, @StringRes label: Int, modifier: Modifier) {
+private fun Stat(value: Int, @StringRes label: Int, modifier: Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
     Column(modifier.semantics(mergeDescendants = true) {}) {
-        Text(amountText(value.toDouble()), style = MaterialTheme.typography.headlineSmall)
+        Text(amountText(value.toDouble()), color = color, style = MaterialTheme.typography.headlineSmall)
         Text(
             stringResource(label),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -406,7 +410,8 @@ fun dayText(history: HabitHistory, date: LocalDate, today: LocalDate): String {
     }
 }
 
-/** Uses the same marks as the dots on the Today screen: filled = done, ring = missed, grey = skipped, outlined in colour = today. */
+/** Uses the same marks as the dots on the Today screen: filled = done, ring = missed, grey = skipped, outlined in colour = today.
+ * Habits to avoid have squares: pale = without, red = it happened. */
 @Composable
 private fun Day(
     date: LocalDate,
@@ -419,21 +424,23 @@ private fun Day(
     val note = history.notes[date]
     val mark = history.mark(date)
     val colors = MaterialTheme.colorScheme
-    val done = mark == DayMark.DONE || mark == DayMark.CLEAN && date <= today
+    val done = mark == DayMark.DONE
+    val clean = mark == DayMark.CLEAN && date <= today
+    val happened = mark == DayMark.OCCURRED
+    val shape = if (history.avoid) RoundedCornerShape(10.dp) else CircleShape
     val future = date > today
     val fullDate = rememberFormatter(FULL_DATE).format(date)
     val state = dayText(history, date, today).let { if (note == null) it else stringResource(R.string.state_with_note, it, note) }
     val noteLabel = stringResource(R.string.note)
     val once = history.habit.type == HabitType.ONCE
     val ring = when {
-        mark == DayMark.OCCURRED -> Modifier.border(2.5.dp, colors.error, CircleShape)
-        date == today -> Modifier.border(2.dp, colors.primary, CircleShape)
+        date == today -> Modifier.border(2.dp, if (happened) colors.error else colors.primary, if (history.avoid) RoundedCornerShape(12.dp) else shape)
         mark == DayMark.OPEN && !future -> Modifier.border(1.5.dp, colors.outline, CircleShape)
         else -> Modifier
     }
     Box(
         modifier = modifier
-            .clip(CircleShape)
+            .clip(shape)
             .combinedClickable(
                 enabled = !future,
                 role = if (once) Role.Checkbox else Role.Button,
@@ -455,11 +462,13 @@ private fun Day(
                 .background(
                     when {
                         done -> colors.primary
+                        happened -> colors.error
+                        clean -> colors.primaryContainer
                         mark == DayMark.SKIPPED -> colors.outlineVariant
                         (mark == DayMark.OPEN || mark == DayMark.FREE) && history.fraction(date) > 0 -> colors.primaryContainer
                         else -> Color.Transparent
                     },
-                    CircleShape,
+                    shape,
                 ),
             contentAlignment = Alignment.Center,
         ) {
@@ -468,10 +477,13 @@ private fun Day(
                 modifier = Modifier.clearAndSetSemantics {},
                 color = when {
                     done -> colors.onPrimary
+                    happened -> colors.onError
+                    clean -> colors.onPrimaryContainer
                     future -> colors.onSurfaceVariant.copy(alpha = 0.55f)
                     mark == DayMark.NOT_SCHEDULED || mark == DayMark.FREE -> colors.onSurfaceVariant
                     else -> colors.onSurface
                 },
+                fontWeight = if (happened) FontWeight.Bold else null,
                 style = MaterialTheme.typography.bodyMedium,
             )
         }

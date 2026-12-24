@@ -192,7 +192,10 @@ private fun GridSection(
     if (onOpenDay != null) {
         TextButton(onClick = { onOpenDay(shown.date) }) { Text(stringResource(R.string.open_day)) }
     }
-    DayGrid(days, shown.date, { selected = it }, { describe(it) }, Modifier.padding(top = 8.dp))
+    DayGrid(
+        days, shown.date, { selected = it }, { describe(it) }, Modifier.padding(top = 8.dp),
+        color = if (history?.avoid == true) ::avoidColor else ::shareColor,
+    )
 }
 
 @Composable
@@ -423,7 +426,7 @@ fun lastTimeText(daysSince: Int?): String = when (daysSince) {
     else -> pluralStringResource(R.plurals.last_time, daysSince, daysSince)
 }
 
-/** Bars for whole numbers, with an axis that ends on an even one so that its middle is whole too. */
+/** Red bars for how often something to avoid happened, with an axis that ends on an even one so that its middle is whole too. */
 @Composable
 private fun CountChart(
     counts: List<Int>,
@@ -435,7 +438,10 @@ private fun CountChart(
     val top = maxOf(2, (counts.maxOrNull() ?: 0).let { it + it % 2 })
     val bars = counts.mapIndexed { index, count -> Bar(count.toFloat() / top, descriptions[index], labels?.get(index)) }
     val axis = listOf(top, top / 2, 0).map { amountText(it.toDouble()) }
-    BarChart(bars, Modifier.padding(top = 12.dp), initial, ends, axis)
+    val colors = MaterialTheme.colorScheme
+    MaterialTheme(colors.copy(primary = colors.error, primaryContainer = colors.errorContainer)) {
+        BarChart(bars, Modifier.padding(top = 12.dp), initial, ends, axis)
+    }
 }
 
 /** For all habits together. */
@@ -453,7 +459,7 @@ fun CategorySection(statistics: Statistics) = Section(stringResource(R.string.by
 /** For all habits together: the ones to avoid, which have no percentage. */
 @Composable
 fun AvoidSection(histories: List<HabitHistory>, period: Period, today: LocalDate, onOpen: (habitId: Long) -> Unit) {
-    Column(Modifier.padding(horizontal = 24.dp).padding(top = 18.dp)) { SectionTitle(stringResource(R.string.to_avoid)) }
+    AvoidHeading(Modifier.padding(horizontal = 24.dp).padding(top = 18.dp))
     for (history in histories) {
         val occurrences = rememberOccurrences(history, period, today) ?: continue
         Column(
@@ -464,7 +470,11 @@ fun AvoidSection(histories: List<HabitHistory>, period: Period, today: LocalDate
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(history.habit.name.isolated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Fact(timesText(occurrences.total))
+                Text(
+                    timesText(occurrences.total),
+                    color = if (occurrences.total > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyLarge,
+                )
             }
             Note(lastTimeText(occurrences.daysSinceLast))
         }

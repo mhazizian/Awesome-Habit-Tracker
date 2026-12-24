@@ -50,7 +50,7 @@
     <string name="marked_archived">%1$s: archived</string>
     <string name="marked_restored">%1$s: restored</string>
     <string name="undo">Undo</string>
-    <string name="occurred_once">%1$s: one more</string>
+    <string name="occurred_once">%1$s: it happened</string>
     <string name="add_occurrence">It happened</string>
     <string name="add_one">Add one</string>
     <string name="enter_number">Enter a number</string>
@@ -66,6 +66,13 @@
         <item quantity="one">%d time</item>
         <item quantity="other">%d times</item>
     </plurals>
+    <!-- Something to avoid -->
+    <plurals name="happened">
+        <item quantity="one">Happened %d time</item>
+        <item quantity="other">Happened %d times</item>
+    </plurals>
+    <!-- On the button of something to avoid, after how often it happened -->
+    <string name="times_short">%1$s×</string>
     <plurals name="days_without">
         <item quantity="one">%d day without</item>
         <item quantity="other">%d days without</item>
@@ -134,7 +141,7 @@
     <string name="days_done">Days done</string>
     <string name="calendar_help">Tap a day to correct it. Grey days were skipped.</string>
     <string name="calendar_help_amount">Tap a day to enter its number. Pale days were partly done, grey ones skipped.</string>
-    <string name="calendar_help_avoid">Tap a day to enter how often it happened. Filled days were without.</string>
+    <string name="calendar_help_avoid">Tap a day to enter how often it happened. It did on the red days.</string>
     <string name="current_without">Days without</string>
     <string name="longest_without">Longest without</string>
     <string name="times_in_total">Times in total</string>

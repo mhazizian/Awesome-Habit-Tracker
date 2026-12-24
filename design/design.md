@@ -8,6 +8,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Today screen layout from the mockup: a simple list, with the past week as dots.
 - Top of the Today screen: the last 7 days (ending today). First seven squares in shades of one colour, but the days looked alike, so the user asked for a redesign with clearly different colours (see "Week chart").
 - A short options menu: Statistics, Sort and show, Settings.
+- Habits to avoid look clearly different from the others, and one that happened looks negative (see "Habits to avoid").
 - Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the week chart, or the options menu.
 - Five habit types, with checklists added later, and categories with a colour each.
 - Settings: the first day of the week, with Saturday as a choice, and the Jalali calendar.
@@ -74,6 +75,10 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 | onPrimary | #FFFFFF | #452B00 |
 | primaryContainer (add button) | #FFDDB5 | #5C3C08 |
 | onPrimaryContainer | #432500 | #FFDDB5 |
+| error | #B3261E | #FF7566 |
+| onError | #FFFFFF | #3A0703 |
+| errorContainer | #FFDDD6 | #4A1711 |
+| onErrorContainer | #5C100B | #FFDAD3 |
 
 Each category has one of ten colours, listed in `HabitColor.kt`. It takes the place of primary in the rows, details pages and bars of its habits, and in its filter chip. A unit test keeps every one at a contrast of at least 4.5 with both backgrounds and with the tick.
 
@@ -85,6 +90,17 @@ One column per day, filled from the bottom as far as the day went, with "8/11" a
 The colour comes in five steps, in `DayLevel`: red below a quarter, orange below half, yellow below three quarters, light green, and green with a tick only when everything was done. A hollow column had nothing scheduled.
 Number, height and colour say the same, so the chart also works for colour-blind people. The statistics page uses the same chart; its grid of days keeps the shades of one colour.
 
+## Habits to avoid
+
+They are no task to do, so they share no shape with the others: squares instead of circles.
+
+- On the Today screen and in the list widget they come last in any order; on the screen under the heading "To avoid", with a red no-entry sign.
+- Without: a quiet row, small pale squares for the days, and the days without in bold as the achievement. The button is an outlined square with a plus.
+- Once it happened that day: the whole row turns red with a bar at its start, "Happened 2 times" replaces the days without, and the button is a filled red square with "2×". Past days on which it happened are red squares with a cross.
+- In a red or pink category they are grey, so that red only ever means that it happened.
+- A tap shows "Undo", because a slip of the finger would look bad.
+- Details: red days in the calendar and the grid, pale ones without, and red bars, since more is worse here.
+
 ## Widgets
 
 Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in the colours of the app, light and dark. A tap beside the buttons opens the app. The week widget keeps the counts, colours and tick of the week chart, but not its rounded corners before Android 12.
@@ -93,7 +109,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
 - Row: habit name, seven dots, streak, goal, the note of the day, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap.
-- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, or not done when any day will do, small dot = skipped, thick ring in the error colour = something to avoid happened, outlined = the day on screen.
+- Dots, oldest first: filled = done, ring = missed, dash = not scheduled, or not done when any day will do, small dot = skipped, outlined = the day on screen.
 - Streak counts scheduled days only, or weeks or months, with "2 of 3 this week" beside it. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.
 - Swiping a row towards the end toggles done, towards the start toggles skipped. A long press opens a menu with both, and edit, archive and reorder.

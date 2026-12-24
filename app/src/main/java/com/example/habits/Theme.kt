@@ -17,6 +17,11 @@ val LightColors = lightColorScheme().saffron(
     onPrimary = Color(0xFFFFFFFF),
     container = Color(0xFFFFDDB5),
     onContainer = Color(0xFF432500),
+).copy(
+    error = Color(0xFFB3261E),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFFFDDD6),
+    onErrorContainer = Color(0xFF5C100B),
 )
 
 val DarkColors = darkColorScheme().saffron(
@@ -28,6 +33,12 @@ val DarkColors = darkColorScheme().saffron(
     onPrimary = Color(0xFF452B00),
     container = Color(0xFF5C3C08),
     onContainer = Color(0xFFFFDDB5),
+).copy(
+    // Stronger than the pale pink of the library: it marks what the user wants to avoid.
+    error = Color(0xFFFF7566),
+    onError = Color(0xFF3A0703),
+    errorContainer = Color(0xFF4A1711),
+    onErrorContainer = Color(0xFFFFDAD3),
 )
 
 /** Spreads the palette in design/design.md over the Material roles, so no default purple shows through. */

@@ -2,6 +2,7 @@ package com.example.habits
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -77,9 +78,11 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
@@ -222,7 +225,15 @@ fun TodayScreen(
                     )
                 }
             }
-            items(scheduled, key = { it.id }) { HabitItem(it, scheduled = true) }
+            val (toAvoid, toDo) = scheduled.partition { it.type == HabitType.AVOID }
+            items(toDo, key = { it.id }) { HabitItem(it, scheduled = true) }
+            if (toAvoid.isNotEmpty()) {
+                item(key = "avoid") {
+                    HorizontalDivider()
+                    AvoidHeading(Modifier.padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 12.dp))
+                }
+                items(toAvoid, key = { it.id }) { HabitItem(it, scheduled = true) }
+            }
             if (hidden > 0) {
                 item(key = "hidden") {
                     HorizontalDivider()
@@ -508,6 +519,7 @@ private fun HabitListRow(
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     val avoid = habit.type == HabitType.AVOID
+    val happened = habit.mark == DayMark.OCCURRED
     // Without a fixed day there is nothing to skip.
     val canSkip = !avoid && habit.goal == null
     val full = habit.full
@@ -516,17 +528,24 @@ private fun HabitListRow(
     val endLabel = if (avoid) R.string.add_occurrence else if (habit.done) R.string.mark_open else R.string.mark_done
     val startLabel = if (habit.skipped) R.string.unskip else R.string.skip
 
-    HabitColorTheme(habit.color) { Column(modifier) {
+    HabitColorTheme(if (avoid) habit.color.besideRed() else habit.color) { Column(modifier) {
         HorizontalDivider()
         SwipeBox(
             onSwipeToEnd = toEnd,
             onSwipeToStart = toStart,
-            behind = { end -> SwipeHint(end, stringResource(if (end) endLabel else startLabel)) },
+            behind = { end -> SwipeHint(end, stringResource(if (end) endLabel else startLabel), avoid) },
         ) {
+            val colors = MaterialTheme.colorScheme
+            val background by animateColorAsState(if (happened) colors.errorContainer else colors.background, label = "background")
+            val bar by animateDpAsState(if (happened) 6.dp else 0.dp, label = "bar")
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.background)
+                    .background(background)
+                    .drawBehind {
+                        val width = bar.toPx()
+                        drawRect(colors.error, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f, 0f), Size(width, size.height))
+                    }
                     .padding(end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -544,12 +563,16 @@ private fun HabitListRow(
                         .padding(start = 24.dp, end = 12.dp, top = vertical, bottom = vertical),
                     verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
                 ) {
-                    Text(habit.name.isolated(), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        habit.name.isolated(),
+                        color = if (happened) colors.onErrorContainer else colors.onBackground,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
                     if (!compact) DotsAndStreak(habit)
                     if (!compact && habit.note.isNotEmpty()) {
                         Text(
                             habit.note.isolated(),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (happened) colors.onErrorContainer else colors.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             fontStyle = FontStyle.Italic,
                             maxLines = 2,
@@ -560,6 +583,8 @@ private fun HabitListRow(
                 when {
                     entry == null -> Unit
                     habit.type == HabitType.ONCE -> CheckButton(habit, compact) { entry.setQuietly(if (it) full else null) }
+                    // Not quietly: the whole row turns red, so a slip of the finger needs an "Undo".
+                    avoid -> AvoidButton(habit, compact, onTap = entry.add, onEnter = entry.enter)
                     else -> CounterButton(
                         habit,
                         compact,
@@ -583,20 +608,20 @@ private fun HabitListRow(
 
 /** Says what letting go will do. */
 @Composable
-private fun SwipeHint(toEnd: Boolean, label: String) {
+private fun SwipeHint(toEnd: Boolean, label: String, avoid: Boolean) {
     val colors = MaterialTheme.colorScheme
     Row(
         Modifier
             .fillMaxSize()
-            .background(if (toEnd) colors.primaryContainer else colors.outlineVariant)
+            .background(if (toEnd && avoid) colors.error else if (toEnd) colors.primaryContainer else colors.outlineVariant)
             .padding(horizontal = 16.dp)
             .clearAndSetSemantics {},
         horizontalArrangement = Arrangement.spacedBy(4.dp, if (toEnd) Alignment.Start else Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val color = if (toEnd) colors.onPrimaryContainer else colors.onSurface
+        val color = if (toEnd && avoid) colors.onError else if (toEnd) colors.onPrimaryContainer else colors.onSurface
         Icon(
-            painterResource(if (toEnd) R.drawable.ic_check else R.drawable.ic_skip),
+            painterResource(if (toEnd && avoid) R.drawable.ic_close else if (toEnd) R.drawable.ic_check else R.drawable.ic_skip),
             contentDescription = null,
             tint = color,
         )
@@ -612,7 +637,11 @@ private fun DotsAndStreak(habit: HabitRow) {
         itemVerticalAlignment = Alignment.CenterVertically,
     ) {
         WeekDots(habit)
-        if (habit.type != HabitType.ONCE && (habit.type != HabitType.AVOID || habit.amount > 0)) {
+        if (habit.type == HabitType.AVOID) {
+            AvoidStatus(habit)
+            return@FlowRow
+        }
+        if (habit.type != HabitType.ONCE) {
             Text(
                 progressText(habit.type, habit.amount, habit.target, habit.unit),
                 style = MaterialTheme.typography.bodyMedium,
@@ -624,9 +653,7 @@ private fun DotsAndStreak(habit: HabitRow) {
         }
         habit.progress?.let { Text(goalText(it, habit.type, habit.unit), style = MaterialTheme.typography.bodyMedium) }
         Text(
-            if (habit.type == HabitType.AVOID) {
-                pluralStringResource(R.plurals.days_without, habit.streak, habit.streak)
-            } else if (habit.streak == 0) {
+            if (habit.streak == 0) {
                 stringResource(R.string.streak_none)
             } else {
                 val text = when (habit.streakUnit) {
@@ -638,6 +665,34 @@ private fun DotsAndStreak(habit: HabitRow) {
             },
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+}
+
+/** The days without are what counts here. When it happened today, only that does. */
+@Composable
+private fun AvoidStatus(habit: HabitRow) {
+    val colors = MaterialTheme.colorScheme
+    val happened = habit.mark == DayMark.OCCURRED
+    Text(
+        if (happened) progressText(habit.type, habit.amount, habit.target, habit.unit)
+        else pluralStringResource(R.plurals.days_without, habit.streak, habit.streak),
+        color = if (happened) colors.onErrorContainer else if (habit.streak > 0) colors.primary else colors.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium,
+        fontWeight = if (happened || habit.streak > 0) FontWeight.Bold else null,
+    )
+}
+
+/** With its sign, so that these habits are never taken for things to do. */
+@Composable
+fun AvoidHeading(modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(painterResource(R.drawable.ic_avoid), null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.error)
+        Text(
+            stringResource(R.string.to_avoid),
+            modifier = Modifier.semantics { heading() },
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleSmall,
         )
     }
 }
@@ -662,10 +717,15 @@ private fun WeekDots(habit: HabitRow) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         past.forEach { Dot(it) }
+        val colors = MaterialTheme.colorScheme
         Box(
             Modifier
                 .size(17.dp)
-                .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
+                .border(
+                    1.5.dp,
+                    if (week.last() == DayMark.OCCURRED) colors.error else colors.primary,
+                    if (habit.type == HabitType.AVOID) RoundedCornerShape(5.dp) else CircleShape,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             Dot(week.last())
@@ -678,9 +738,16 @@ private fun Dot(mark: DayMark) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Box(Modifier.size(10.dp), contentAlignment = Alignment.Center) {
         when (mark) {
-            DayMark.DONE, DayMark.CLEAN -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary, CircleShape))
+            DayMark.DONE -> Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primary, CircleShape))
+            // Quiet squares, so that the day on which it happened stands out.
+            DayMark.CLEAN -> Box(Modifier.size(8.dp).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.6f), RoundedCornerShape(2.dp)))
             DayMark.OPEN -> Box(Modifier.fillMaxSize().border(1.5.dp, muted, CircleShape))
-            DayMark.OCCURRED -> Box(Modifier.fillMaxSize().border(2.5.dp, MaterialTheme.colorScheme.error, CircleShape))
+            DayMark.OCCURRED -> Icon(
+                painterResource(R.drawable.ic_close),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.error, RoundedCornerShape(2.dp)),
+                tint = MaterialTheme.colorScheme.onError,
+            )
             DayMark.SKIPPED -> Box(Modifier.size(5.dp).background(muted, CircleShape))
             DayMark.NOT_SCHEDULED, DayMark.FREE -> Box(Modifier.size(10.dp, 2.dp).background(muted.copy(alpha = 0.55f), CircleShape))
         }
@@ -723,15 +790,62 @@ private fun CheckButton(habit: HabitRow, compact: Boolean, onCheck: (Boolean) ->
 }
 
 /**
+ * For habits to avoid. Square, unlike every button that something is done with, and red once it happened.
+ * A tap counts one more, a long press opens the number.
+ */
+@Composable
+private fun AvoidButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, onEnter: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val happened = habit.amount > 0
+    val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
+    val fill by animateColorAsState(if (happened) colors.error else colors.error.copy(alpha = 0f), label = "fill")
+    val outline by animateColorAsState(if (happened) colors.error else colors.outline, label = "outline")
+    val state = progressText(habit.type, habit.amount, habit.target, habit.unit)
+    Box(
+        modifier = Modifier
+            .size(if (compact) 48.dp else 52.dp)
+            .clip(shape)
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.add_occurrence),
+                onLongClickLabel = stringResource(R.string.enter_number),
+                onLongClick = onEnter,
+                onClick = onTap,
+            )
+            .padding(if (compact) 5.dp else 0.dp)
+            .background(fill, shape)
+            .border(2.dp, outline, shape)
+            .semantics {
+                contentDescription = habit.name
+                stateDescription = state
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (happened) {
+            Text(
+                stringResource(R.string.times_short, amountText(habit.amount)),
+                modifier = Modifier.padding(horizontal = 7.dp).clearAndSetSemantics {},
+                color = colors.onError,
+                autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 20.sp),
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                style = MaterialTheme.typography.labelLarge,
+            )
+        } else {
+            Icon(painterResource(R.drawable.ic_add), null, Modifier.size(22.dp), tint = colors.onSurfaceVariant)
+        }
+    }
+}
+
+/**
  * Shows the amount, with a ring for the part of the target that was reached. A tap does [onTap] and a long press
- * [onEnter]. For habits to avoid it only counts.
+ * [onEnter].
  */
 @Composable
 private fun CounterButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, onEnter: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val avoid = habit.type == HabitType.AVOID
     val ring by animateFloatAsState(
-        if (avoid || habit.skipped) 0f else (habit.amount / habit.target).coerceIn(0.0, 1.0).toFloat(),
+        if (habit.skipped) 0f else (habit.amount / habit.target).coerceIn(0.0, 1.0).toFloat(),
         label = "ring",
     )
     val fill by animateColorAsState(if (habit.done) colors.primary else colors.primary.copy(alpha = 0f), label = "fill")
@@ -780,7 +894,7 @@ private fun CounterButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, 
             Text(
                 amountText(habit.amount),
                 modifier = Modifier.padding(horizontal = 7.dp).clearAndSetSemantics {},
-                color = if (habit.done) colors.onPrimary else if (avoid) colors.error else colors.onSurface,
+                color = if (habit.done) colors.onPrimary else colors.onSurface,
                 autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 18.sp),
                 maxLines = 1,
                 style = MaterialTheme.typography.labelLarge,
@@ -811,6 +925,7 @@ private fun TodayScreenPreview() {
                         6, "Bite my nails", List(5) { DayMark.CLEAN } + DayMark.OCCURRED + DayMark.OCCURRED, 0,
                         HabitType.AVOID, color = HabitColor.RED, entry = DayEntry.Amount(2.0),
                     ),
+                    HabitRow(9, "Sweets", List(3) { DayMark.CLEAN } + DayMark.OCCURRED + List(3) { DayMark.CLEAN }, 2, HabitType.AVOID, color = HabitColor.BLUE),
                     HabitRow(
                         7, "Swim", listOf(DayMark.FREE, done, DayMark.FREE, DayMark.FREE, done, DayMark.FREE, DayMark.FREE), 4,
                         goal = Goal(1, 3, StreakUnit.WEEKS), streakUnit = StreakUnit.WEEKS,

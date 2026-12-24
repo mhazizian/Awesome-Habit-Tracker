@@ -48,7 +48,7 @@
     <string name="marked_archived">%1$s: بایگانی شد</string>
     <string name="marked_restored">%1$s: بازگردانده شد</string>
     <string name="undo">برگرداندن</string>
-    <string name="occurred_once">%1$s: یک بار دیگر</string>
+    <string name="occurred_once">%1$s: پیش آمد</string>
     <string name="add_occurrence">پیش آمد</string>
     <string name="add_one">یکی بیشتر</string>
     <string name="enter_number">وارد کردن عدد</string>
@@ -64,6 +64,11 @@
         <item quantity="one">%d بار</item>
         <item quantity="other">%d بار</item>
     </plurals>
+    <plurals name="happened">
+        <item quantity="one">%d بار پیش آمد</item>
+        <item quantity="other">%d بار پیش آمد</item>
+    </plurals>
+    <string name="times_short">%1$s×</string>
     <plurals name="days_without">
         <item quantity="one">%d روز بدون آن</item>
         <item quantity="other">%d روز بدون آن</item>
@@ -132,7 +137,7 @@
     <string name="days_done">روز انجام‌شده</string>
     <string name="calendar_help">برای اصلاح، روی روز بزنید. روزهای خاکستری رد شده‌اند.</string>
     <string name="calendar_help_amount">برای وارد کردن عدد، روی روز بزنید. روزهای کم‌رنگ تا حدی انجام شده‌اند و خاکستری‌ها رد شده‌اند.</string>
-    <string name="calendar_help_avoid">برای ثبت تعداد دفعات، روی روز بزنید. روزهای پررنگ بدون آن گذشته‌اند.</string>
+    <string name="calendar_help_avoid">برای ثبت تعداد دفعات، روی روز بزنید. در روزهای قرمز پیش آمده است.</string>
     <string name="current_without">روز بدون آن</string>
     <string name="longest_without">بلندترین دورهٔ بدون آن</string>
     <string name="times_in_total">بار در مجموع</string>

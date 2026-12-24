@@ -161,7 +161,7 @@ fun Context.statusText(row: HabitRow): String {
     val goal = row.goal
     return when {
         row.type == HabitType.AVOID ->
-            if (row.amount > 0) resources.getQuantityString(R.plurals.times, row.amount.toInt(), row.amount.toInt())
+            if (row.amount > 0) resources.getQuantityString(R.plurals.happened, row.amount.toInt(), row.amount.toInt())
             else resources.getQuantityString(R.plurals.days_without, row.streak, row.streak)
         row.skipped -> getString(R.string.state_skipped)
         row.type == HabitType.CHECKLIST ->

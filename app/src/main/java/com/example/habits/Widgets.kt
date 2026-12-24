@@ -139,10 +139,12 @@ private fun TodayList(day: DayState, options: HomeOptions) {
 @Composable
 private fun HabitItem(row: HabitRow, date: LocalDate) {
     val context = LocalContext.current.inAppLanguage()
+    val avoid = row.type == HabitType.AVOID
+    val happened = row.mark == DayMark.OCCURRED
     Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(GlanceModifier.defaultWeight().clickable(actionStartActivity(openApp(context)))) {
-            Text(row.name.isolated(), style = TextStyle(text, 15.sp), maxLines = 1)
-            Text(context.statusText(row), style = TextStyle(muted, 12.sp), maxLines = 1)
+            Text(row.name.isolated(), style = TextStyle(if (happened) error else text, 15.sp), maxLines = 1)
+            Text(context.statusText(row), style = TextStyle(if (happened) error else muted, 12.sp, if (happened) FontWeight.Bold else null), maxLines = 1)
         }
         Spacer(GlanceModifier.width(8.dp))
         // An amount must be typed, steps must be seen, and there is no way to undo a slip here, so these open the app.
@@ -150,6 +152,7 @@ private fun HabitItem(row: HabitRow, date: LocalDate) {
         val action = if (opens) actionStartActivity(openApp(context))
         else actionRunCallback<CheckAction>(actionParametersOf(CheckAction.habit to row.id, CheckAction.day to date.toEpochDay()))
         val state = when {
+            avoid -> context.statusText(row)
             row.done -> context.getString(R.string.state_done)
             row.skipped -> context.getString(R.string.state_skipped)
             else -> context.getString(R.string.state_not_done)
@@ -160,21 +163,31 @@ private fun HabitItem(row: HabitRow, date: LocalDate) {
             },
             contentAlignment = Alignment.Center,
         ) {
-            val shape = if (row.done) R.drawable.widget_circle else R.drawable.widget_ring
-            Symbol(shape, if (row.done) row.color.provider else if (row.skipped) track else muted, 38)
+            val shape = when {
+                happened -> R.drawable.widget_square
+                avoid -> R.drawable.widget_square_outline
+                row.done -> R.drawable.widget_circle
+                else -> R.drawable.widget_ring
+            }
+            Symbol(shape, if (happened) error else if (row.done) row.color.provider else if (row.skipped) track else muted, 38)
             when {
                 row.skipped -> Symbol(R.drawable.ic_skip, muted, 20)
                 row.type == HabitType.ONCE -> if (row.done) Symbol(R.drawable.ic_check, onColor, 22)
                 row.amount == 0.0 -> Symbol(R.drawable.ic_add, muted, 18)
                 else -> Text(
-                    formatAmount(row.amount, context.resources.configuration.locales[0]),
-                    style = TextStyle(if (row.done) onColor else text, 13.sp, FontWeight.Medium),
+                    formatAmount(row.amount, context.resources.configuration.locales[0])
+                        .let { if (happened) context.getString(R.string.times_short, it) else it },
+                    style = TextStyle(if (happened) onError else if (row.done) onColor else text, 13.sp, FontWeight.Medium),
                     maxLines = 1,
                 )
             }
         }
     }
 }
+
+/** Something to avoid happened. */
+private val error = ColorProvider(LightColors.error, DarkColors.error)
+private val onError = ColorProvider(LightColors.onError, DarkColors.onError)
 
 /** On a filled circle. */
 private val onColor = ColorProvider(Color.White, DarkColors.background)
