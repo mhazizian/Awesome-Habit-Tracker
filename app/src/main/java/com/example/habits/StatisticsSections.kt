@@ -1,12 +1,10 @@
 package com.example.habits
 
-import androidx.annotation.PluralsRes
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -20,11 +18,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -32,8 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.DayOfWeek
 import java.time.LocalDate
-import java.time.format.TextStyle
 import kotlin.math.abs
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -47,7 +45,7 @@ fun rememberStatistics(histories: List<HabitHistory>, period: Period, today: Loc
 @Composable
 fun PeriodSwitch(period: Period, onPeriod: (Period) -> Unit, modifier: Modifier = Modifier) {
     FlowRow(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (option in Period.entries) {
+        for (option in Period.offered) {
             HabitsChip(periodName(option), option == period) { onPeriod(option) }
         }
     }
@@ -56,8 +54,7 @@ fun PeriodSwitch(period: Period, onPeriod: (Period) -> Unit, modifier: Modifier 
 @Composable
 private fun periodName(period: Period) = stringResource(
     when (period) {
-        Period.WEEKS_4 -> R.string.period_4_weeks
-        Period.MONTHS_3 -> R.string.period_3_months
+        Period.WEEKS_4, Period.MONTHS_3 -> R.string.period_3_months
         Period.YEAR -> R.string.period_year
         Period.ALL -> R.string.period_all
     },
@@ -68,40 +65,58 @@ private fun periodName(period: Period) = stringResource(
 private fun <T : Any> rememberInBackground(vararg keys: Any?, calculate: () -> T): T? =
     produceState<T?>(null, *keys) { value = withContext(Dispatchers.Default) { calculate() } }.value
 
+/** What a statistics page draws. Only for one habit are there [amounts] or [steps]. */
+class PageStatistics(val of: Statistics, val amounts: AmountTotals? = null, val steps: List<Pair<Step, Share>> = emptyList())
+
+@Composable
+fun rememberHabitStatistics(history: HabitHistory, period: Period, today: LocalDate): PageStatistics? {
+    val firstDay = firstDayOfWeek()
+    val calendar = LocalAppSettings.current.calendar
+    return rememberInBackground(history, period, today, firstDay, calendar) {
+        val statistics = Statistics(listOf(history), period, today, firstDay, calendar)
+        PageStatistics(
+            statistics,
+            if (history.habit.countsAmount) AmountTotals(history, statistics, today) else null,
+            stepShares(history, statistics.from, today),
+        )
+    }
+}
+
 /**
- * The statistics that one habit and all habits share.
+ * The charts that one habit and all habits share.
  *
  * @param history the habit, or null for all of them together
  * @param onOpenDay offered for the day selected in the grid
  */
 fun LazyListScope.statisticsSections(
-    statistics: Statistics,
+    page: PageStatistics,
     today: LocalDate,
     history: HabitHistory? = null,
     onOpenDay: ((LocalDate) -> Unit)? = null,
 ) {
+    val statistics = page.of
     val period = statistics.period
-    section("trend", period) { TrendSection(statistics) }
-    if (history != null && history.habit.type == HabitType.CHECKLIST) section("steps", period) { StepSection(history, statistics.from, today) }
-    if (history != null && history.habit.countsAmount) section("amounts", period) {
-        AmountSection(remember(history, statistics, today) { AmountTotals(history, statistics.from, today) }, history)
+    section("result", period) { ResultSection(statistics, history, page.amounts) }
+    if (statistics.trend.recent.due == 0 && statistics.days.none { it.share.due > 0 }) return
+    section("pattern", period) {
+        // A habit with a number of times a week or month is never missed on a certain weekday, so it has no percentage.
+        val bars = if (history?.flexible == true) countBars { statistics.weekdays[it]?.done ?: 0 } else shareBars(statistics.weekdays)
+        PatternSection(statistics.days, today, history, bars, MaterialTheme.colorScheme.primary, onOpenDay)
     }
-    section("grid", period) { GridSection(statistics.days, today, history, onOpenDay) }
-    section("weekdays", period) {
-        if (history?.flexible == true) {
-            // Never missed on a certain weekday, so there is no percentage.
-            val order = weekFrom(firstDayOfWeek())
-            WeekdayCounts(order.map { statistics.weekdays[it]?.done ?: 0 }, order, today)
-        } else {
-            WeekdaySection(statistics, today)
+    if (page.steps.isNotEmpty()) section("steps", period) {
+        Section(stringResource(R.string.steps)) {
+            for ((step, share) in page.steps) {
+                val percent = share.reliablePercent
+                Meter(
+                    step.name.isolated(),
+                    if (percent == null) stringResource(R.string.amount_of, amountText(share.done.toDouble()), amountText(share.due.toDouble()))
+                    else stringResource(R.string.percent, percent),
+                    share.fraction.toFloat(),
+                    Modifier.padding(top = 8.dp),
+                )
+            }
         }
     }
-    section("months", period) { MonthSection(statistics) }
-    section("runs", period) {
-        if (history == null) PerfectDaysSection(statistics)
-        else RunSection(stringResource(R.string.streak_history), statistics.runs, streakAverage(history.streakUnit), history.streakUnit)
-    }
-    if (history?.flexible != true) section("recovery", period) { RecoverySection(statistics.recovery) }
 }
 
 /** Only drawn once it is scrolled to. A new [period] forgets the selected day or bar. */
@@ -112,7 +127,7 @@ private fun LazyListScope.section(name: String, period: Period, content: @Compos
 
 @Composable
 private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 14.dp)) {
         SectionTitle(title)
         content()
     }
@@ -127,12 +142,18 @@ fun SectionTitle(text: String) {
     )
 }
 
+/** The one number that matters most, with what is to be said about it. */
 @Composable
-private fun Fact(text: String) = Text(text, style = MaterialTheme.typography.bodyLarge)
-
-@Composable
-private fun Note(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier, MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+private fun Result(number: String, note: String?, color: Color = MaterialTheme.colorScheme.primary) {
+    FlowRow(
+        Modifier.fillMaxWidth().padding(bottom = 6.dp).semantics(mergeDescendants = true) {},
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(number, color = color, style = MaterialTheme.typography.displaySmall)
+        if (note != null) Help(note)
+    }
+}
 
 @Composable
 fun changeText(change: Int?): String = when {
@@ -142,37 +163,112 @@ fun changeText(change: Int?): String = when {
     else -> stringResource(R.string.change_none)
 }
 
+/** Names a week or month of a trend together with what it shows. */
 @Composable
-private fun TrendSection(statistics: Statistics) = Section(stringResource(R.string.trend)) {
-    Fact(stringResource(R.string.labelled, periodName(statistics.period), shareText(statistics.trend.recent)))
-    if (statistics.period != Period.ALL) Note(changeText(statistics.trend.change))
-    val weeks = statistics.weeks
-    if (weeks != null) {
-        val formatter = rememberFormatter("dMMM")
-        val bars = weeks.map {
-            Bar(it.share, stringResource(R.string.week_of, formatter.format(it.date), shareText(it.share)))
+private fun stepText(date: LocalDate, last: Boolean, weeks: Boolean, text: String): String = when {
+    last -> stringResource(R.string.labelled, stringResource(if (weeks) R.string.this_week else R.string.this_month), text)
+    weeks -> stringResource(R.string.week_of, rememberFormatter("dMMM").format(date), text)
+    else -> stringResource(R.string.labelled, rememberFormatter("LLLLyyyy").format(date), text)
+}
+
+/** What to write under the first and the last week or month. */
+@Composable
+private fun stepEnds(dates: List<LocalDate>, weeks: Boolean): Pair<String, String> {
+    val first = if (dates.size == 1) "" else rememberFormatter(if (weeks) "dMMM" else "MMMyyyy").format(dates.first())
+    return first to stringResource(if (weeks) R.string.this_week else R.string.this_month)
+}
+
+/** Such as "24.5 pages a day". */
+@Composable
+private fun perDayText(amount: Double, unit: String): String =
+    if (unit.isEmpty()) stringResource(R.string.per_day, amountText(amount)) else stringResource(R.string.per_day_unit, amountText(amount), unit)
+
+@Composable
+private fun ResultSection(statistics: Statistics, history: HabitHistory?, amounts: AmountTotals?) {
+    val trend = statistics.trend
+    val percent = trend.recent.reliablePercent
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp)) {
+        if (trend.recent.due == 0) {
+            Help(stringResource(R.string.nothing_to_count))
+            return@Column
         }
-        val ends = formatter.format(weeks.first().date) to stringResource(R.string.this_week)
-        BarChart(bars, Modifier.padding(top = 18.dp), ends = ends)
-        PaleNote(bars.dropLast(1))
+        Result(
+            if (percent == null) stringResource(R.string.done_of, trend.recent.done, trend.recent.due) else stringResource(R.string.percent, percent),
+            // Without a percentage there is nothing to compare either.
+            if (percent == null || statistics.period == Period.ALL) null else changeText(trend.change),
+        )
+        val unit = history?.habit?.unit.orEmpty()
+        if (amounts != null) {
+            val total = amountText(amounts.total)
+            Help(stringResource(R.string.amount_total, if (unit.isEmpty()) total else stringResource(R.string.with_unit, total, unit)))
+        }
+        val points = amounts?.points ?: statistics.points
+        if (points.none { it.share != null }) return@Column
+        val weeks = statistics.buckets.areWeeks
+        val target = history?.habit?.target ?: 1.0
+        val top = if (amounts == null) 1.0 else roundTop(maxOf(target, points.maxOf { it.share?.fraction ?: 0.0 }))
+        val bars = points.mapIndexed { index, point ->
+            val share = point.share
+            val text = when {
+                share == null -> stringResource(R.string.share_nothing)
+                amounts != null -> perDayText((share.fraction * 10).roundToInt() / 10.0, unit)
+                else -> shareText(share)
+            }.let { if (!point.merged || share == null) it else stringResource(if (weeks) R.string.with_earlier_weeks else R.string.with_earlier_months, it) }
+            Bar(share?.let { (it.fraction / top).toFloat() }, stepText(point.date, index == points.lastIndex, weeks, text))
+        }
+        val before = trend.before.reliablePercent.takeIf { amounts == null && statistics.period != Period.ALL }
+        TrendChart(
+            bars,
+            line = true,
+            ends = stepEnds(points.map { it.date }, weeks),
+            axis = if (amounts == null) listOf(100, 50, 0).map { stringResource(R.string.percent, it) } else listOf(top, top / 2, 0.0).map { amountText(it) },
+            reference = if (amounts != null) (target / top).toFloat() else before?.let { it / 100f },
+        )
+        when {
+            amounts != null -> Help(stringResource(R.string.reference_target, perDayText(target, unit)))
+            before != null -> Help(stringResource(R.string.reference_before, before))
+        }
     }
 }
 
-/** Explains the pale bars when there are any. The current week or month is left out: it is short for an obvious reason. */
 @Composable
-private fun PaleNote(bars: List<Bar>) {
-    if (bars.any { it.pale }) {
-        Note(stringResource(R.string.pale_bars, Share.MIN_DAYS), Modifier.padding(top = 8.dp))
+private fun shareBars(weekdays: Map<DayOfWeek, Share>): List<WeekdayBar> {
+    val weakest = weakestWeekday(weekdays)
+    return weekFrom(firstDayOfWeek()).map { day ->
+        val share = weekdays[day] ?: Share(0, 0)
+        val percent = share.reliablePercent
+        val text = when {
+            share.due == 0 -> "–"
+            percent == null -> stringResource(R.string.share_short, share.done, share.due)
+            else -> stringResource(R.string.percent, percent)
+        }
+        WeekdayBar(if (percent == null) null else share.fraction.toFloat(), text, strong = day == weakest)
+    }
+}
+
+/** The weekday with the most stands out, unless all are the same. */
+@Composable
+private fun countBars(count: (DayOfWeek) -> Int): List<WeekdayBar> {
+    val counts = weekFrom(firstDayOfWeek()).map(count)
+    val most = counts.max()
+    return counts.map {
+        WeekdayBar(
+            if (it == 0) null else it.toFloat() / most,
+            stringResource(R.string.times_short, amountText(it.toDouble())),
+            strong = it == most && counts.min() < most,
+        )
     }
 }
 
 @Composable
-private fun GridSection(
+private fun PatternSection(
     days: List<DatedShare>,
     today: LocalDate,
     history: HabitHistory?,
+    weekdays: List<WeekdayBar>,
+    barColor: Color,
     onOpenDay: ((LocalDate) -> Unit)?,
-) = Section(stringResource(R.string.day_by_day)) {
+) = Section(stringResource(R.string.pattern)) {
     var selected by rememberSaveable { mutableStateOf(today) }
     // The selected day can fall outside the period when the date changes.
     val shown = days.find { it.date == selected } ?: days.last()
@@ -188,157 +284,13 @@ private fun GridSection(
         )
     }
 
-    Fact(describe(shown))
-    if (onOpenDay != null) {
-        TextButton(onClick = { onOpenDay(shown.date) }) { Text(stringResource(R.string.open_day)) }
-    }
+    Text(describe(shown), style = MaterialTheme.typography.bodyMedium)
     DayGrid(
-        days, shown.date, { selected = it }, { describe(it) }, Modifier.padding(top = 8.dp),
+        days, shown.date, { selected = it }, { describe(it) }, weekdays, barColor, Modifier.padding(top = 6.dp),
         color = if (history?.avoid == true) ::avoidColor else ::shareColor,
     )
-}
-
-@Composable
-private fun WeekdaySection(statistics: Statistics, today: LocalDate) = Section(stringResource(R.string.weekdays)) {
-    val locale = LocalConfiguration.current.locales[0]
-    val order = weekFrom(firstDayOfWeek())
-    val extremes = extremeWeekdays(statistics.weekdays)
-    if (extremes == null) {
-        val known = statistics.weekdays.values.count { it.reliablePercent != null }
-        Fact(stringResource(if (known < 2) R.string.weekdays_unknown else R.string.weekdays_even))
-    } else {
-        val (best, weakest) = extremes
-        Fact(
-            stringResource(
-                R.string.weekdays_extremes,
-                best.getDisplayName(TextStyle.FULL_STANDALONE, locale),
-                weakest.getDisplayName(TextStyle.FULL_STANDALONE, locale),
-            ),
-        )
-    }
-    val bars = order.map { day ->
-        val share = statistics.weekdays[day] ?: Share(0, 0)
-        Bar(
-            share,
-            stringResource(R.string.labelled, day.getDisplayName(TextStyle.FULL_STANDALONE, locale), shareText(share)),
-            day.getDisplayName(TextStyle.NARROW_STANDALONE, locale),
-        )
-    }
-    BarChart(bars, Modifier.padding(top = 12.dp), initial = order.indexOf(today.dayOfWeek))
-    PaleNote(bars)
-}
-
-@Composable
-private fun MonthSection(statistics: Statistics) = Section(stringResource(R.string.months)) {
-    val formatter = rememberFormatter("LLLLyyyy")
-    val months = statistics.months
-    val comparison = Trend(recent = months.last().share, before = months[months.lastIndex - 1].share)
-    Fact(
-        when (val change = comparison.change) {
-            null -> stringResource(R.string.month_unknown)
-            0 -> stringResource(R.string.month_same)
-            else -> pluralStringResource(
-                if (change > 0) R.plurals.month_up else R.plurals.month_down,
-                abs(change),
-                abs(change),
-            )
-        },
-    )
-    val bars = months.map {
-        Bar(it.share, stringResource(R.string.labelled, formatter.format(it.date), shareText(it.share)))
-    }
-    val short = rememberFormatter("MMMyyyy")
-    val ends = short.format(months.first().date) to stringResource(R.string.this_month)
-    BarChart(bars, Modifier.padding(top = 12.dp), ends = ends)
-    PaleNote(bars.dropLast(1))
-}
-
-@Composable
-private fun RunSection(
-    title: String,
-    runs: List<Run>,
-    @PluralsRes average: Int,
-    unit: StreakUnit = StreakUnit.DAYS,
-) = Section(title) {
-    if (runs.isEmpty()) {
-        Fact(stringResource(R.string.streak_history_none))
-        return@Section
-    }
-    Fact(
-        pluralStringResource(
-            average,
-            runs.size,
-            runs.size,
-            oneDecimal(runs.sumOf { it.length }.toDouble() / runs.size),
-        ),
-    )
-    for (run in runs.sortedWith(compareByDescending<Run> { it.length }.thenByDescending { it.end }).take(5)) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {},
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Note(runDates(run), Modifier.weight(1f))
-            Text(lengthText(run.length, unit), style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
-
-@Composable
-private fun lengthText(length: Int, unit: StreakUnit): String {
-    val text = when (unit) {
-        StreakUnit.DAYS -> R.plurals.days
-        StreakUnit.WEEKS -> R.plurals.weeks
-        StreakUnit.MONTHS -> R.plurals.months_long
-    }
-    return pluralStringResource(text, length, length)
-}
-
-@PluralsRes
-private fun streakAverage(unit: StreakUnit) = when (unit) {
-    StreakUnit.DAYS -> R.plurals.streak_average
-    StreakUnit.WEEKS -> R.plurals.streak_average_weeks
-    StreakUnit.MONTHS -> R.plurals.streak_average_months
-}
-
-@Composable
-private fun runDates(run: Run): String {
-    val formatter = rememberFormatter("dMMMyyyy")
-    val start = formatter.format(run.start)
-    return when {
-        run.ongoing -> stringResource(R.string.date_since, start)
-        run.start == run.end -> start
-        else -> stringResource(R.string.date_range, start, formatter.format(run.end))
-    }
-}
-
-/** The total, the average and the best day of a habit with a count or an amount. */
-@Composable
-private fun AmountSection(totals: AmountTotals, history: HabitHistory) = Section(stringResource(R.string.amounts)) {
-    val habit = history.habit
-    val average = if (history.flexible) R.string.amount_average_flexible else R.string.amount_average
-    @Composable
-    fun withUnit(amount: Double) =
-        if (habit.unit.isEmpty()) amountText(amount) else stringResource(R.string.with_unit, amountText(amount), habit.unit)
-
-    Fact(stringResource(R.string.amount_total, withUnit(totals.total)))
-    Note(totals.average?.let { stringResource(average, withUnit(it)) } ?: stringResource(R.string.average_unknown))
-    totals.best?.let { (date, amount) ->
-        Note(stringResource(R.string.amount_best, withUnit(amount), rememberFormatter("dMMMyyyy").format(date)))
-    }
-}
-
-/** Which steps of a checklist are often left out. */
-@Composable
-private fun StepSection(history: HabitHistory, from: LocalDate, today: LocalDate) = Section(stringResource(R.string.steps)) {
-    val checked = remember(history, from, today) { history.amounts.filterKeys { it in from..today }.values.map { it.steps } }
-    for (step in history.habit.steps) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {},
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(step.name.isolated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-            Fact(timesText(checked.count { step.id in it }))
-        }
+    if (onOpenDay != null) {
+        TextButton(onClick = { onOpenDay(shown.date) }, contentPadding = PaddingValues(0.dp)) { Text(stringResource(R.string.open_day)) }
     }
 }
 
@@ -352,198 +304,43 @@ fun rememberOccurrences(history: HabitHistory, period: Period, today: LocalDate)
 /** Instead of [statisticsSections] for a habit to avoid: how often it happened, without a percentage. */
 fun LazyListScope.occurrenceSections(occurrences: Occurrences, today: LocalDate, history: HabitHistory) {
     val period = occurrences.period
-    section("trend", period) { OccurrenceTrend(occurrences) }
-    section("grid", period) { GridSection(occurrences.days, today, history, onOpenDay = null) }
-    section("weekdays", period) {
-        val order = weekFrom(firstDayOfWeek())
-        WeekdayCounts(order.map { occurrences.weekdays[it] ?: 0 }, order, today)
-    }
-    section("months", period) { OccurrenceMonths(occurrences) }
-    section("runs", period) { RunSection(stringResource(R.string.times_without), occurrences.runs, R.plurals.without_average) }
-}
-
-@Composable
-private fun OccurrenceTrend(occurrences: Occurrences) {
-    val period = occurrences.period
-    val dayMonth = rememberFormatter("dMMM")
-    Section(stringResource(R.string.trend)) {
-        Fact(stringResource(R.string.labelled, periodName(period), timesText(occurrences.total)))
-        if (period != Period.ALL) {
-            val change = occurrences.before?.let { occurrences.total - it }
-            Note(
-                when {
-                    change == null -> stringResource(R.string.change_unknown)
-                    change > 0 -> pluralStringResource(R.plurals.more_than_before, change, change)
-                    change < 0 -> pluralStringResource(R.plurals.fewer_than_before, -change, -change)
-                    else -> stringResource(R.string.change_none)
-                },
-            )
-        }
-        Note(lastTimeText(occurrences.daysSinceLast))
-        occurrences.weeks?.let { weeks ->
-            CountChart(
-                weeks.map { it.count },
-                weeks.map { stringResource(R.string.week_of, dayMonth.format(it.date), timesText(it.count)) },
-                ends = dayMonth.format(weeks.first().date) to stringResource(R.string.this_week),
-            )
-        }
+    section("result", period) { OccurrenceResult(occurrences) }
+    section("pattern", period) {
+        PatternSection(occurrences.days, today, history, countBars { occurrences.weekdays[it] ?: 0 }, MaterialTheme.colorScheme.error, onOpenDay = null)
     }
 }
 
 @Composable
-private fun WeekdayCounts(counts: List<Int>, order: List<DayOfWeek>, today: LocalDate) {
-    val locale = LocalConfiguration.current.locales[0]
-    Section(stringResource(R.string.weekdays)) {
-        CountChart(
-            counts,
-            order.mapIndexed { index, day ->
-                stringResource(R.string.labelled, day.getDisplayName(TextStyle.FULL_STANDALONE, locale), timesText(counts[index]))
-            },
-            labels = order.map { it.getDisplayName(TextStyle.NARROW_STANDALONE, locale) },
-            initial = order.indexOf(today.dayOfWeek),
-        )
-    }
-}
-
-@Composable
-private fun OccurrenceMonths(occurrences: Occurrences) {
-    val monthYear = rememberFormatter("MMMyyyy")
-    val fullMonth = rememberFormatter("LLLLyyyy")
-    Section(stringResource(R.string.months)) {
-        val months = occurrences.months
-        CountChart(
-            months.map { it.count },
-            months.map { stringResource(R.string.labelled, fullMonth.format(it.date), timesText(it.count)) },
-            ends = monthYear.format(months.first().date) to stringResource(R.string.this_month),
-        )
-    }
-}
-
-@Composable
-fun lastTimeText(daysSince: Int?): String = when (daysSince) {
-    null -> stringResource(R.string.last_time_never)
-    0 -> stringResource(R.string.last_time_today)
-    else -> pluralStringResource(R.plurals.last_time, daysSince, daysSince)
-}
-
-/** Red bars for how often something to avoid happened, with an axis that ends on an even one so that its middle is whole too. */
-@Composable
-private fun CountChart(
-    counts: List<Int>,
-    descriptions: List<String>,
-    labels: List<String>? = null,
-    initial: Int = counts.lastIndex,
-    ends: Pair<String, String>? = null,
-) {
-    val top = maxOf(2, (counts.maxOrNull() ?: 0).let { it + it % 2 })
-    val bars = counts.mapIndexed { index, count -> Bar(count.toFloat() / top, descriptions[index], labels?.get(index)) }
-    val axis = listOf(top, top / 2, 0).map { amountText(it.toDouble()) }
+private fun OccurrenceResult(occurrences: Occurrences) {
     val colors = MaterialTheme.colorScheme
-    MaterialTheme(colors.copy(primary = colors.error, primaryContainer = colors.errorContainer)) {
-        BarChart(bars, Modifier.padding(top = 12.dp), initial, ends, axis)
-    }
-}
-
-/** For all habits together. */
-@Composable
-fun CategorySection(statistics: Statistics) = Section(stringResource(R.string.by_category)) {
-    for ((category, trend) in statistics.byCategory) {
-        Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}) {
-            Fact(category.ifEmpty { stringResource(R.string.no_category) })
-            Note(shareText(trend.recent))
-            if (statistics.period != Period.ALL) Note(changeText(trend.change))
-        }
-    }
-}
-
-/** For all habits together: the ones to avoid, which have no percentage. */
-@Composable
-fun AvoidSection(histories: List<HabitHistory>, period: Period, today: LocalDate, onOpen: (habitId: Long) -> Unit) {
-    AvoidHeading(Modifier.padding(horizontal = 24.dp).padding(top = 18.dp))
-    for (history in histories) {
-        val occurrences = rememberOccurrences(history, period, today) ?: continue
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .clickable(onClickLabel = stringResource(R.string.open_details)) { onOpen(history.habit.id) }
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(history.habit.name.isolated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    timesText(occurrences.total),
-                    color = if (occurrences.total > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-            Note(lastTimeText(occurrences.daysSinceLast))
-        }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 10.dp)) {
+        Result(
+            timesText(occurrences.total),
+            if (occurrences.period == Period.ALL) null else occurrenceChange(occurrences),
+            if (occurrences.total > 0) colors.error else colors.primary,
+        )
+        val points = occurrences.points
+        val weeks = occurrences.buckets.areWeeks
+        // Even, so that the middle of the axis is a whole number too.
+        val top = roundTop(maxOf(2, points.maxOf { it.count }).toDouble()).toInt().let { it + it % 2 }
+        TrendChart(
+            points.mapIndexed { index, point ->
+                Bar(point.count.toFloat() / top, stepText(point.date, index == points.lastIndex, weeks, timesText(point.count)), alarm = true)
+            },
+            line = false,
+            ends = stepEnds(points.map { it.date }, weeks),
+            axis = listOf(top, top / 2, 0).map { amountText(it.toDouble()) },
+        )
     }
 }
 
 @Composable
-private fun PerfectDaysSection(statistics: Statistics) = Section(stringResource(R.string.perfect_days)) {
-    val share = Share(statistics.perfectDays, statistics.countedDays)
-    val percent = share.reliablePercent
-    Fact(
-        if (percent == null) {
-            pluralStringResource(R.plurals.perfect_count, share.due, share.done, share.due)
-        } else {
-            stringResource(R.string.perfect_share, share.done, share.due, percent)
-        },
-    )
-    Note(stringResource(R.string.perfect_days_help))
-    statistics.longestPerfectRun?.let { run ->
-        val length = pluralStringResource(R.plurals.days, run.length, run.length)
-        Fact(stringResource(R.string.perfect_run, length, runDates(run)))
-    }
-}
-
-@Composable
-private fun RecoverySection(recovery: Recovery) = Section(stringResource(R.string.recovery)) {
-    val average = recovery.averageLength
-    if (average == null) {
-        Fact(stringResource(R.string.recovery_none))
-        return@Section
-    }
-    Fact(pluralStringResource(R.plurals.recovery_next, recovery.misses, recovery.nextTime, recovery.misses))
-    if (recovery.misses >= Share.MIN_DAYS) {
-        Note(stringResource(R.string.recovery_average, oneDecimal(average)))
-    } else {
-        Note(stringResource(R.string.recovery_few))
-    }
-}
-
-@Composable
-private fun oneDecimal(value: Double) = String.format(LocalConfiguration.current.locales[0], "%.1f", value)
-
-/** For all habits together: which ones moved the most against the period before. */
-@Composable
-fun ChangesSection(statistics: Statistics) = Section(stringResource(R.string.changes)) {
-    val nothing = when {
-        statistics.period == Period.ALL -> R.string.changes_all
-        statistics.byHabit.all { it.trend.change == null } -> R.string.changes_unknown
-        statistics.improved.isEmpty() && statistics.worsened.isEmpty() -> R.string.changes_none
-        else -> null
-    }
-    if (nothing != null) {
-        Fact(stringResource(nothing))
-        return@Section
-    }
-    for ((title, habits) in listOf(R.string.improved to statistics.improved, R.string.worsened to statistics.worsened)) {
-        if (habits.isEmpty()) continue
-        Note(stringResource(title), Modifier.padding(top = 8.dp))
-        for ((habit, trend) in habits) {
-            Row(
-                Modifier.fillMaxWidth().padding(top = 4.dp).semantics(mergeDescendants = true) {},
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(habit.name.isolated(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                Text(
-                    stringResource(R.string.from_to, trend.before.percent ?: 0, trend.recent.percent ?: 0),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
-        }
+fun occurrenceChange(occurrences: Occurrences): String {
+    val change = occurrences.change
+    return when {
+        change == null -> stringResource(R.string.change_unknown)
+        change > 0 -> pluralStringResource(R.plurals.more_than_before, change, change)
+        change < 0 -> pluralStringResource(R.plurals.fewer_than_before, -change, -change)
+        else -> stringResource(R.string.change_none)
     }
 }

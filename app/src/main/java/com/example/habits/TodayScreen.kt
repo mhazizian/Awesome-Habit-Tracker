@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,7 +50,9 @@ import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,6 +66,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -118,6 +122,8 @@ fun TodayScreen(
     onOpenSettings: () -> Unit,
     onAdd: () -> Unit,
     timer: HabitTimer? = null,
+    newVersion: String? = null,
+    onDismissVersion: (String) -> Unit = {},
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
     /** The habit whose amount is being entered, or whose checklist is open. */
@@ -136,7 +142,14 @@ fun TodayScreen(
         }
     }
 
+    val ticks = remember { Ticks(scope) }
+    fun undoEntry(habit: HabitRow, before: DayEntry?) {
+        ticks.forget(habit.id)
+        actions.setEntry(habit.id, state.date, before)
+    }
+
     fun setEntry(habit: HabitRow, entry: DayEntry?) {
+        ticks.expect(habit)
         val before = habit.entry
         actions.setEntry(habit.id, state.date, entry)
         val message = when (entry) {
@@ -144,13 +157,14 @@ fun TodayScreen(
             DayEntry.Skipped -> R.string.marked_skipped
             null -> R.string.marked_open
         }
-        showUndo(resources.getString(message, habit.name.isolated())) { actions.setEntry(habit.id, state.date, before) }
+        showUndo(resources.getString(message, habit.name.isolated())) { undoEntry(habit, before) }
     }
 
     fun addOccurrence(habit: HabitRow) {
         val before = habit.entry
+        ticks.expect(habit)
         actions.addOne(habit.id, state.date, habit.target)
-        showUndo(resources.getString(R.string.occurred_once, habit.name.isolated())) { actions.setEntry(habit.id, state.date, before) }
+        showUndo(resources.getString(R.string.occurred_once, habit.name.isolated())) { undoEntry(habit, before) }
     }
 
     fun setArchived(habit: HabitRow, archived: Boolean) {
@@ -159,19 +173,28 @@ fun TodayScreen(
         showUndo(resources.getString(message, habit.name.isolated())) { actions.setArchived(habit.id, !archived) }
     }
 
-    val scheduled = options.sort(state.scheduled).filter(options::shows)
+    val scheduled = options.sort(state.scheduled, ticks::isFinished).filter { options.shows(it, ticks::isFinished) }
     val hidden = state.scheduled.size - scheduled.size
+
+    val allDone = state.dueCount > 0 && state.doneCount == state.dueCount
+    val wasAllDone = remember(state.date) { booleanArrayOf(allDone) }
+    var bounces by remember { mutableIntStateOf(0) }
+    LaunchedEffect(allDone, state.date) {
+        if (allDone && !wasAllDone[0] && ticks.isAnyExpected) bounces++
+        wasAllDone[0] = allDone
+    }
 
     @Composable
     fun LazyItemScope.HabitItem(habit: HabitRow, scheduled: Boolean, archived: Boolean = false) = HabitListRow(
         habit = habit,
+        motion = rememberRowMotion(habit, state.date, ticks),
         compact = options.compact,
         modifier = Modifier.animateItem(),
         onOpen = { actions.open(habit.id) },
         entry = EntryActions(
-            setQuietly = { actions.setEntry(habit.id, state.date, it) },
+            setQuietly = { ticks.expect(habit); actions.setEntry(habit.id, state.date, it) },
             set = { setEntry(habit, it) },
-            addQuietly = { actions.addOne(habit.id, state.date, habit.target) },
+            addQuietly = { ticks.expect(habit); actions.addOne(habit.id, state.date, habit.target) },
             add = { addOccurrence(habit) },
             enter = { enteringId = habit.id },
         ).takeIf { scheduled },
@@ -211,7 +234,8 @@ fun TodayScreen(
             state.pause?.let { pause ->
                 item(key = "pause") { PauseBanner(pause, onEnd = { actions.endPause(pause) }.takeIf { state.date == state.today }) }
             }
-            if (!state.isEmpty && options.showSquares) item { Week(state, onOpenDay, onOpenStatistics) }
+            if (newVersion != null) item(key = "update") { UpdateBanner(newVersion, onDismiss = { onDismissVersion(newVersion) }) }
+            if (!state.isEmpty && options.showSquares) item { Week(state, bounces, onOpenDay, onOpenStatistics) }
             if (categories.isNotEmpty()) {
                 item { CategoryFilter(categories, options.category) { onOptions(options.copy(category = it)) } }
             }
@@ -301,7 +325,7 @@ fun TodayScreen(
             title = entering.name,
             steps = entering.steps,
             checked = entering.checkedSteps,
-            onToggle = { actions.toggleStep(entering.id, state.date, it, entering.stepIds) },
+            onToggle = { ticks.expect(entering); actions.toggleStep(entering.id, state.date, it, entering.stepIds) },
             onDismiss = { enteringId = null },
         )
     } else if (entering != null) {
@@ -311,6 +335,7 @@ fun TodayScreen(
             unit = entering.unit,
             amount = entering.amount,
             onSave = {
+                ticks.expect(entering)
                 actions.setEntry(entering.id, state.date, DayEntry.Amount(it, entering.target))
                 enteringId = null
             },
@@ -330,7 +355,7 @@ private class EntryActions(
 )
 
 @Composable
-private fun CategoryFilter(categories: Map<String, HabitColor>, selected: String?, onSelect: (String?) -> Unit) {
+fun CategoryFilter(categories: Map<String, HabitColor>, selected: String?, onSelect: (String?) -> Unit) {
     LazyRow(
         Modifier.fillMaxWidth().padding(bottom = 10.dp).selectableGroup(),
         contentPadding = PaddingValues(horizontal = 24.dp),
@@ -435,7 +460,7 @@ private fun Header(
 
 /** Outlined, because it has the same colour as the screen behind it. */
 @Composable
-private fun HabitsMenu(open: Boolean, onClose: () -> Unit, offset: DpOffset = DpOffset.Zero, items: @Composable () -> Unit) {
+fun HabitsMenu(open: Boolean, onClose: () -> Unit, offset: DpOffset = DpOffset.Zero, items: @Composable () -> Unit) {
     DropdownMenu(
         expanded = open,
         onDismissRequest = onClose,
@@ -448,7 +473,7 @@ private fun HabitsMenu(open: Boolean, onClose: () -> Unit, offset: DpOffset = Dp
 
 /** With [checked] the item is an option that is on or off. */
 @Composable
-private fun MenuItem(@StringRes text: Int, checked: Boolean? = null, onClick: () -> Unit) {
+fun MenuItem(@StringRes text: Int, checked: Boolean? = null, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(stringResource(text)) },
         onClick = onClick,
@@ -461,7 +486,7 @@ private fun MenuItem(@StringRes text: Int, checked: Boolean? = null, onClick: ()
 
 /** The heading opens statistics, a column opens its day. */
 @Composable
-private fun Week(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStatistics: () -> Unit) {
+private fun Week(state: DayState, bounces: Int, onOpenDay: (LocalDate) -> Unit, onOpenStatistics: () -> Unit) {
     val days = state.squares
     val total = stringResource(R.string.done_of, days.sumOf { it.share.done }, days.sumOf { it.share.due })
     val openLabel = stringResource(R.string.open_statistics)
@@ -492,7 +517,7 @@ private fun Week(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStatisti
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        WeekChart(days, Modifier.padding(horizontal = 24.dp), selected = state.date, onSelect = onOpenDay)
+        WeekChart(days, Modifier.padding(horizontal = 24.dp), selected = state.date, onSelect = onOpenDay, bounces = bounces)
     }
 }
 
@@ -503,6 +528,7 @@ private fun Week(state: DayState, onOpenDay: (LocalDate) -> Unit, onOpenStatisti
 @Composable
 private fun HabitListRow(
     habit: HabitRow,
+    motion: RowMotion,
     compact: Boolean,
     onOpen: () -> Unit,
     entry: EntryActions?,
@@ -525,22 +551,39 @@ private fun HabitListRow(
         SwipeBox(
             onSwipeToEnd = toEnd,
             onSwipeToStart = toStart,
+            actAfter = true,
             behind = { end -> SwipeHint(end, stringResource(if (end) endLabel else startLabel), avoid) },
         ) {
             val colors = MaterialTheme.colorScheme
             val background by animateColorAsState(if (happened) colors.errorContainer else colors.background, label = "background")
             val bar by animateDpAsState(if (happened) 6.dp else 0.dp, label = "bar")
-            Row(
+            val tint by animateFloatAsState(if (habit.done) 1f else 0f, tween(350), label = "tint")
+            // Like the ring of the button, the tint reaches as far as the target was reached.
+            val part by animateFloatAsState(
+                if (avoid || habit.skipped || habit.type == HabitType.ONCE) 0f else (habit.amount / habit.target).coerceIn(0.0, 1.0).toFloat(),
+                label = "part",
+            )
+            ReactionColors(motion.isFlashing, motion.isWashing) { Row(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .graphicsLayer { translationX = motion.offset.dp.toPx() }
                     .background(background)
                     .drawBehind {
+                        val rtl = layoutDirection == LayoutDirection.Rtl
+                        if (part > 0) {
+                            val reached = size.width * part
+                            drawRect(colors.primary.copy(alpha = TINT * (1 - tint)), Offset(if (rtl) size.width - reached else 0f, 0f), Size(reached, size.height))
+                        }
+                        if (tint > 0) drawRect(colors.primary.copy(alpha = TINT * tint))
+                        with(motion) { drawReaction(colors.primary, colors.error, BUTTON_MIDDLE) }
                         val width = bar.toPx()
-                        drawRect(colors.error, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f, 0f), Size(width, size.height))
+                        drawRect(colors.error, Offset(if (rtl) size.width - width else 0f, 0f), Size(width, size.height))
                     }
                     .padding(end = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                // Not those of the row itself, while it is red.
+                val text = MaterialTheme.colorScheme
                 val vertical = if (compact) 4.dp else 12.dp
                 Column(
                     Modifier
@@ -557,11 +600,11 @@ private fun HabitListRow(
                 ) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                         if (avoid) {
-                            Icon(painterResource(R.drawable.ic_avoid), stringResource(R.string.to_avoid), Modifier.size(18.dp), tint = colors.error)
+                            Icon(painterResource(R.drawable.ic_avoid), stringResource(R.string.to_avoid), Modifier.size(18.dp), tint = text.error)
                         }
                         Text(
                             habit.name.isolated(),
-                            color = if (happened) colors.onErrorContainer else colors.onBackground,
+                            color = if (happened) text.onErrorContainer else text.onBackground,
                             style = MaterialTheme.typography.bodyLarge,
                         )
                     }
@@ -569,7 +612,7 @@ private fun HabitListRow(
                     if (!compact && habit.note.isNotEmpty()) {
                         Text(
                             habit.note.isolated(),
-                            color = if (happened) colors.onErrorContainer else colors.onSurfaceVariant,
+                            color = if (happened) text.onErrorContainer else text.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                             fontStyle = FontStyle.Italic,
                             maxLines = 2,
@@ -577,20 +620,25 @@ private fun HabitListRow(
                         )
                     }
                 }
+                val button = Modifier.graphicsLayer {
+                    scaleX = motion.scale
+                    scaleY = motion.scale
+                }
                 when {
                     entry == null -> Unit
-                    habit.type == HabitType.ONCE -> CheckButton(habit, compact) { entry.setQuietly(if (it) full else null) }
+                    habit.type == HabitType.ONCE -> CheckButton(habit, compact, button) { entry.setQuietly(if (it) full else null) }
                     // Not quietly: the whole row turns red, so a slip of the finger needs an "Undo".
-                    avoid -> AvoidButton(habit, compact, onTap = entry.add, onEnter = entry.enter)
+                    avoid -> AvoidButton(habit, compact, button, onTap = entry.add, onEnter = entry.enter)
                     else -> CounterButton(
                         habit,
                         compact,
+                        button,
                         // Adding one makes little sense for minutes or pages, so amounts are typed. Steps have names.
                         onTap = if (habit.type == HabitType.AMOUNT || habit.type == HabitType.CHECKLIST) entry.enter else entry.addQuietly,
                         onEnter = entry.enter,
                     )
                 }
-            }
+            } }
             HabitsMenu(menuOpen, onClose = { menuOpen = false }, offset = DpOffset(24.dp, 0.dp)) {
                 if (toEnd != null) MenuItem(endLabel) { menuOpen = false; toEnd() }
                 if (toStart != null) MenuItem(startLabel) { menuOpen = false; toStart() }
@@ -601,6 +649,20 @@ private fun HabitListRow(
             }
         }
     } }
+}
+
+/** From the end of a row to the middle of its button, in dp. */
+private const val BUTTON_MIDDLE = 42f
+
+/** So that everything on a row stays readable while it is red, or full of colour, for a moment. */
+@Composable
+private fun ReactionColors(flashing: Boolean, washing: Boolean, content: @Composable () -> Unit) {
+    val base = MaterialTheme.colorScheme
+    val on = base.onError
+    val colors = if (!flashing) base.copy(onSurfaceVariant = if (washing) base.onSurface else base.onSurfaceVariant) else base.copy(
+        primary = on, onPrimary = base.error, error = on, onError = base.error, onErrorContainer = on, onBackground = on, onSurface = on, onSurfaceVariant = on, outline = on,
+    )
+    MaterialTheme(colors, content = content)
 }
 
 /** Says what letting go will do. */
@@ -752,7 +814,7 @@ private fun Dot(mark: DayMark) {
 }
 
 @Composable
-private fun CheckButton(habit: HabitRow, compact: Boolean, onCheck: (Boolean) -> Unit) {
+private fun CheckButton(habit: HabitRow, compact: Boolean, modifier: Modifier, onCheck: (Boolean) -> Unit) {
     val done = habit.done
     val skipped = habit.skipped
     val colors = MaterialTheme.colorScheme
@@ -762,7 +824,7 @@ private fun CheckButton(habit: HabitRow, compact: Boolean, onCheck: (Boolean) ->
         if (done) R.string.state_done else if (skipped) R.string.state_skipped else R.string.state_not_done,
     )
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(if (compact) 48.dp else 52.dp)
             .clip(CircleShape)
             .toggleable(value = done, role = Role.Checkbox, onValueChange = onCheck)
@@ -791,7 +853,7 @@ private fun CheckButton(habit: HabitRow, compact: Boolean, onCheck: (Boolean) ->
  * A tap counts one more, a long press opens the number.
  */
 @Composable
-private fun AvoidButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, onEnter: () -> Unit) {
+private fun AvoidButton(habit: HabitRow, compact: Boolean, modifier: Modifier, onTap: () -> Unit, onEnter: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val happened = habit.amount > 0
     val shape = RoundedCornerShape(if (compact) 12.dp else 16.dp)
@@ -799,7 +861,7 @@ private fun AvoidButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, on
     val outline by animateColorAsState(if (happened) colors.error else colors.outline, label = "outline")
     val state = progressText(habit.type, habit.amount, habit.target, habit.unit)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(if (compact) 48.dp else 52.dp)
             .clip(shape)
             .combinedClickable(
@@ -839,7 +901,7 @@ private fun AvoidButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, on
  * [onEnter].
  */
 @Composable
-private fun CounterButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, onEnter: () -> Unit) {
+private fun CounterButton(habit: HabitRow, compact: Boolean, modifier: Modifier, onTap: () -> Unit, onEnter: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val ring by animateFloatAsState(
         if (habit.skipped) 0f else (habit.amount / habit.target).coerceIn(0.0, 1.0).toFloat(),
@@ -851,7 +913,7 @@ private fun CounterButton(habit: HabitRow, compact: Boolean, onTap: () -> Unit, 
     else progressText(habit.type, habit.amount, habit.target, habit.unit)
     val enterLabel = stringResource(if (habit.type == HabitType.CHECKLIST) R.string.open_checklist else R.string.enter_number)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(if (compact) 48.dp else 52.dp)
             .clip(CircleShape)
             .combinedClickable(

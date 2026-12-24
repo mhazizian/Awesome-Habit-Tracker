@@ -131,13 +131,12 @@ class ScheduleTest {
         // Three times a week, done twice in each of the last full weeks.
         val done = (0L..12L).flatMap { week -> listOf(1L, 3L).map { LocalDate.of(2026, 12, 14).minusWeeks(week).plusDays(it) } }
         val statistics = Statistics(listOf(history(Pattern(Rhythm.PER_WEEK, 3), done)), Period.MONTHS_3, wednesday, MONDAY)
-        assertEquals(Share(2, 3), statistics.weeks!![5].share)
+        // Three such weeks together, because one of them is too little for a percentage.
+        assertEquals(Share(6, 9), statistics.points[5].share)
         // The period begins on a Thursday: once of twice was before it, but the week ended in it.
         assertEquals(Share(25, 38), statistics.trend.recent)
-        assertEquals(0, statistics.weeks!!.last().share.due) // this week is not over
+        assertEquals(null, statistics.points.last().share) // this week is not over
         assertEquals(true, statistics.days.all { it.share.done == it.share.due })
-        assertEquals(statistics.perfectDays, statistics.countedDays)
-        assertEquals(Recovery(0, 0, null), statistics.recovery)
         assertEquals(0, statistics.weekdays.getValue(DayOfWeek.SUNDAY).due)
     }
 

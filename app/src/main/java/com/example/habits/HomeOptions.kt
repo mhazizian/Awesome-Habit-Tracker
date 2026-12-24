@@ -22,14 +22,14 @@ data class HomeOptions(
     val category: String? = null,
 ) {
     /** [rows] come in the user's own order. */
-    fun sort(rows: List<HabitRow>): List<HabitRow> = when (order) {
+    fun sort(rows: List<HabitRow>, finished: (HabitRow) -> Boolean = HabitRow::finished): List<HabitRow> = when (order) {
         HabitOrder.OWN -> rows
         HabitOrder.NAME -> rows.sortedWith(compareBy(Collator.getInstance()) { it.name })
-        HabitOrder.UNFINISHED_FIRST -> rows.sortedBy { it.finished }
+        HabitOrder.UNFINISHED_FIRST -> rows.sortedBy(finished)
     }
 
     /** Skipped habits are finished too: there is nothing left to do for them. */
-    fun shows(row: HabitRow) = !hideFinished || !row.finished
+    fun shows(row: HabitRow, finished: (HabitRow) -> Boolean = HabitRow::finished) = !hideFinished || !finished(row)
 }
 
 /** Remembers the options on this phone. There must be only one, so that everything sees a change. */

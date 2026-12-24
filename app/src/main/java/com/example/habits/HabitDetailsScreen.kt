@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,8 +83,7 @@ fun HabitDetailsScreen(
     var notingDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
 
     HabitColorTheme(if (history.avoid) history.color.besideRed() else history.color) { Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
-        val histories = remember(history) { listOf(history) }
-        val statistics = if (history.avoid) null else rememberStatistics(histories, period, today)
+        val statistics = if (history.avoid) null else rememberHabitStatistics(history, period, today)
         val occurrences = if (history.avoid) rememberOccurrences(history, period, today) else null
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(innerPadding),
@@ -91,30 +91,33 @@ fun HabitDetailsScreen(
         ) {
             item(key = "top") { Row(
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
                     Icon(painterResource(R.drawable.ic_back), contentDescription = stringResource(R.string.back))
                 }
+                Spacer(Modifier.weight(1f))
                 TextButton(onClick = onEdit) { Text(stringResource(R.string.edit)) }
+                Box {
+                    var menuOpen by remember { mutableStateOf(false) }
+                    IconButton(onClick = { menuOpen = true }) { Icon(painterResource(R.drawable.ic_more), stringResource(R.string.more_actions)) }
+                    HabitsMenu(menuOpen, onClose = { menuOpen = false }) {
+                        MenuItem(if (habit.archived) R.string.restore else R.string.archive) { menuOpen = false; onSetArchived(!habit.archived) }
+                        MenuItem(R.string.delete) { menuOpen = false; confirmDelete = true }
+                    }
+                }
             } }
             item(key = "name") { SwipeBox(onSwipeToEnd = onPrevious, onSwipeToStart = onNext) { NameArea(history, onNext, onPrevious) } }
             item(key = "streaks") {
-                Stats(history, today)
-                HorizontalDivider()
-            }
-            val progress = if (habit.archived) null else history.goalProgress(today)
-            if (progress != null) item(key = "goal") {
-                GoalSection(progress, habit)
+                Column(Modifier.padding(horizontal = 24.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StreakMeter(history, today)
+                    val progress = if (habit.archived) null else history.goalProgress(today)
+                    if (progress != null) Meter(stringResource(R.string.goal), goalText(progress, habit.type, habit.unit), progress.fraction.toFloat())
+                }
                 HorizontalDivider()
             }
             item(key = "calendar") {
                 Calendar(history, today, onSetEntry, onToggleStep, onNote = { notingDate = it })
-                HorizontalDivider()
-            }
-            item(key = "notes") {
-                Notes(history.notes, today, onOpen = { notingDate = it })
                 HorizontalDivider()
             }
             item(key = "period") {
@@ -123,12 +126,9 @@ fun HabitDetailsScreen(
             if (occurrences != null) occurrenceSections(occurrences, today, history)
             if (statistics != null) statisticsSections(statistics, today, history)
             // Not before the rest, or it would jump down.
-            if (occurrences != null || statistics != null) item(key = "manage") { FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
-                TextButton(onClick = { onSetArchived(!habit.archived) }) {
-                    Text(stringResource(if (habit.archived) R.string.restore else R.string.archive))
-                }
-                DeleteButton(onClick = { confirmDelete = true })
-            } }
+            if (occurrences != null || statistics != null) item(key = "notes") {
+                Notes(history.notes, today, onOpen = { notingDate = it })
+            }
         }
     } }
 
@@ -157,7 +157,7 @@ fun HabitDetailsScreen(
     }
 }
 
-/** The newest first. Other days get a note by holding them in the calendar. */
+/** The newest one, or all of them. Other days get a note by holding them in the calendar. */
 @Composable
 private fun Notes(notes: Map<LocalDate, String>, today: LocalDate, onOpen: (LocalDate) -> Unit) {
     var all by rememberSaveable { mutableStateOf(false) }
@@ -165,7 +165,7 @@ private fun Notes(notes: Map<LocalDate, String>, today: LocalDate, onOpen: (Loca
     val sorted = remember(notes) { notes.entries.sortedByDescending { it.key } }
     Column(Modifier.fillMaxWidth().padding(vertical = 18.dp)) {
         Column(Modifier.padding(horizontal = 24.dp)) { SectionTitle(stringResource(R.string.notes)) }
-        for ((date, text) in if (all) sorted else sorted.take(3)) {
+        for ((date, text) in if (all) sorted else sorted.take(1)) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -178,7 +178,7 @@ private fun Notes(notes: Map<LocalDate, String>, today: LocalDate, onOpen: (Loca
         }
         FlowRow(Modifier.padding(horizontal = 12.dp)) {
             if (today !in notes) TextButton(onClick = { onOpen(today) }) { Text(stringResource(R.string.add_note)) }
-            if (!all && sorted.size > 3) TextButton(onClick = { all = true }) { Text(stringResource(R.string.show_all_notes, sorted.size)) }
+            if (!all && sorted.size > 1) TextButton(onClick = { all = true }) { Text(stringResource(R.string.show_all_notes, sorted.size)) }
         }
     }
 }
@@ -280,43 +280,20 @@ fun calendarName(calendar: HabitCalendar): String = stringResource(
     },
 )
 
+/** The current streak against the longest. For something to avoid, the days without. */
 @Composable
-private fun Stats(history: HabitHistory, today: LocalDate) {
+private fun StreakMeter(history: HabitHistory, today: LocalDate) {
     val streaks = remember(history, today) { history.streaks(today) }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        if (history.avoid) {
-            val times = history.amounts.filterKeys { it <= today }.values.sumOf { it.amount }.toInt()
-            val colors = MaterialTheme.colorScheme
-            val color = if (history.mark(today) == DayMark.OCCURRED) colors.error else if (streaks.current > 0) colors.primary else colors.onSurface
-            Stat(streaks.current, R.string.current_without, Modifier.weight(1f), color)
-            Stat(streaks.longest, R.string.longest_without, Modifier.weight(1f))
-            Stat(times, R.string.times_in_total, Modifier.weight(1f))
-        } else {
-            val (current, longest) = when (history.streakUnit) {
-                StreakUnit.DAYS -> R.string.current_streak to R.string.longest_streak
-                StreakUnit.WEEKS -> R.string.current_streak_weeks to R.string.longest_streak_weeks
-                StreakUnit.MONTHS -> R.string.current_streak_months to R.string.longest_streak_months
-            }
-            Stat(streaks.current, current, Modifier.weight(1f))
-            Stat(streaks.longest, longest, Modifier.weight(1f))
-            Stat(history.done.count { it <= today }, R.string.days_done, Modifier.weight(1f))
-        }
+    val length = when (history.streakUnit) {
+        StreakUnit.DAYS -> R.plurals.days
+        StreakUnit.WEEKS -> R.plurals.weeks
+        StreakUnit.MONTHS -> R.plurals.months_long
     }
-}
-
-@Composable
-private fun Stat(value: Int, @StringRes label: Int, modifier: Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
-    Column(modifier.semantics(mergeDescendants = true) {}) {
-        Text(amountText(value.toDouble()), color = color, style = MaterialTheme.typography.headlineSmall)
-        Text(
-            stringResource(label),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
+    Meter(
+        stringResource(if (history.avoid) R.string.current_without else R.string.streak),
+        stringResource(R.string.streak_of_longest, pluralStringResource(length, streaks.current, streaks.current), amountText(streaks.longest.toDouble())),
+        if (streaks.longest == 0) 0f else streaks.current.toFloat() / streaks.longest,
+    )
 }
 
 @Composable

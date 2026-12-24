@@ -1,6 +1,7 @@
 package com.example.habits
 
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -29,6 +30,7 @@ import kotlinx.coroutines.launch
  * Content that can be swiped sideways to do something, and then slides back.
  * A direction without an action does not move. Screen readers need another way to do the same.
  *
+ * @param actAfter does it only once the content is back in place, so that a reaction of the content can be seen
  * @param behind drawn under the content while it is moved, towards the end or the start.
  */
 @Composable
@@ -36,6 +38,7 @@ fun SwipeBox(
     onSwipeToEnd: (() -> Unit)?,
     onSwipeToStart: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    actAfter: Boolean = false,
     behind: @Composable (toEnd: Boolean) -> Unit = {},
     content: @Composable () -> Unit,
 ) {
@@ -64,8 +67,17 @@ fun SwipeBox(
                 val flung = abs(velocity) > fling && abs(offset) > trigger / 3 && velocity * offset > 0
                 val swiped = abs(offset) >= trigger || flung
                 val action = if (offset > 0) onSwipeToEnd else onSwipeToStart
-                slideBack = scope.launch { animate(offset, 0f) { value, _ -> offset = value } }
-                if (swiped) action?.invoke()
+                val act = { if (swiped) action?.invoke() }
+                slideBack = scope.launch {
+                    try {
+                        if (actAfter) animate(offset, 0f, animationSpec = tween(180)) { value, _ -> offset = value }
+                        else animate(offset, 0f) { value, _ -> offset = value }
+                    } finally {
+                        // Also when the next swipe already began.
+                        if (actAfter) act()
+                    }
+                }
+                if (!actAfter) act()
             },
         ),
     ) {

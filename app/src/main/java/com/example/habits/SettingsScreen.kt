@@ -51,6 +51,8 @@ fun SettingsScreen(
     backupActions: BackupActions,
     pauses: List<Pause>,
     pauseActions: PauseActions,
+    updates: UpdateState,
+    updateActions: UpdateActions,
     onLanguage: (AppLanguage) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -133,6 +135,8 @@ fun SettingsScreen(
             HorizontalDivider()
             BackupSection(backup, today, backupActions)
             HorizontalDivider()
+            UpdateSection(updates, updateActions)
+            HorizontalDivider()
         }
     }
 }
@@ -178,6 +182,8 @@ private fun SettingsScreenPreview() {
             backupActions = BackupActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}),
             pauses = listOf(Pause(today.minusDays(2), today.plusDays(5))),
             pauseActions = PauseActions({}, {}, {}),
+            updates = UpdateState("1.1"),
+            updateActions = UpdateActions({}, {}),
             onLanguage = {},
             onBack = {},
         )

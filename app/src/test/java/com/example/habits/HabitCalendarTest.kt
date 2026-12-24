@@ -61,10 +61,10 @@ class HabitCalendarTest {
             dates(today.minusDays(400), today).toSet(),
             emptyList(),
         )
-        val months = Statistics(listOf(history), Period.WEEKS_4, today, DayOfWeek.SATURDAY, jalali).months
+        val months = Statistics(listOf(history), Period.YEAR, today, DayOfWeek.SATURDAY, jalali).points
         assertEquals(
-            listOf(DatedShare(LocalDate.of(2026, 11, 22), Share(30, 30)), DatedShare(LocalDate.of(2026, 12, 22), Share(2, 2))),
-            months,
+            listOf(TrendPoint(LocalDate.of(2026, 11, 22), Share(30, 30)), TrendPoint(LocalDate.of(2026, 12, 22), Share(32, 32), merged = true)),
+            months.takeLast(2),
         )
     }
 }

@@ -132,19 +132,10 @@
         <item quantity="other">%d times a month</item>
     </plurals>
     <string name="archived">Archived</string>
-    <string name="current_streak">Current streak</string>
-    <string name="longest_streak">Longest streak</string>
-    <string name="current_streak_weeks">Weeks in a row</string>
-    <string name="longest_streak_weeks">Most weeks in a row</string>
-    <string name="current_streak_months">Months in a row</string>
-    <string name="longest_streak_months">Most months in a row</string>
-    <string name="days_done">Days done</string>
     <string name="calendar_help">Tap a day to correct it. Grey days were skipped.</string>
     <string name="calendar_help_amount">Tap a day to enter its number. Pale days were partly done, grey ones skipped.</string>
     <string name="calendar_help_avoid">Tap a day to enter how often it happened. It did on the red days.</string>
     <string name="current_without">Days without</string>
-    <string name="longest_without">Longest without</string>
-    <string name="times_in_total">Times in total</string>
     <string name="previous_month">Previous month</string>
     <string name="next_month">Next month</string>
     <string name="archive">Archive</string>
@@ -162,8 +153,6 @@
     <string name="day_nothing">%1$s: nothing scheduled</string>
     <string name="share_short">%1$d/%2$d</string>
     <string name="percent">%1$d%%</string>
-    <string name="trend">Trend</string>
-    <string name="period_4_weeks">4 weeks</string>
     <string name="period_3_months">3 months</string>
     <string name="period_year">1 year</string>
     <string name="period_all">Everything</string>
@@ -186,13 +175,7 @@
     <string name="week_of">Week of %1$s: %2$s</string>
     <string name="this_week">This week</string>
     <string name="this_month">This month</string>
-    <string name="pale_bars" tools:ignore="PluralsCandidate">Pale bars have fewer than %1$d scheduled days behind them.</string>
-    <string name="amounts">Amounts</string>
     <string name="amount_total">Total: %1$s</string>
-    <string name="amount_average">On average %1$s a scheduled day</string>
-    <string name="amount_average_flexible">On average %1$s on a day with an entry</string>
-    <string name="average_unknown">Too few days for an average</string>
-    <string name="amount_best">Most in a day: %1$s (%2$s)</string>
     <plurals name="more_than_before">
         <item quantity="one">%d more than in the period before</item>
         <item quantity="other">%d more than in the period before</item>
@@ -201,51 +184,8 @@
         <item quantity="one">%d fewer than in the period before</item>
         <item quantity="other">%d fewer than in the period before</item>
     </plurals>
-    <string name="last_time_never">Never recorded</string>
-    <string name="last_time_today">Last time: today</string>
-    <plurals name="last_time">
-        <item quantity="one">Last time: %d day ago</item>
-        <item quantity="other">Last time: %d days ago</item>
-    </plurals>
-    <string name="times_without">Longest times without</string>
-    <plurals name="without_average">
-        <item quantity="one">%1$d stretch, %2$s days long</item>
-        <item quantity="other">%1$d stretches, %2$s days long on average</item>
-    </plurals>
-    <string name="by_category">By category</string>
-    <string name="no_category">Without a category</string>
     <string name="to_avoid">To avoid</string>
-    <string name="day_by_day">Day by day</string>
     <string name="open_day">Open this day</string>
-    <string name="weekdays">Weekdays</string>
-    <string name="weekdays_extremes">Best on %1$s, weakest on %2$s</string>
-    <string name="weekdays_even">About the same on every day</string>
-    <string name="weekdays_unknown">Too few days to compare weekdays</string>
-    <string name="months">Months</string>
-    <plurals name="month_up">
-        <item quantity="one">This month is %d point above the last one</item>
-        <item quantity="other">This month is %d points above the last one</item>
-    </plurals>
-    <plurals name="month_down">
-        <item quantity="one">This month is %d point below the last one</item>
-        <item quantity="other">This month is %d points below the last one</item>
-    </plurals>
-    <string name="month_same">This month is the same as the last one</string>
-    <string name="month_unknown">Too few days to compare this month with the last one</string>
-    <string name="streak_history">Streak history</string>
-    <string name="streak_history_none">No streaks in this period</string>
-    <plurals name="streak_average">
-        <item quantity="one">%1$d streak, %2$s days long</item>
-        <item quantity="other">%1$d streaks, %2$s days long on average</item>
-    </plurals>
-    <plurals name="streak_average_weeks">
-        <item quantity="one">%1$d streak, %2$s weeks long</item>
-        <item quantity="other">%1$d streaks, %2$s weeks long on average</item>
-    </plurals>
-    <plurals name="streak_average_months">
-        <item quantity="one">%1$d streak, %2$s months long</item>
-        <item quantity="other">%1$d streaks, %2$s months long on average</item>
-    </plurals>
     <plurals name="weeks">
         <item quantity="one">%d week</item>
         <item quantity="other">%d weeks</item>
@@ -259,31 +199,6 @@
         <item quantity="other">%d days</item>
     </plurals>
     <string name="date_since">Since %1$s</string>
-    <string name="perfect_days">Perfect days</string>
-    <string name="perfect_share" tools:ignore="PluralsCandidate">%1$d of %2$d days (%3$d%%)</string>
-    <plurals name="perfect_count">
-        <item quantity="one">%1$d of %2$d day</item>
-        <item quantity="other">%1$d of %2$d days</item>
-    </plurals>
-    <string name="perfect_days_help">Days on which everything scheduled was done.</string>
-    <string name="perfect_run">Longest run: %1$s (%2$s)</string>
-    <string name="recovery">After a miss</string>
-    <string name="recovery_none">Nothing was missed in this period</string>
-    <plurals name="recovery_next">
-        <item quantity="one">Done again at the next scheduled time: %1$d of %2$d time</item>
-        <item quantity="other">Done again at the next scheduled time: %1$d of %2$d times</item>
-    </plurals>
-    <string name="recovery_average">On average %1$s scheduled days are missed in a row.</string>
-    <string name="recovery_few">Too few misses for an average.</string>
-    <string name="changes">What changed</string>
-    <string name="changes_all">Choose a shorter period to compare it with the one before.</string>
-    <string name="changes_unknown">Too few days to compare with the period before</string>
-    <string name="changes_none">No habit changed</string>
-    <string name="improved">Improved most</string>
-    <string name="worsened">Got worse most</string>
-    <string name="from_to">%1$d%% → %2$d%%</string>
-    <string name="by_habit">By habit</string>
-    <string name="by_habit_help">Share of scheduled days done in this period.</string>
 
     <string name="add_habit">Add habit</string>
     <string name="edit_habit">Edit habit</string>
@@ -462,12 +377,6 @@
         <item quantity="one">%1$s of %2$s day</item>
         <item quantity="other">%1$s of %2$s days</item>
     </plurals>
-    <string name="goal_reached">Reached</string>
-    <!-- The number of days comes after today -->
-    <plurals name="goal_left">
-        <item quantity="one">%1$s to go, with today and %2$d more day</item>
-        <item quantity="other">%1$s to go, with today and %2$d more days</item>
-    </plurals>
 
     <string name="pause_everything">Pause everything</string>
     <string name="pause_help">For a holiday or an illness. Nothing is scheduled, no streak breaks and no reminders come. Habits to avoid go on.</string>
@@ -514,4 +423,26 @@
     <string name="close">Close</string>
     <string name="save">Save</string>
     <string name="cancel">Cancel</string>
+
+    <string name="habit_list">Habits</string>
+    <string name="pattern">Pattern</string>
+    <string name="streak">Streak</string>
+    <string name="streak_of_longest">%1$s · longest %2$s</string>
+    <string name="with_earlier_weeks">%1$s, with the weeks before</string>
+    <string name="with_earlier_months">%1$s, with the months before</string>
+    <string name="reference_before" tools:ignore="PluralsCandidate">Dashed: %1$d%%, the period before</string>
+    <string name="reference_target">Dashed: the target, %1$s</string>
+
+    <string name="updates">Updates</string>
+    <string name="installed_version">Installed: version %1$s</string>
+    <string name="check_automatically">Check automatically</string>
+    <string name="check_automatically_help">Asks GitHub for a new version when you open the app, at most once a day. GitHub sees this phone\'s IP address. Nothing about your habits is sent.</string>
+    <string name="check_now">Check now</string>
+    <string name="checking">Checking…</string>
+    <string name="check_offline">GitHub could not be reached. Check the internet connection.</string>
+    <string name="check_refused">GitHub did not give an answer. Try again later.</string>
+    <string name="is_newest">You have the newest version.</string>
+    <string name="update_available">Version %1$s is available</string>
+    <string name="download">Download</string>
+    <string name="dismiss">Dismiss</string>
 </resources>

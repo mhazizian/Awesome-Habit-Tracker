@@ -42,7 +42,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - An interval is counted from the start date, also after a miss; a changed interval from the day of the change. Days of the month keep the calendar they were chosen in, and in a shorter month later ones fall on its last day.
 - With a number of times a week or month, no single day is missed: undone days are dashes, and cannot be skipped. The habit is always listed, counts in "2 of 4 done" only when done, and is finished for the day once done or once the number is reached.
 - Its streak counts weeks or months that reached the number. The current one counts once it is reached and breaks nothing while open. One cut short by the start, the end, archiving or another schedule cannot be missed.
-- In percentages, the times a finished week or month lacked are counted on its last day. Squares, weekdays and perfect days leave them out, and one such habit shows counts per weekday and no "After a miss".
+- In percentages, the times a finished week or month lacked are counted on its last day. Squares and weekdays leave them out, and one such habit shows counts per weekday.
 - The end date is the last day, today or later. After it the habit is listed as not scheduled and keeps its streak.
 - An import replaces everything, asks first, and can be undone. The export is one readable JSON file; CSV has one row per habit and day, with Gregorian dates.
 - The weekly copy is off at first. It is made when the app is opened and the last one is at least 7 days old, because this needs no background work. Old copies are never deleted.
@@ -53,11 +53,10 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - From Android 12 on, reminders can be up to an hour late unless the user allows exact alarms. The app says so below the time, with a button for it, and never asks by itself.
 - The list widget follows the sorting and "Hide finished" of the app. Its button does the same as in the app, except that amounts and habits to avoid open the app: an amount must be typed, and there is no undo in a widget.
 - Archived habits are hidden behind "Show archived" at the end of the Today screen. Archived days count as not scheduled, so a streak continues after restoring.
-- Statistics cover 4 weeks, 3 months (13 weeks), 1 year (52 weeks) or everything, 3 months at first. The switch applies to the whole page, except the last 7 days and the calendar. Changes are against the equal period before, in percentage points; "everything" has none.
-- Weeks are shown as bars for the two short periods only. Months are always whole months of the chosen calendar, and at least this one and the last.
-- A percentage needs at least 7 scheduled days behind it. Below that only the counts are shown, and the bar is pale.
-- A streak belongs to a period when it ended in it or still runs, and keeps its real length and dates.
-- "After a miss" counts in scheduled days. A single miss with no later scheduled day yet is left out.
+- Statistics cover 3 months (13 weeks), 1 year (52 weeks) or everything, 3 months at first. The switch applies to the whole page, except the streak, the goal and the calendar. Changes are against the equal period before, in percentage points; "everything" has none.
+- Trends have a point per week for 3 months, also when everything is not more than that, and otherwise per month of the chosen calendar. The first point is a whole week or month, also when the period begins within it.
+- A percentage needs at least 7 scheduled days behind it. Below that only the counts are shown.
+- The app checks for a new version by itself only when asked to in Settings, at most once a day. It opens the release page in the browser, and neither downloads nor installs anything.
 - In percentages, today counts only once it is done. Archived habits count for the days they were active.
 - A skipped day neither breaks nor adds to a streak, and is left out of every count and percentage. A day is never both done and skipped, and only a day on which the habit is due can be skipped.
 - "Hide finished" also hides skipped habits: nothing is left to do for them.
@@ -90,7 +89,7 @@ The launcher icon is a white tick on #8F5200.
 
 One column per day, filled from the bottom as far as the day went, with "8/11" above it and the weekday and date below. The day on screen has a filled date.
 The colour comes in five steps, in `DayLevel`: red below a quarter, orange below half, yellow below three quarters, light green, and green with a tick only when everything was done. A hollow column had nothing scheduled.
-Number, height and colour say the same, so the chart also works for colour-blind people. The statistics page uses the same chart; its grid of days keeps the shades of one colour.
+Number, height and colour say the same, so the chart also works for colour-blind people. It is only on the Today screen; the grid of days in the statistics keeps the shades of one colour.
 
 ## Habits to avoid
 
@@ -105,7 +104,7 @@ They are no task to do, so they share no shape with the others: squares instead 
 
 ## Tick reaction
 
-Planned for batch 9, not built yet. Mockup: [tick-mockup.html](tick-mockup.html), option B. Its times and distances are a starting point, to be tuned in Habits Demo.
+In `TickReaction.kt`. Mockup: [tick-mockup.html](tick-mockup.html), option B.
 
 - Done: the category's colour spreads from the button over the row in about 0.35 s, then fades to a pale tint (17%) that stays while the habit is done. The tick pops to 1.25 times its size, with one short vibration.
 - A count below its target: a small pop and a very light vibration. The pale tint covers the row as far as the target was reached.
@@ -113,13 +112,13 @@ Planned for batch 9, not built yet. Mockup: [tick-mockup.html](tick-mockup.html)
 - The last habit of the day: today's column in the week chart bounces once.
 - Taking something back, also with "Undo", only fades.
 - It plays only for what the user just did on this screen, not when scrolling or opening another day. After a swipe it starts once the row is back in place.
-- With "Hide finished" or "Unfinished first", the row stays about 0.6 s before it goes.
+- With "Hide finished" or "Unfinished first", the row stays about 0.75 s before it goes.
 - When animations are removed on the phone, only the final colours are shown.
-- Text on the tint and on the flash needs a contrast of at least 4.5, light and dark, for all ten colours.
+- Text on the tint and on the spreading colour (33%) has a contrast of at least 4.5, light and dark, for all ten colours, which a unit test checks. Grey text is full strength while the colour spreads.
 
 ## Shorter statistics
 
-Planned for batch 9, not built yet. Mockup: [statistics-mockup.html](statistics-mockup.html). Once built, it replaces the lines above about periods, weekly and monthly bars, "After a miss" and perfect days.
+Mockup: [statistics-mockup.html](statistics-mockup.html).
 
 All habits, four sections:
 
@@ -139,7 +138,7 @@ One habit: the streak as a bar against the longest, and the goal if there is one
 - A point with fewer than 7 scheduled days takes the week or month before along. A habit with fewer than 7 in the whole period shows "2 of 5" and no line.
 - Exact numbers appear when a chart is tapped. Screen readers need the same numbers.
 - Left out: the last 7 days (they are on the Today screen), a separate chart of months, "What changed", "After a miss", perfect days, the list of streaks, the best day, and most explanations.
-- Still to check when built: Persian, large text, and habits with a number of times a week or month, which the mockup does not show.
+- With large text, the small trend lines in the list make room for the names.
 
 ## Widgets
 
@@ -159,7 +158,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 
 ## Screens
 
-Today (home), Habit details (streaks, trend, calendar, correcting past days), Statistics, Add/edit habit, Settings (first day of the week, calendar, language, pauses, evening summary, export, import and weekly copy), opened from the options menu, Timer, opened from the number dialog or the menu of a habit measured in time. No bottom menu.
+Today (home), Habit details (streak, calendar for correcting past days, trend, pattern, notes), Statistics, Add/edit habit, Settings (first day of the week, calendar, language, pauses, evening summary, export, import, weekly copy and updates), opened from the options menu, Timer, opened from the number dialog or the menu of a habit measured in time. No bottom menu.
 
 ## What comes next
 

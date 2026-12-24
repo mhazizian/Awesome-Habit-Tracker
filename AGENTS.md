@@ -5,8 +5,8 @@ This file is the single source of instructions for every coding agent; `CLAUDE.m
 
 ## Status
 
-Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), habit types and categories with colours (batch 3), export, import and a weekly copy (batch 4), flexible schedules with an end date (batch 5), reminders, an evening summary and two widgets (batch 6), checklists, notes, pauses, goals, a timer and Persian (batch 7), and the release as an APK (batch 8). A settings page has the first day of the week, the Jalali calendar, the language, pauses, the evening summary and the backups. Storage is Room.
-Batches 1 to 8 of `design/roadmap.md` are done; batches 9 and 10 are planned there and not started. Update it when something is added.
+Done: the Today screen, adding, check-off, and habit details with a calendar, editing, archiving and deleting. Trends, a statistics page, swiping, skipped days, earlier days and home screen options are also built (batch 1), detailed statistics with a period switch (batch 2), habit types and categories with colours (batch 3), export, import and a weekly copy (batch 4), flexible schedules with an end date (batch 5), reminders, an evening summary and two widgets (batch 6), checklists, notes, pauses, goals, a timer and Persian (batch 7), the release as an APK (batch 8), and a reaction to ticking, shorter statistics and an update checker (batch 9). A settings page has the first day of the week, the Jalali calendar, the language, pauses, the evening summary and the backups. Storage is Room.
+Batches 1 to 9 of `design/roadmap.md` are done; batch 10 is planned there. Version 1.1 is not released yet. Update it when something is added.
 The user's real habits are in the old Habits on the A54 (`com.example.habits`), until the user moves them to the released app with export and import. Never remove the old one before the user confirms that the new one has everything.
 The S9 used for tests has an empty Habits, and sample data in Habits Demo.
 Update this section when that changes.
@@ -14,7 +14,7 @@ Update this section when that changes.
 ## Decisions
 
 - Kotlin and Jetpack Compose (Material 3), one `app` module until there is a real reason to split.
-- Data stays on the phone (Room 3, package `androidx.room3`, with KSP). Exported schemas in `app/schemas` are committed. No account, server, analytics or `INTERNET` permission in the first version. From 1.1 on, `INTERNET` is allowed only for the update checker of batch 9, which reads GitHub releases and sends no user data.
+- Data stays on the phone (Room 3, package `androidx.room3`, with KSP). Exported schemas in `app/schemas` are committed. No account, server, analytics or `INTERNET` permission in the first version. From 1.1 on, `INTERNET` is allowed only for the update checker (`Updates.kt`), which reads GitHub releases and sends no user data.
 - Minimum Android 10 (API 29), target API 37, compiled against 37.1 because current Compose needs it.
 - Cloud backup is off, so losing the phone loses whatever was not exported. The weekly copy is optional and off at first. Direct phone-to-phone transfer is allowed.
 - Design and colours: `design/design.md`. Read it before any UI work.

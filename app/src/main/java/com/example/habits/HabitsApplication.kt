@@ -26,6 +26,8 @@ open class HabitsApplication : Application() {
     /** For work that belongs to no screen. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
+    val updates by lazy { UpdateStore(this, scope) }
+
     private val today by lazy { MutableStateFlow(LocalDate.now()) }
 
     /** For reminders and widgets, which also work while no screen is open. */

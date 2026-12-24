@@ -128,19 +128,10 @@
         <item quantity="other">%d بار در ماه</item>
     </plurals>
     <string name="archived">بایگانی‌شده</string>
-    <string name="current_streak">زنجیرهٔ کنونی</string>
-    <string name="longest_streak">بلندترین زنجیره</string>
-    <string name="current_streak_weeks">هفتهٔ پیاپی</string>
-    <string name="longest_streak_weeks">بیشترین هفتهٔ پیاپی</string>
-    <string name="current_streak_months">ماه پیاپی</string>
-    <string name="longest_streak_months">بیشترین ماه پیاپی</string>
-    <string name="days_done">روز انجام‌شده</string>
     <string name="calendar_help">برای اصلاح، روی روز بزنید. روزهای خاکستری رد شده‌اند.</string>
     <string name="calendar_help_amount">برای وارد کردن عدد، روی روز بزنید. روزهای کم‌رنگ تا حدی انجام شده‌اند و خاکستری‌ها رد شده‌اند.</string>
     <string name="calendar_help_avoid">برای ثبت تعداد دفعات، روی روز بزنید. در روزهای قرمز پیش آمده است.</string>
     <string name="current_without">روز بدون آن</string>
-    <string name="longest_without">بلندترین دورهٔ بدون آن</string>
-    <string name="times_in_total">بار در مجموع</string>
     <string name="previous_month">ماه قبل</string>
     <string name="next_month">ماه بعد</string>
     <string name="archive">بایگانی</string>
@@ -158,8 +149,6 @@
     <string name="day_nothing">%1$s: برنامه‌ای نبود</string>
     <string name="share_short">%1$d/%2$d</string>
     <string name="percent">%1$d٪</string>
-    <string name="trend">روند</string>
-    <string name="period_4_weeks">۴ هفته</string>
     <string name="period_3_months">۳ ماه</string>
     <string name="period_year">۱ سال</string>
     <string name="period_all">همه</string>
@@ -182,13 +171,7 @@
     <string name="week_of">هفتهٔ %1$s: %2$s</string>
     <string name="this_week">این هفته</string>
     <string name="this_month">این ماه</string>
-    <string name="pale_bars" tools:ignore="PluralsCandidate">ستون‌های کم‌رنگ کمتر از %1$d روز برنامه‌ریزی‌شده دارند.</string>
-    <string name="amounts">مقدارها</string>
     <string name="amount_total">مجموع: %1$s</string>
-    <string name="amount_average">میانگین هر روز برنامه‌ریزی‌شده: %1$s</string>
-    <string name="amount_average_flexible">میانگین روزهای ثبت‌شده: %1$s</string>
-    <string name="average_unknown">روزها برای میانگین کم است</string>
-    <string name="amount_best">بیشترین در یک روز: %1$s (%2$s)</string>
     <plurals name="more_than_before">
         <item quantity="one">%d بار بیشتر از دورهٔ قبل</item>
         <item quantity="other">%d بار بیشتر از دورهٔ قبل</item>
@@ -197,51 +180,8 @@
         <item quantity="one">%d بار کمتر از دورهٔ قبل</item>
         <item quantity="other">%d بار کمتر از دورهٔ قبل</item>
     </plurals>
-    <string name="last_time_never">هرگز ثبت نشده</string>
-    <string name="last_time_today">آخرین بار: امروز</string>
-    <plurals name="last_time">
-        <item quantity="one">آخرین بار: %d روز پیش</item>
-        <item quantity="other">آخرین بار: %d روز پیش</item>
-    </plurals>
-    <string name="times_without">بلندترین دوره‌های بدون آن</string>
-    <plurals name="without_average">
-        <item quantity="one">%1$d دوره، %2$s روز</item>
-        <item quantity="other">%1$d دوره، به‌طور میانگین %2$s روز</item>
-    </plurals>
-    <string name="by_category">به تفکیک دسته</string>
-    <string name="no_category">بدون دسته</string>
     <string name="to_avoid">برای پرهیز</string>
-    <string name="day_by_day">روز به روز</string>
     <string name="open_day">باز کردن این روز</string>
-    <string name="weekdays">روزهای هفته</string>
-    <string name="weekdays_extremes">بهترین: %1$s، ضعیف‌ترین: %2$s</string>
-    <string name="weekdays_even">همهٔ روزها تقریباً یکسان‌اند</string>
-    <string name="weekdays_unknown">روزها برای مقایسهٔ روزهای هفته کم است</string>
-    <string name="months">ماه‌ها</string>
-    <plurals name="month_up">
-        <item quantity="one">این ماه %d واحد بالاتر از ماه قبل است</item>
-        <item quantity="other">این ماه %d واحد بالاتر از ماه قبل است</item>
-    </plurals>
-    <plurals name="month_down">
-        <item quantity="one">این ماه %d واحد پایین‌تر از ماه قبل است</item>
-        <item quantity="other">این ماه %d واحد پایین‌تر از ماه قبل است</item>
-    </plurals>
-    <string name="month_same">این ماه با ماه قبل برابر است</string>
-    <string name="month_unknown">روزها برای مقایسهٔ این ماه با ماه قبل کم است</string>
-    <string name="streak_history">سابقهٔ زنجیره‌ها</string>
-    <string name="streak_history_none">در این دوره زنجیره‌ای نیست</string>
-    <plurals name="streak_average">
-        <item quantity="one">%1$d زنجیره، %2$s روز</item>
-        <item quantity="other">%1$d زنجیره، به‌طور میانگین %2$s روز</item>
-    </plurals>
-    <plurals name="streak_average_weeks">
-        <item quantity="one">%1$d زنجیره، %2$s هفته</item>
-        <item quantity="other">%1$d زنجیره، به‌طور میانگین %2$s هفته</item>
-    </plurals>
-    <plurals name="streak_average_months">
-        <item quantity="one">%1$d زنجیره، %2$s ماه</item>
-        <item quantity="other">%1$d زنجیره، به‌طور میانگین %2$s ماه</item>
-    </plurals>
     <plurals name="weeks">
         <item quantity="one">%d هفته</item>
         <item quantity="other">%d هفته</item>
@@ -255,31 +195,6 @@
         <item quantity="other">%d روز</item>
     </plurals>
     <string name="date_since">از %1$s</string>
-    <string name="perfect_days">روزهای کامل</string>
-    <string name="perfect_share" tools:ignore="PluralsCandidate">%1$d از %2$d روز (%3$d٪)</string>
-    <plurals name="perfect_count">
-        <item quantity="one">%1$d از %2$d روز</item>
-        <item quantity="other">%1$d از %2$d روز</item>
-    </plurals>
-    <string name="perfect_days_help">روزهایی که همهٔ برنامه انجام شد.</string>
-    <string name="perfect_run">بلندترین دورهٔ پیاپی: %1$s (%2$s)</string>
-    <string name="recovery">پس از ازدست‌دادن</string>
-    <string name="recovery_none">در این دوره چیزی از دست نرفت</string>
-    <plurals name="recovery_next">
-        <item quantity="one">انجام دوباره در نوبت بعدی: %1$d از %2$d بار</item>
-        <item quantity="other">انجام دوباره در نوبت بعدی: %1$d از %2$d بار</item>
-    </plurals>
-    <string name="recovery_average">به‌طور میانگین %1$s روز برنامه‌ریزی‌شده پشت سر هم از دست می‌رود.</string>
-    <string name="recovery_few">تعداد برای میانگین کم است.</string>
-    <string name="changes">چه چیزی تغییر کرد</string>
-    <string name="changes_all">برای مقایسه با دورهٔ قبل، دورهٔ کوتاه‌تری انتخاب کنید.</string>
-    <string name="changes_unknown">روزها برای مقایسه با دورهٔ قبل کم است</string>
-    <string name="changes_none">هیچ عادتی تغییر نکرد</string>
-    <string name="improved">بیشترین پیشرفت</string>
-    <string name="worsened">بیشترین افت</string>
-    <string name="from_to">از %1$d٪ به %2$d٪</string>
-    <string name="by_habit">به تفکیک عادت</string>
-    <string name="by_habit_help">سهم روزهای برنامه‌ریزی‌شده که در این دوره انجام شد.</string>
 
     <string name="add_habit">عادت تازه</string>
     <string name="edit_habit">ویرایش عادت</string>
@@ -455,11 +370,6 @@
         <item quantity="one">%1$s از %2$s روز</item>
         <item quantity="other">%1$s از %2$s روز</item>
     </plurals>
-    <string name="goal_reached">به هدف رسیدید</string>
-    <plurals name="goal_left">
-        <item quantity="one">%1$s مانده، با امروز و %2$d روز دیگر</item>
-        <item quantity="other">%1$s مانده، با امروز و %2$d روز دیگر</item>
-    </plurals>
 
     <string name="pause_everything">توقف همه چیز</string>
     <string name="pause_help">برای سفر یا بیماری. برنامه‌ای نیست، زنجیره‌ای نمی‌شکند و یادآوری نمی‌آید. عادت‌های پرهیز ادامه دارند.</string>
@@ -503,4 +413,26 @@
     <string name="close">بستن</string>
     <string name="save">ذخیره</string>
     <string name="cancel">انصراف</string>
+
+    <string name="habit_list">عادت‌ها</string>
+    <string name="pattern">الگو</string>
+    <string name="streak">زنجیره</string>
+    <string name="streak_of_longest">%1$s · بیشترین %2$s</string>
+    <string name="with_earlier_weeks">%1$s، همراه با هفته‌های قبل</string>
+    <string name="with_earlier_months">%1$s، همراه با ماه‌های قبل</string>
+    <string name="reference_before" tools:ignore="PluralsCandidate">خط‌چین: %1$d٪، دورهٔ قبل</string>
+    <string name="reference_target">خط‌چین: هدف روزانه، %1$s</string>
+
+    <string name="updates">به‌روزرسانی</string>
+    <string name="installed_version">نصب‌شده: نسخهٔ %1$s</string>
+    <string name="check_automatically">بررسی خودکار</string>
+    <string name="check_automatically_help">هنگام باز کردن برنامه، حداکثر روزی یک بار، نسخهٔ تازه را از گیت‌هاب می‌پرسد. گیت‌هاب نشانی IP این گوشی را می‌بیند. هیچ چیز دربارهٔ عادت‌هایتان فرستاده نمی‌شود.</string>
+    <string name="check_now">اکنون بررسی شود</string>
+    <string name="checking">در حال بررسی…</string>
+    <string name="check_offline">دسترسی به گیت‌هاب ممکن نشد. اتصال اینترنت را بررسی کنید.</string>
+    <string name="check_refused">گیت‌هاب پاسخی نداد. بعداً دوباره امتحان کنید.</string>
+    <string name="is_newest">تازه‌ترین نسخه را دارید.</string>
+    <string name="update_available">نسخهٔ %1$s آماده است</string>
+    <string name="download">دریافت</string>
+    <string name="dismiss">بستن</string>
 </resources>

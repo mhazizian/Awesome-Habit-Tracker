@@ -11,6 +11,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -53,6 +54,7 @@ class MainActivity : ComponentActivity() {
         val app = application as HabitsApplication
         app.watch()
         backupViewModel.copyIfDue()
+        app.updates.checkIfDue()
     }
 
     // Not in onStart, which is skipped after the question about notifications: only then can the timer be shown.
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
                 val settings by app.settings.state.collectAsStateWithLifecycle()
                 CompositionLocalProvider(LocalAppSettings provides settings) {
                     HabitsApp(
-                        viewModel, backupViewModel, app.homeOptions, app.timer,
+                        viewModel, backupViewModel, app.homeOptions, app.timer, app.updates,
                         onSettings = app.settings::save,
                         onLanguage = {
                             saveAppLanguage(it)
@@ -92,6 +94,7 @@ private fun HabitsApp(
     backupViewModel: BackupViewModel,
     optionsStore: HomeOptionsStore,
     timerStore: HabitTimerStore,
+    updateStore: UpdateStore,
     onSettings: (AppSettings) -> Unit,
     onLanguage: (AppLanguage) -> Unit,
 ) {
@@ -103,9 +106,12 @@ private fun HabitsApp(
     var showReorder by rememberSaveable { mutableStateOf(false) }
     /** An earlier day opened on the Today screen, or null for today. */
     var earlierDay by rememberSaveable { mutableStateOf<LocalDate?>(null) }
-    var period by rememberSaveable { mutableStateOf(Period.MONTHS_3) }
+    var savedPeriod by rememberSaveable { mutableStateOf(Period.MONTHS_3) }
+    val period = savedPeriod.takeIf { it in Period.offered } ?: Period.MONTHS_3
     val options by optionsStore.state.collectAsStateWithLifecycle()
+    val updates by updateStore.state.collectAsStateWithLifecycle()
     var showStatistics by rememberSaveable { mutableStateOf(false) }
+    var statisticsCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val timer by timerStore.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -114,6 +120,7 @@ private fun HabitsApp(
     var timerDate by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var showTimer by rememberSaveable { mutableStateOf(false) }
     val todayListState = rememberLazyListState()
+    var statisticsListState by remember { mutableStateOf(LazyListState()) }
 
     // The alarm for the end can be late, but not while the app is open.
     LaunchedEffect(timer) {
@@ -184,7 +191,7 @@ private fun HabitsApp(
                 history = open,
                 today = loaded.date,
                 period = period,
-                onPeriod = { period = it },
+                onPeriod = { savedPeriod = it },
                 onBack = { openHabitId = null },
                 onEdit = { edit(open.habit.id) },
                 onSetEntry = { date, entry -> viewModel.setEntry(open.habit.id, date, entry) },
@@ -223,22 +230,28 @@ private fun HabitsApp(
             },
             pauses = loaded.pauses,
             pauseActions = PauseActions(viewModel::setPause, viewModel::deletePause, viewModel::endPause),
+            updates = updates,
+            updateActions = UpdateActions(updateStore::setAutomatic, updateStore::checkNow),
             onLanguage = onLanguage,
             onBack = { showSettings = false },
         )
     } else if (showStatistics) {
         BackHandler { showStatistics = false }
         StatisticsScreen(
-            histories = loaded.histories,
+            histories = remember(loaded, statisticsCategory) { loaded.of(statisticsCategory).histories },
             today = loaded.date,
             period = period,
-            onPeriod = { period = it },
+            onPeriod = { savedPeriod = it },
             onBack = { showStatistics = false },
             onOpen = { openHabitId = it },
             onOpenDay = { day ->
                 earlierDay = day.takeIf { it < loaded.date }
                 showStatistics = false
             },
+            categories = loaded.categoryColors,
+            category = statisticsCategory?.takeIf { it in loaded.categories },
+            onCategory = { statisticsCategory = it },
+            listState = statisticsListState,
         )
     } else {
         val day = earlierDay?.takeIf { it < loaded.date }
@@ -270,10 +283,19 @@ private fun HabitsApp(
             ),
             onOptions = optionsStore::save,
             onOpenDay = { earlierDay = it.takeIf { it < loaded.date } },
-            onOpenStatistics = { showStatistics = true },
-            onOpenSettings = { showSettings = true },
+            onOpenStatistics = {
+                statisticsCategory = options.category
+                statisticsListState = LazyListState()
+                showStatistics = true
+            },
+            onOpenSettings = {
+                updateStore.forgetResult()
+                showSettings = true
+            },
             onAdd = { edit(null) },
             timer = timer,
+            newVersion = updates.announced,
+            onDismissVersion = updateStore::dismiss,
         )
     }
 }

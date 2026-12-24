@@ -65,18 +65,6 @@ class StatisticsTest {
     }
 
     @Test
-    fun `weeks follow the first day and the current one stops today`() {
-        val weeks = statistics(history(0L..9L)).weeks!!
-        assertEquals(DatedShare(LocalDate.of(2026, 12, 21), Share(3, 3)), weeks.last())
-        assertEquals(DatedShare(LocalDate.of(2026, 12, 14), Share(7, 7)), weeks[weeks.lastIndex - 1])
-        assertEquals(Share(0, 7), weeks[weeks.lastIndex - 2].share)
-        assertEquals(LocalDate.of(2026, 11, 23), weeks.first().date)
-        assertNull(statistics(history(0L..9L), period = Period.YEAR).weeks)
-        // The first day of the week itself.
-        assertEquals(wednesday, Statistics(emptyList(), Period.WEEKS_4, wednesday, WEDNESDAY).weeks!!.last().date)
-    }
-
-    @Test
     fun `only scheduled days are due and archived days are not`() {
         assertEquals(Share(1, 4), statistics(history(listOf(2L), setOf(MONDAY))).trend.recent)
         val archived = history(emptyList(), archivedOn = wednesday.minusDays(7))
@@ -85,25 +73,15 @@ class StatisticsTest {
     }
 
     @Test
-    fun `months are whole and include the last one`() {
-        val months = statistics(history(0L..22L)).months // the whole of December so far
-        assertEquals(
-            listOf(DatedShare(LocalDate.of(2026, 11, 1), Share(0, 30)), DatedShare(LocalDate.of(2026, 12, 1), Share(23, 23))),
-            months,
-        )
-        assertEquals(13, statistics(history(0L..22L), period = Period.YEAR).months.size)
-    }
-
-    @Test
-    fun `weekday pattern names the extremes only when they are known`() {
+    fun `weekday pattern names the weakest day only when it is known`() {
         // Everything but Saturdays: 4 of each day in four weeks is too few, 13 in three months is enough.
         val done = (0L..90L).filter { wednesday.minusDays(it).dayOfWeek != SATURDAY }
         val long = statistics(history(done), period = Period.MONTHS_3).weekdays
         assertEquals(Share(0, 13), long[SATURDAY])
         assertEquals(Share(13, 13), long[WEDNESDAY])
-        assertEquals(SATURDAY, extremeWeekdays(long)?.second)
-        assertNull(extremeWeekdays(statistics(history(done)).weekdays))
-        assertNull(extremeWeekdays(statistics(history(0L..90L), period = Period.MONTHS_3).weekdays))
+        assertEquals(SATURDAY, weakestWeekday(long))
+        assertNull(weakestWeekday(statistics(history(done)).weekdays))
+        assertNull(weakestWeekday(statistics(history(0L..90L), period = Period.MONTHS_3).weekdays))
     }
 
     @Test
@@ -111,50 +89,7 @@ class StatisticsTest {
         val history = history((0L..2L) + (4L..5L) + 7L + (20L..40L) + (100L..120L)).let {
             it.copy(skipped = setOf(wednesday.minusDays(6)))
         }
-        fun day(ago: Long) = wednesday.minusDays(ago)
-        assertEquals(
-            listOf(Run(day(40), day(20), 21), Run(day(7), day(4), 3), Run(day(2), day(0), 3, ongoing = true)),
-            statistics(history).runs,
-        )
         assertEquals(Streaks(3, 21), history.streaks(wednesday))
-    }
-
-    @Test
-    fun `perfect days need every scheduled habit and today only counts once perfect`() {
-        val first = history(1L..10L)
-        val second = history((2L..4L) + (6L..9L), id = 2)
-        val open = statistics(first, second)
-        assertEquals(7, open.perfectDays)
-        assertEquals(27, open.countedDays)
-        assertEquals(Run(wednesday.minusDays(9), wednesday.minusDays(6), 4), open.longestPerfectRun)
-        val done = statistics(history(0L..3L), history(0L..3L, id = 2))
-        assertEquals(4, done.perfectDays)
-        assertEquals(28, done.countedDays)
-        assertEquals(true, done.longestPerfectRun?.ongoing)
-        assertNull(statistics(history(emptyList())).longestPerfectRun)
-    }
-
-    @Test
-    fun `recovery counts misses in a row and leaves out a fresh one`() {
-        // Missed: 1 (yesterday, still unknown), 4 (one day), 7 to 9 (three days).
-        val done = (0L..27L).toSet() - setOf(0L, 1L, 4L, 7L, 8L, 9L)
-        assertEquals(Recovery(2, 1, 2.0), statistics(history(done)).recovery)
-        assertEquals(Recovery(3, 1, 2.0), statistics(history(done - 2L)).recovery) // two days and still going
-        assertEquals(Recovery(0, 0, null), statistics(history(0L..27L)).recovery)
-        // A weekly habit: the next scheduled time is a week later.
-        assertEquals(Recovery(1, 1, 1.0), statistics(history(listOf(2L, 16L, 23L), setOf(MONDAY))).recovery)
-    }
-
-    @Test
-    fun `what changed lists the largest moves first`() {
-        val up = history(0L..27L, id = 1)
-        val slightlyUp = history((0L..27L) + (28L..41L), id = 2)
-        val down = history(28L..55L, id = 3)
-        val new = history(0L..5L, age = 5, id = 4)
-        val statistics = statistics(slightlyUp, up, down, new)
-        assertEquals(listOf(1L, 2L), statistics.improved.map { it.habit.id })
-        assertEquals(listOf(3L), statistics.worsened.map { it.habit.id })
-        assertEquals(4L, statistics.byHabit.last().habit.id) // too new for a percentage
     }
 
     private fun typed(type: HabitType, amounts: Map<Long, Double>, target: Double = 2.0, age: Long = 1000) = habitsState(
@@ -168,11 +103,11 @@ class StatisticsTest {
     @Test
     fun `amounts are averaged over scheduled days and an unfinished today is left out`() {
         val history = typed(HabitType.AMOUNT, mapOf(0L to 1.0, 1L to 2.0, 2L to 0.5, 9L to 5.0))
-        val totals = AmountTotals(history, wednesday.minusDays(10), wednesday)
+        val totals = AmountTotals(history, statistics(history), wednesday)
         assertEquals(8.5, totals.total, 1e-9)
-        assertEquals(0.75, totals.average!!, 1e-9) // 7.5 over ten days
-        assertEquals(wednesday.minusDays(9) to 5.0, totals.best)
-        assertNull(AmountTotals(history, wednesday.minusDays(5), wednesday).average)
+        // Two days of this week and the seven of the week before, in which 7.5 was done.
+        assertEquals(TrendPoint(LocalDate.of(2026, 12, 21), Share(0, 9, 7.5), merged = true), totals.points.last())
+        assertEquals(5.0 / 7, totals.points[totals.points.lastIndex - 1].share!!.fraction, 1e-9)
         assertEquals(Share(2, 27, 2.25), statistics(history).trend.recent)
     }
 
@@ -182,26 +117,60 @@ class StatisticsTest {
         val month = Occurrences(history, Period.WEEKS_4, wednesday, MONDAY)
         assertEquals(3, month.total)
         assertEquals(4, month.before)
-        assertEquals(5, month.daysSinceLast)
-        assertEquals(7, month.weeks!!.sumOf { it.count }) // whole weeks, so they begin before the period
+        assertEquals(-1, month.change)
+        assertEquals(7, month.points.sumOf { it.count }) // whole weeks, so they begin before the period
         assertEquals(3, month.weekdays.values.sum())
         assertEquals(26, month.days.count { it.share == Share(1, 1) })
-        assertEquals(listOf(21, 4), month.runs.map { it.length })
         val young = typed(HabitType.AVOID, mapOf(5L to 2.0), age = 40)
         assertNull(Occurrences(young, Period.WEEKS_4, wednesday, MONDAY).before)
         assertEquals(41, Occurrences(young, Period.ALL, wednesday, MONDAY).days.size)
-        assertNull(Occurrences(typed(HabitType.AVOID, emptyMap()), Period.YEAR, wednesday, MONDAY).daysSinceLast)
+        assertEquals(13, Occurrences(typed(HabitType.AVOID, emptyMap()), Period.YEAR, wednesday, MONDAY).points.size) // months
         // It has no place among the shares.
         assertEquals(emptyList<HabitTrend>(), statistics(history).byHabit)
     }
 
     @Test
-    fun `categories are totalled, also for the habits without one`() {
-        fun of(id: Long, category: String, done: Iterable<Long>) =
-            history(done, id = id).let { it.copy(habit = it.habit.copy(category = category)) }
-        val byCategory = statistics(of(1, "Health", 0L..27L), of(2, "Health", emptyList()), of(3, "", 0L..27L)).byCategory
-        assertEquals(listOf("" to Share(28, 28), "Health" to Share(28, 55)), byCategory.map { (name, trend) -> name to trend.recent })
-        assertEquals(emptyList<Any>(), statistics(of(1, "", 0L..3L)).byCategory)
+    fun `a trend takes earlier weeks along until it has seven days`() {
+        val points = statistics(history(0L..9L)).points
+        assertEquals(LocalDate.of(2026, 11, 23), points.first().date)
+        // Three days of its own, and the seven before.
+        assertEquals(TrendPoint(LocalDate.of(2026, 12, 21), Share(10, 10), merged = true), points.last())
+        assertEquals(TrendPoint(LocalDate.of(2026, 12, 14), Share(7, 7)), points[points.lastIndex - 1])
+        assertEquals(Share(0, 7), points[points.lastIndex - 2].share)
+        // Once a week: seven of them, although six are from before the period or the week.
+        assertEquals(Share(1, 7), statistics(history(listOf(2L), setOf(MONDAY))).points.last().share)
+        // Nothing was due in the week, or too little is known about the habit.
+        val archived = statistics(history(emptyList(), archivedOn = wednesday.minusDays(7))).points
+        assertNull(archived.last().share)
+        assertNull(statistics(history(0L..3L, age = 3)).points.last().share)
+    }
+
+    @Test
+    fun `trends have weeks for three months and months for longer`() {
+        fun starts(period: Period, age: Long = 1000) = statistics(history(0L..3L, age = age), period = period).points.map { it.date }
+        assertEquals(14, starts(Period.MONTHS_3).size)
+        assertEquals(LocalDate.of(2025, 12, 1), starts(Period.YEAR).first())
+        assertEquals(13, starts(Period.YEAR).size)
+        // Everything is not much yet.
+        assertEquals(listOf(14, 21).map { LocalDate.of(2026, 12, it) }, starts(Period.ALL, age = 5))
+        assertEquals(DayOfWeek.WEDNESDAY, Statistics(listOf(history(0L..3L)), Period.MONTHS_3, wednesday, WEDNESDAY).points.last().date.dayOfWeek)
+    }
+
+    @Test
+    fun `steps of a checklist are listed with the least checked first`() {
+        val steps = listOf(Step(1, "Bed"), Step(2, "Water"))
+        val habit = Habit(1, "Morning", everyDay, wednesday.minusDays(9), type = HabitType.CHECKLIST, target = 2.0, steps = steps)
+        val completions = (1L..9L).map { ago ->
+            val checked = if (ago <= 3) setOf(1L, 2L) else setOf(2L)
+            Completion(1, wednesday.minusDays(ago), checked.size.toDouble(), 2.0, checked)
+        }
+        val history = habitsState(listOf(habit), completions, emptyList(), emptyList(), wednesday).histories.single()
+        assertEquals(listOf(steps[0] to Share(3, 9), steps[1] to Share(9, 9)), stepShares(history, wednesday.minusDays(90), wednesday))
+    }
+
+    @Test
+    fun `an axis ends at a round number`() {
+        assertEquals(listOf(1.0, 2.0, 8.0, 10.0, 30.0, 0.5, 100.0), listOf(1.0, 1.2, 7.4, 9.0, 24.5, 0.45, 100.0).map(::roundTop))
     }
 
     @Test

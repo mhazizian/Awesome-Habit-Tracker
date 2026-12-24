@@ -1,6 +1,7 @@
 package com.example.habits
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import com.example.habits.DayMark.DONE
 import com.example.habits.DayMark.NOT_SCHEDULED
@@ -265,6 +266,13 @@ class HabitProgressTest {
             assertTrue("$color light", contrast(color.light, Color(0xFFFFF9F1)) >= 4.5)
             assertTrue("$color tick", contrast(color.light, Color.White) >= 4.5)
             assertTrue("$color dark", contrast(color.dark, Color(0xFF17130D)) >= 4.5)
+            // On a row that is done, and for the moment that the colour spreads over it.
+            for ((colors, own) in listOf(LightColors to color.light, DarkColors to color.dark)) {
+                val tint = own.copy(alpha = TINT).compositeOver(colors.background)
+                assertTrue("$color tint", contrast(colors.onSurfaceVariant, tint) >= 4.5)
+                assertTrue("$color on tint", contrast(own, tint) >= 4.5)
+                assertTrue("$color wash", contrast(colors.onSurface, own.copy(alpha = WASH).compositeOver(tint)) >= 4.5)
+            }
         }
         for (level in DayLevel.entries) {
             assertTrue("$level light", contrast(level.light, Color(0xFFEEE1D1)) >= 3)

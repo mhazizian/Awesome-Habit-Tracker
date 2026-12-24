@@ -1,6 +1,8 @@
 package com.example.habits
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -22,11 +24,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -40,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.TextStyle
+import kotlinx.coroutines.delay
 
 /** How well a day went, in steps with colours that are easy to tell apart. */
 enum class DayLevel(val light: Color, val dark: Color) {
@@ -75,6 +81,8 @@ fun WeekChart(
     modifier: Modifier = Modifier,
     selected: LocalDate = days.last().date,
     onSelect: ((LocalDate) -> Unit)? = null,
+    /** The selected column bounces once whenever this grows. */
+    bounces: Int = 0,
 ) {
     Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for (day in days) {
@@ -86,7 +94,7 @@ fun WeekChart(
             DayColumn(
                 day,
                 isSelected,
-                Modifier.weight(1f).then(button).clearAndSetSemantics {
+                Modifier.weight(1f).then(if (isSelected) Modifier.bounce(bounces) else Modifier).then(button).clearAndSetSemantics {
                     contentDescription = description
                     if (onSelect != null) {
                         this.selected = isSelected
@@ -97,6 +105,21 @@ fun WeekChart(
             )
         }
     }
+}
+
+@Composable
+private fun Modifier.bounce(bounces: Int): Modifier {
+    val rise = remember { Animatable(0f) }
+    // Not again when the chart comes back on screen.
+    val seen = remember { intArrayOf(bounces) }
+    LaunchedEffect(bounces) {
+        if (bounces == seen[0]) return@LaunchedEffect
+        seen[0] = bounces
+        // Once the colour has reached the end of the row.
+        delay(250)
+        rise.animateTo(0f, keyframes { durationMillis = 520; 10f at 130; 0f at 260; 4f at 390 })
+    }
+    return graphicsLayer { translationY = -rise.value.dp.toPx() }
 }
 
 @Composable

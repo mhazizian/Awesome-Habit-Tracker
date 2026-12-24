@@ -7,6 +7,10 @@
     <!-- Off until the user allows it. Without it, reminders can be up to an hour late. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <!-- Only for asking GitHub whether there is a new version. Sends nothing about the user. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
     <!-- Cloud backup is off so habit data stays on the phone. -->
     <application
         android:name=".HabitsApplication"

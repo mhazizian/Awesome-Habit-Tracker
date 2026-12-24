@@ -1,16 +1,10 @@
 package com.example.habits
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,28 +28,6 @@ fun goalText(progress: GoalProgress, type: HabitType, unit: String): String = st
         pluralStringResource(R.plurals.days_of, progress.target.toInt(), amountText(progress.reached), amountText(progress.target))
     },
 )
-
-/** The habit's own goal, on its details page. */
-@Composable
-fun GoalSection(progress: GoalProgress, habit: Habit) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        SectionTitle(stringResource(R.string.goal))
-        Text(goalText(progress, habit.type, habit.unit), style = MaterialTheme.typography.bodyLarge)
-        Box(Modifier.fillMaxWidth().height(8.dp).background(colors.outlineVariant, CircleShape)) {
-            if (progress.fraction > 0) {
-                Box(Modifier.fillMaxWidth(progress.fraction.toFloat()).fillMaxHeight().background(colors.primary, CircleShape))
-            }
-        }
-        Help(
-            if (progress.isReached) stringResource(R.string.goal_reached)
-            else pluralStringResource(R.plurals.goal_left, progress.daysLeft, amountText(progress.left), progress.daysLeft),
-        )
-    }
-}
 
 /** @param period null for no goal */
 @Composable
