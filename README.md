@@ -72,3 +72,7 @@ $env:JAVA_HOME = "$env:ProgramFiles\Android\Android Studio\jbr"
 ```
 
 Decisions and conventions are in [AGENTS.md](AGENTS.md), the design in [design/design.md](design/design.md), and plans in [design/roadmap.md](design/roadmap.md).
+
+## License
+
+[MIT](LICENSE)
