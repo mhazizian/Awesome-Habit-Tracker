@@ -425,7 +425,7 @@
     <string name="updates">به‌روزرسانی</string>
     <string name="installed_version">نصب‌شده: نسخهٔ %1$s</string>
     <string name="check_automatically">بررسی خودکار</string>
-    <string name="check_automatically_help">هنگام باز کردن برنامه، حداکثر روزی یک بار، نسخهٔ تازه را از گیت‌هاب می‌پرسد. گیت‌هاب نشانی IP این گوشی را می‌بیند. هیچ چیز دربارهٔ عادت‌هایتان فرستاده نمی‌شود.</string>
+    <string name="check_automatically_help">هفته‌ای یک بار، هنگام باز کردن برنامه، نسخهٔ تازه را از گیت‌هاب می‌پرسد. گیت‌هاب نشانی IP این گوشی را می‌بیند. هیچ چیز دربارهٔ عادت‌هایتان فرستاده نمی‌شود.</string>
     <string name="check_now">اکنون بررسی شود</string>
     <string name="checking">در حال بررسی…</string>
     <string name="check_offline">دسترسی به گیت‌هاب ممکن نشد. اتصال اینترنت را بررسی کنید.</string>

@@ -1,6 +1,7 @@
 package com.example.habits
 
 import java.time.LocalDate
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
 
 /**
@@ -68,7 +69,19 @@ fun share(
     return Share(done, due, achieved)
 }
 
-/** One share per day for seven days, oldest first. Today shows the progress so far. */
-fun sevenDays(histories: List<HabitHistory>, today: LocalDate, until: LocalDate = today): List<DatedShare> =
-    (6L downTo 0L).map { until.minusDays(it) }
-        .map { DatedShare(it, share(histories, it, it, today, countOpenToday = true)) }
+/**
+ * One share per day since [first], for the week chart. Each is only worked out when it is asked for, because the chart
+ * goes back to the first habit. Today shows the progress so far.
+ */
+class DayShares(val first: LocalDate, private val calculate: (LocalDate) -> Share) {
+    constructor(histories: List<HabitHistory>, today: LocalDate) :
+        this(firstDay(histories, today), { share(histories, it, it, today, countOpenToday = true) })
+
+    // Filled in the background, and read while drawing.
+    private val known = ConcurrentHashMap<LocalDate, Share>()
+
+    operator fun get(date: LocalDate): Share = known.getOrPut(date) { calculate(date) }
+
+    /** Seven days, oldest first. */
+    fun week(last: LocalDate): List<DatedShare> = (6L downTo 0L).map { last.minusDays(it) }.map { DatedShare(it, get(it)) }
+}

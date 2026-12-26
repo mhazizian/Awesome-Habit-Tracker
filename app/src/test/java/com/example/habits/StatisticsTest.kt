@@ -32,7 +32,7 @@ class StatisticsTest {
 
     @Test
     fun `last seven days show progress so far today`() {
-        val days = sevenDays(listOf(history(listOf(0L, 6L)), history(listOf(6L))), wednesday)
+        val days = DayShares(listOf(history(listOf(0L, 6L)), history(listOf(6L))), wednesday).week(wednesday)
         assertEquals(wednesday.minusDays(6), days.first().date)
         assertEquals(Share(2, 2), days.first().share)
         assertEquals(Share(0, 2), days[1].share)

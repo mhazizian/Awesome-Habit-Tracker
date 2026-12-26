@@ -294,8 +294,8 @@ data class DayState(
     val scheduled: List<HabitRow>,
     val notScheduled: List<HabitRow>,
     val archived: List<HabitRow>,
-    /** Seven days including [date]: the last seven, or an earlier block of seven. */
-    val squares: List<DatedShare>,
+    /** For the week chart. */
+    val shares: DayShares,
     /** The one that [date] is in. */
     val pause: Pause? = null,
     /** The star of [date] in the mosaic. */
@@ -327,11 +327,13 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>, v
         if (category == null || category !in categories) this
         else copy(histories = histories.filter { it.habit.category == category })
 
+    private val shares by lazy { DayShares(histories, date) }
+
     val today by lazy { on(date) }
 
     /** Works out what the Today screen needs, so that drawing does not have to wait for it. */
     fun prepare() {
-        today
+        today.shares.week(date)
         categoryColors
     }
 
@@ -357,14 +359,13 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>, v
         )
         val (archived, active) = histories.partition { it.habit.archived }
         val (scheduled, notScheduled) = active.partition { it.isDue(day) }
-        val daysAgo = ChronoUnit.DAYS.between(day, date)
         return DayState(
             date = day,
             today = date,
             scheduled = scheduled.map(::row),
             notScheduled = notScheduled.map(::row),
             archived = archived.map(::row),
-            squares = sevenDays(histories, date, until = date.minusDays(daysAgo / 7 * 7)),
+            shares = shares,
             pause = pauses.find { day in it },
             star = starPieces(histories, day),
             wholeDays = wholeDays(histories, day, date, histories.firstOrNull()?.calendar ?: HabitCalendar.GREGORIAN),

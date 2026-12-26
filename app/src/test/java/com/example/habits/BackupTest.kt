@@ -249,11 +249,11 @@ class BackupTest {
     }
 
     @Test
-    fun `a copy is due after a week or when the clock was wrong`() {
-        assertTrue(copyIsDue(null, day))
-        assertFalse(copyIsDue(day, day))
-        assertFalse(copyIsDue(day.minusDays(6), day))
-        assertTrue(copyIsDue(day.minusDays(7), day))
-        assertTrue(copyIsDue(day.plusDays(1), day))
+    fun `a copy or a check for updates is due after a week or when the clock was wrong`() {
+        assertTrue(isWeekOver(null, day))
+        assertFalse(isWeekOver(day, day))
+        assertFalse(isWeekOver(day.minusDays(6), day))
+        assertTrue(isWeekOver(day.minusDays(7), day))
+        assertTrue(isWeekOver(day.plusDays(1), day))
     }
 }

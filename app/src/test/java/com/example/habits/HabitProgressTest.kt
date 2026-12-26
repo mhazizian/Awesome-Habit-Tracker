@@ -165,11 +165,12 @@ class HabitProgressTest {
         val sunday = state.on(wednesday.minusDays(3))
         assertEquals(listOf(1L), sunday.scheduled.map { it.id })
         assertEquals(2, sunday.scheduled.single().streak)
-        assertEquals(wednesday, sunday.squares.last().date)
         val tuesday = state.on(wednesday.minusDays(1)) // missed, so not "still open" as today would be
         assertEquals(0, tuesday.scheduled.single().streak)
         val monday = state.on(wednesday.minusDays(9))
-        assertEquals(wednesday.minusDays(7), monday.squares.last().date)
+        // The week chart can go back to the first day of the oldest habit, and is the same on every day.
+        assertEquals(state.histories.minOf { it.habit.createdOn }, monday.shares.first)
+        assertEquals(state.today.shares.week(wednesday), monday.shares.week(wednesday))
         assertEquals(1, monday.dueCount) // the other one was skipped
         assertEquals(listOf(null, DayEntry.Skipped), monday.scheduled.map { it.entry })
     }

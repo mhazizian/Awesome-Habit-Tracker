@@ -41,21 +41,17 @@ Order and descriptions (2026-12-24) **[asked]**, for version 1.2: finished habit
 
 Version 1.2 (2026-12-24): released on GitHub, after a check on the S9 (Android 10) and the emulator (Android 17), including an update from 1.1 that kept its habits. Both widgets were also seen with a limit and in Persian, where the order of their texts was fixed. The widget fix itself was seen only on the emulator. The MIT license was added just after the tag.
 
-Batch 12, mosaic (2026-12-26) **[asked]**, built before batch 11 and not released yet: each day is a star with one piece per habit, and each month a picture, on a page of its own and as a strip on Today that can be hidden. The user chose it from three options; badges for milestones could be added beside it later. Backup format 7, no database change. Tried in Habits Demo on the emulator only, because no phone was connected.
+Batch 12, mosaic (2026-12-26) **[asked]**, built before batch 11: each day is a star with one piece per habit, and each month a picture, on a page of its own and as a strip on Today that can be hidden. The user chose it from three options; badges for milestones could be added beside it later. Backup format 7, no database change. On the S9 its page was far too slow at first; months are now drawn once into a picture.
+
+Batch 11, week chart and updates (2026-12-26) **[asked]**: the week chart on Today scrolls back to the first habit, and the app checks for a new version once a week, on from the start. Tried on the S9 and the emulator. Batches 11 and 12 are version 1.3, not released yet.
 
 ## Next
-
-Batch 11, week chart and updates:
-
-- The week chart on Today scrolls sideways to earlier days **[asked]**. Defaults: it opens at the last 7 days and goes back to the first day of the oldest habit. The heading shows the dates in view and their total, and a tap on a day opens it, as now.
-- The app checks for a new version by itself once a week, on from the start, and can be turned off in Settings **[asked]**. Until now it is off at first, and checks at most once a day. Defaults: whoever turned it off keeps it off, and "Check now" stays. The help text in Settings, the README and `design.md` must then say that it is on.
 
 These parts were built but not seen working on a phone:
 
 - A reminder that comes back an hour after "In 1 hour", and that button in Persian. The alarm was planned for the right time, but nobody waited for it.
-- The automatic update check on the next day, and the line on Today about a new version. A phone that still has 1.1 can show both now that 1.2 is out.
+- The automatic update check a week later, and the line on Today about a new version. A phone that still has 1.2 with the check turned on can show the line once 1.3 is out.
 - How the vibration feels, which only the user can judge.
-- The mosaic on a real phone, above all how smoothly its page opens and scrolls on the S9.
 
 ## Later, if wanted
 

@@ -26,7 +26,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 /** @param empty what is not done yet, @param gap the lines between the pieces, @param corner what a whole day adds */
-class StarColors(val empty: Color, val gap: Color, val corner: Color, val frame: Color, private val dark: Boolean) {
+data class StarColors(val empty: Color, val gap: Color, val corner: Color, val frame: Color, private val dark: Boolean) {
     fun of(color: HabitColor) = if (dark) color.dark else color.light
 }
 

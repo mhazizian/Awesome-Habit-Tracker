@@ -435,7 +435,7 @@
     <string name="updates">Updates</string>
     <string name="installed_version">Installed: version %1$s</string>
     <string name="check_automatically">Check automatically</string>
-    <string name="check_automatically_help">Asks GitHub for a new version when you open the app, at most once a day. GitHub sees this phone\'s IP address. Nothing about your habits is sent.</string>
+    <string name="check_automatically_help">Asks GitHub for a new version once a week, when you open the app. GitHub sees this phone\'s IP address. Nothing about your habits is sent.</string>
     <string name="check_now">Check now</string>
     <string name="checking">Checking…</string>
     <string name="check_offline">GitHub could not be reached. Check the internet connection.</string>

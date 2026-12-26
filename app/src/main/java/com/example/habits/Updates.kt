@@ -55,14 +55,14 @@ enum class CheckResult { CHECKING, NEWEST, NEWER, OFFLINE, REFUSED }
 
 /**
  * @param installed the version of this app
- * @param automatic whether to check by itself when the app is opened
+ * @param automatic whether to check by itself when the app is opened, which is on until the user turns it off
  * @param found the newest version that a check has seen
  * @param dismissed the version whose line on the Today screen was closed
  * @param result null until the user asks for a check
  */
 data class UpdateState(
     val installed: String,
-    val automatic: Boolean = false,
+    val automatic: Boolean = true,
     val found: String? = null,
     val dismissed: String? = null,
     val result: CheckResult? = null,
@@ -107,7 +107,7 @@ class UpdateStore(private val context: Context, private val scope: CoroutineScop
     private val current = MutableStateFlow(
         UpdateState(
             installed = context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(),
-            automatic = preferences.getBoolean("automatic", false),
+            automatic = preferences.getBoolean("automatic", true),
             found = preferences.getString("found", null),
             dismissed = preferences.getString("dismissed", null),
         ),
@@ -125,10 +125,11 @@ class UpdateStore(private val context: Context, private val scope: CoroutineScop
         current.update { it.copy(dismissed = version) }
     }
 
-    /** At most once a day. Says nothing when it fails, and tries again the next time the app is opened. */
+    /** Once a week. Says nothing when it fails, and tries again the next time the app is opened. */
     fun checkIfDue() {
         if (!checksByItself || !state.value.automatic) return
-        if (preferences.getLong("checkedOn", 0) == LocalDate.now().toEpochDay()) return
+        val last = if (preferences.contains("checkedOn")) LocalDate.ofEpochDay(preferences.getLong("checkedOn", 0)) else null
+        if (!isWeekOver(last, LocalDate.now())) return
         check(asked = false)
     }
 

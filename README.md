@@ -6,7 +6,7 @@ A habit tracker for Android that works offline, keeps your data on your phone, a
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/today.png" alt="The Today screen: the last seven days as columns, and habits grouped by time of day with their streaks and check buttons"></td>
+    <td width="33%"><img src="docs/images/today.png" alt="The Today screen: the last seven days as columns, the star of the day, and habits grouped by time of day with their streaks and check buttons"></td>
     <td width="33%"><img src="docs/images/habit.png" alt="A habit's page with its streak, a calendar of the month and a trend"></td>
     <td width="33%"><img src="docs/images/statistics.png" alt="Statistics of all habits: a result of 89%, a trend, a pattern of days and a line per habit"></td>
   </tr>
@@ -17,13 +17,13 @@ A habit tracker for Android that works offline, keeps your data on your phone, a
   </tr>
   <tr>
     <td><img src="docs/images/limit.png" alt="A habit to avoid with a limit of three a week: weeks above the limit are red in the chart"></td>
-    <td><img src="docs/images/dark.png" alt="The Today screen in dark mode"></td>
-    <td><img src="docs/images/persian.png" alt="The Today screen in Persian, from right to left, with dates in the Jalali calendar"></td>
+    <td><img src="docs/images/mosaic.png" alt="The mosaic: a month of stars, one per day, with a coloured piece for each habit that was done"></td>
+    <td><img src="docs/images/persian.png" alt="The Today screen in Persian and in dark mode, from right to left, with dates in the Jalali calendar"></td>
   </tr>
   <tr>
     <td align="center"><b>Things to avoid</b><br>With a limit, such as 3 a week</td>
-    <td align="center"><b>Dark mode</b><br>Follows your phone</td>
-    <td align="center"><b>Persian</b><br>Right to left, with the Jalali calendar</td>
+    <td align="center"><b>Mosaic</b><br>A star a day, a piece for each habit</td>
+    <td align="center"><b>Persian and dark mode</b><br>Right to left, with the Jalali calendar</td>
   </tr>
 </table>
 
@@ -44,6 +44,8 @@ A habit tracker for Android that works offline, keeps your data on your phone, a
 
 **See how it is going**
 - Streaks, trends and weekday patterns, for one habit or all of them.
+- A mosaic that grows with your habits: each day is a star with one piece per habit, and each month a picture.
+- Every past day, by scrolling back in the week chart.
 - A calendar for every habit, where you can correct past days and write notes.
 - Categories with their own colours.
 
@@ -53,7 +55,7 @@ Everything is stored on your phone. There is no account and no server.
 
 - **Keep a copy.** Export everything to one file in Settings and import it on another phone, or turn on a weekly copy to a folder you choose. If you lose the phone, those files are the only copy.
 - **Analyse it yourself.** Export a CSV file for Excel, R, Python or Stata.
-- **One use of the internet.** The app can ask GitHub whether there is a new version, when you tap "Check now" or, if you turn it on, at most once a day. GitHub then sees your IP address, as with any website. Nothing about you or your habits is sent.
+- **One use of the internet.** The app asks GitHub once a week whether there is a new version, when you open it. You can turn this off in Settings. GitHub then sees your IP address, as with any website. Nothing about you or your habits is sent.
 
 ## Install
 

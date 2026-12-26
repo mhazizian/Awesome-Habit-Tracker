@@ -201,7 +201,7 @@ private fun Symbol(image: Int, tint: ColorProvider, size: Int) =
 private fun Week(day: DayState, calendar: HabitCalendar) {
     val context = LocalContext.current.inAppLanguage()
     val locale = context.resources.configuration.locales[0]
-    val days = day.squares
+    val days = day.shares.week(day.today)
     val done = days.sumOf { it.share.done }
     val due = days.sumOf { it.share.due }
     // What the title, the texts and the padding leave. Persian letters are taller.

@@ -58,8 +58,8 @@ data class BackupState(
 fun BackupState.needsReminder(today: LocalDate): Boolean =
     (!weekly || copyFailed) && !hasCopy && !reminderClosed && since != null && today >= since.plusDays(14)
 
-/** Whether a weekly copy is due. A last copy in the future means that the clock was wrong. */
-fun copyIsDue(last: LocalDate?, today: LocalDate): Boolean = last == null || today >= last.plusDays(7) || today < last
+/** Whether something weekly is due, such as a copy. A [last] time in the future means that the clock was wrong. */
+fun isWeekOver(last: LocalDate?, today: LocalDate): Boolean = last == null || today >= last.plusDays(7) || today < last
 
 /** Export, import and the weekly copy. All files are chosen by the user, so this needs no permission. */
 class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
@@ -244,7 +244,7 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
      */
     fun copyIfDue() {
         viewModelScope.launch {
-            if (folder == null || !copyIsDue(current.value.lastCopy, LocalDate.now())) return@launch
+            if (folder == null || !isWeekOver(current.value.lastCopy, LocalDate.now())) return@launch
             try {
                 copy()
             } catch (e: CancellationException) {
@@ -259,7 +259,7 @@ class BackupViewModel(private val app: HabitsApplication) : ViewModel() {
         val target = folder ?: return@withLock
         val today = LocalDate.now()
         // The first of two calls at the same time has done it.
-        if (!copyIsDue(current.value.lastCopy, today)) return@withLock
+        if (!isWeekOver(current.value.lastCopy, today)) return@withLock
         try {
             val text = json()
             withContext(Dispatchers.IO) {

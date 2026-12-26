@@ -209,6 +209,7 @@ fun TodayScreen(
         lastIds[0] = shownIds
     }
 
+    val chart = rememberWeekChartState(state.date, state.today)
     val allDone = state.dueCount > 0 && state.doneCount == state.dueCount
     val wasAllDone = remember(state.date) { booleanArrayOf(allDone) }
     var bounces by remember { mutableIntStateOf(0) }
@@ -272,7 +273,7 @@ fun TodayScreen(
             else if (copyActions != null && !state.isEmpty && state.date == state.today && backup.needsReminder(state.today)) {
                 item(key = "copy") { CopyBanner(backup, copyActions) }
             }
-            if (!state.isEmpty && options.showSquares) item { Week(state, bounces, onOpenDay, onOpenStatistics) }
+            if (!state.isEmpty && options.showSquares) item { Week(state, chart, bounces, onOpenDay, onOpenStatistics) }
             if (!state.isEmpty && options.showMosaic) item { MosaicStrip(state, bounces, onOpenMosaic) }
             if (categories.isNotEmpty()) {
                 item { CategoryFilter(categories, options.category) { onOptions(options.copy(category = it)) } }
@@ -525,17 +526,19 @@ fun MenuItem(@StringRes text: Int, checked: Boolean? = null, onClick: () -> Unit
     )
 }
 
-/** The heading opens statistics, a column opens its day. */
+/** The heading is about the days in view and opens statistics. A column opens its day. */
 @Composable
-private fun Week(state: DayState, bounces: Int, onOpenDay: (LocalDate) -> Unit, onOpenStatistics: () -> Unit) {
-    val days = state.squares
+private fun Week(state: DayState, chart: WeekChartState, bounces: Int, onOpenDay: (LocalDate) -> Unit, onOpenStatistics: () -> Unit) {
+    val days = state.shares.week(state.today.minusDays(chart.newest.toLong()))
     val total = stringResource(R.string.done_of, days.sumOf { it.share.done }, days.sumOf { it.share.due })
     val openLabel = stringResource(R.string.open_statistics)
     val title = if (days.last().date == state.today) {
         stringResource(R.string.last_7_days)
     } else {
-        val formatter = rememberFormatter("dMMM")
-        stringResource(R.string.date_range, formatter.format(days.first().date), formatter.format(days.last().date))
+        val calendar = LocalAppSettings.current.calendar
+        val last = days.last().date
+        val withYear = calendar.yearStart(last) != calendar.yearStart(state.today)
+        stringResource(R.string.date_range, rememberFormatter("dMMM").format(days.first().date), rememberFormatter(if (withYear) MEDIUM_DATE else "dMMM").format(last))
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
         Row(
@@ -558,7 +561,7 @@ private fun Week(state: DayState, bounces: Int, onOpenDay: (LocalDate) -> Unit, 
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        WeekChart(days, Modifier.padding(horizontal = 24.dp), selected = state.date, onSelect = onOpenDay, bounces = bounces)
+        WeekChart(chart, state.shares, state.today, selected = state.date, onSelect = onOpenDay, bounces = bounces)
     }
 }
 
@@ -1113,9 +1116,7 @@ private fun TodayScreenPreview() {
                 ),
                 notScheduled = listOf(HabitRow(3, "Long run", listOf(off, off, open, off, off, off, off), 0)),
                 archived = emptyList(),
-                squares = listOf(0, 1, 2, 3, 4, 2, 1).mapIndexed { i, n ->
-                    DatedShare(LocalDate.of(2026, 12, 17 + i), Share(n, 4))
-                },
+                shares = DayShares(LocalDate.of(2026, 12, 1)) { Share(listOf(3, 4, 2, 1, 0, 1, 2)[it.dayOfMonth % 7], 4) },
                 star = listOf(StarPiece(HabitColor.SAFFRON, 0.0), StarPiece(HabitColor.BLUE, 0.6), StarPiece(HabitColor.GREEN, 0.3), StarPiece(HabitColor.SAFFRON, 1.0), StarPiece(HabitColor.GREEN, 1.0)),
                 wholeDays = 13,
             ),

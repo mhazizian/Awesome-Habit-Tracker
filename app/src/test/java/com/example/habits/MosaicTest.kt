@@ -37,7 +37,7 @@ class MosaicTest {
         )
         val pieces = starPieces(histories, today)
         assertEquals(listOf(StarPiece(HabitColor.GREEN, 1.0), StarPiece(HabitColor.BLUE, 0.75), StarPiece(HabitColor.SAFFRON, 0.0)), pieces)
-        assertEquals(sevenDays(histories, today).last().share.due, pieces.size)
+        assertEquals(DayShares(histories, today)[today].due, pieces.size)
         assertFalse(pieces.isWhole)
         assertTrue(pieces.take(1).isWhole)
         assertFalse(emptyList<StarPiece>().isWhole)

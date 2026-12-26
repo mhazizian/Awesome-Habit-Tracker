@@ -5,17 +5,24 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -25,6 +32,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -45,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.delay
 
 /** How well a day went, in steps with colours that are easy to tell apart. */
@@ -71,38 +81,89 @@ fun dayLevel(share: Share): DayLevel = when {
     else -> DayLevel.MOST
 }
 
+private const val DAYS = 7
+private val gap = 6.dp
+private val margin = 24.dp
+
+/** Where the week chart stands. Its days are counted back from today, which is 0, so that older ones can be added. */
+@Stable
+class WeekChartState(val list: LazyListState) {
+    /** The newest day that is wholly in view, or the nearest one while it moves. */
+    val newest: Int by derivedStateOf {
+        val width = list.layoutInfo.visibleItemsInfo.firstOrNull()?.size ?: 0
+        list.firstVisibleItemIndex + if (list.firstVisibleItemScrollOffset > width / 2) 1 else 0
+    }
+
+    /** Moves only as far as needed. */
+    suspend fun show(daysAgo: Int) {
+        when {
+            daysAgo < newest || daysAgo == 0 -> list.animateScrollToItem(daysAgo)
+            daysAgo >= newest + DAYS -> list.animateScrollToItem(daysAgo - DAYS + 1)
+        }
+    }
+}
+
+/** Begins with the last seven days, or an earlier block of seven that has [date]. */
+@Composable
+fun rememberWeekChartState(date: LocalDate, today: LocalDate): WeekChartState {
+    val daysAgo = ChronoUnit.DAYS.between(date, today).toInt()
+    val list = rememberLazyListState(daysAgo / DAYS * DAYS)
+    val state = remember(list) { WeekChartState(list) }
+    val shown = remember { arrayOf(date to today) }
+    LaunchedEffect(date, today) {
+        if (shown[0] == date to today) return@LaunchedEffect
+        shown[0] = date to today
+        state.show(daysAgo)
+    }
+    return state
+}
+
 /**
- * One column per day, oldest first, filled as far as the day went. The number, the height and the colour all say
+ * One column per day, filled as far as the day went. The number, the height and the colour all say
  * the same, so that no one has to rely on the colour. Hollow = nothing scheduled, a tick = everything done.
+ * Seven days fit, and it scrolls back to the first habit.
  */
 @Composable
 fun WeekChart(
-    days: List<DatedShare>,
-    modifier: Modifier = Modifier,
-    selected: LocalDate = days.last().date,
-    onSelect: ((LocalDate) -> Unit)? = null,
+    state: WeekChartState,
+    shares: DayShares,
+    today: LocalDate,
+    selected: LocalDate,
+    onSelect: (LocalDate) -> Unit,
     /** The selected column bounces once whenever this grows. */
     bounces: Int = 0,
 ) {
-    Row(modifier.widthIn(max = 420.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        for (day in days) {
-            val isSelected = day.date == selected
-            val description = describeDay(day.date, day.share)
-            val button = if (onSelect == null) Modifier else Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .selectable(isSelected, role = Role.Button) { onSelect(day.date) }
-            DayColumn(
-                day,
-                isSelected,
-                Modifier.weight(1f).then(if (isSelected) Modifier.bounce(bounces) else Modifier).then(button).clearAndSetSemantics {
-                    contentDescription = description
-                    if (onSelect != null) {
-                        this.selected = isSelected
-                        role = Role.Button
-                        onClick { onSelect(day.date); true }
-                    }
-                },
-            )
+    // At least a week, and also a day before the first habit when it was opened by swiping.
+    val first = minOf(shares.first, selected, today.minusDays(DAYS - 1L))
+    BoxWithConstraints(Modifier.widthIn(max = 420.dp + margin * 2).fillMaxWidth()) {
+        val width = (maxWidth - margin * 2 - gap * (DAYS - 1)) / DAYS
+        LazyRow(
+            state = state.list,
+            contentPadding = PaddingValues(horizontal = margin),
+            reverseLayout = true,
+            horizontalArrangement = Arrangement.spacedBy(gap),
+            flingBehavior = rememberSnapFlingBehavior(state.list, SnapPosition.Start),
+        ) {
+            items(ChronoUnit.DAYS.between(first, today).toInt() + 1, key = { today.minusDays(it.toLong()).toEpochDay() }) { daysAgo ->
+                val day = today.minusDays(daysAgo.toLong()).let { DatedShare(it, shares[it]) }
+                val isSelected = day.date == selected
+                val description = describeDay(day.date, day.share)
+                DayColumn(
+                    day,
+                    isSelected,
+                    Modifier
+                        .width(width)
+                        .then(if (isSelected) Modifier.bounce(bounces) else Modifier)
+                        .clip(RoundedCornerShape(10.dp))
+                        .selectable(isSelected, role = Role.Button) { onSelect(day.date) }
+                        .clearAndSetSemantics {
+                            contentDescription = description
+                            this.selected = isSelected
+                            role = Role.Button
+                            onClick { onSelect(day.date); true }
+                        },
+                )
+            }
         }
     }
 }

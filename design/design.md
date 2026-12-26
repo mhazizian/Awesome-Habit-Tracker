@@ -57,7 +57,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - Statistics cover 3 months (13 weeks), 1 year (52 weeks) or everything, 3 months at first. The switch applies to the whole page, except the streak, the goal and the calendar. Changes are against the equal period before, in percentage points; "everything" has none.
 - Trends have a point per week for 3 months, also when everything is not more than that, and otherwise per month of the chosen calendar. The first point is a whole week or month, also when the period begins within it.
 - A percentage needs at least 7 scheduled days behind it. Below that only the counts are shown.
-- The app checks for a new version by itself only when asked to in Settings, at most once a day. It opens the release page in the browser, and neither downloads nor installs anything.
+- The app checks for a new version by itself once a week, when it is opened. This is on from the start (the user's choice, since 1.3), can be turned off in Settings, and stays off for whoever had turned it off. It opens the release page in the browser, and neither downloads nor installs anything.
 - In percentages, today counts only once it is done. Archived habits count for the days they were active.
 - A skipped day neither breaks nor adds to a streak, and is left out of every count and percentage. A day is never both done and skipped, and only a day on which the habit is due can be skipped.
 - Finished habits, also skipped ones, go below those that are still open, in either order. "Finished at the bottom" in "Sort and show" turns that off. Habits to avoid are never finished, so they stay. When the row at the top of the screen goes, the list stays where it is instead of following it.
@@ -94,6 +94,8 @@ One column per day, filled from the bottom as far as the day went, with "8/11" a
 The colour comes in five steps, in `DayLevel`: red below a quarter, orange below half, yellow below three quarters, light green, and green with a tick only when everything was done. A hollow column had nothing scheduled.
 Number, height and colour say the same, so the chart also works for colour-blind people. It is only on the Today screen; the grid of days in the statistics keeps the shades of one colour.
 
+It scrolls sideways back to the first day of the oldest habit, and stops at whole days. It opens at the last seven days, and the edge of an eighth shows that there is more. The heading has the dates and the total of the seven days in view. Opening a day moves the chart only as far as needed. The widget keeps to the last seven days.
+
 ## Mosaic
 
 In `Mosaic.kt`, `MosaicStar.kt` and `MosaicScreen.kt`. Mockup: [gamification-mockup.html](gamification-mockup.html), option C. There every star has eight points; in the app the number follows the habits of the day.
@@ -102,6 +104,7 @@ In `Mosaic.kt`, `MosaicStar.kt` and `MosaicScreen.kt`. Mockup: [gamification-moc
 - A piece fills from the middle as far as the target was reached. When everything is done, the corners and the middle fill too, so that whole days join.
 - A day with nothing scheduled is only an outline. Days to come are dots, and days before the first habit are blank.
 - The frame of a month has a piece for each day on which nothing to avoid happened, or only within its limit, once that day is over. Without such habits there is no frame.
+- A month is drawn once, in the background, into a picture. Drawn as shapes in every frame, the page took 150 ms a frame on the S9; now 5.
 - Nothing is stored. A corrected day also changes the picture, and nothing is taken away after a miss.
 - On the Today screen it is one strip below the week chart, with the star of the day on screen and the whole stars of its month. The star turns once when the last habit of the day is done.
 - "Mosaic" in "Sort and show" hides the strip. The page can then still be opened at the end of the statistics.
