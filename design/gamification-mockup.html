@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gamification mockup</title>
+<style>
+:root {
+  --bg:#FFF9F1; --on:#231A10; --muted:#6B5D4D; --line:#EEE1D1; --primary:#8F5200; --onprimary:#fff; --box:#FFDDB5; --onbox:#432500; --page:#EFE6DA;
+  --error:#B3261E; --onerror:#fff; --errorbox:#FFDDD6; --onerrorbox:#5C100B;
+  --green:#2E6B2F; --blue:#1B5FA8; --indigo:#4A50B0; --saffron:#8F5200; --grey:#5C5F62;
+  --d0:#C4352B; --d1:#C75B00; --d2:#947600; --d3:#568A00; --d4:#00734C;
+}
+[data-theme=dark] {
+  --bg:#17130D; --on:#EDE1D4; --muted:#B3A491; --line:#342C22; --primary:#FFB95F; --onprimary:#17130D; --box:#5C3C08; --onbox:#FFDDB5; --page:#0C0A07;
+  --error:#FF7566; --onerror:#3A0703; --errorbox:#4A1711; --onerrorbox:#FFDAD3;
+  --green:#7FCF7A; --blue:#7FB5FF; --indigo:#A5A9FF; --saffron:#FFB95F; --grey:#BFC3C7;
+  --d0:#FF7A6E; --d1:#FFA04D; --d2:#F5D547; --d3:#B2DB5A; --d4:#2FC98A;
+}
+* { box-sizing:border-box }
+body { margin:0; padding:20px; background:var(--page); color:var(--on); font:16px/1.4 Roboto,"Segoe UI",system-ui,sans-serif }
+main { max-width:1200px; margin:auto }
+h1 { font-size:22px; margin:0 0 4px } h2 { font-size:18px; margin:0 } h3 { font-size:15px; font-weight:500; margin:22px 0 8px; color:var(--muted) }
+p { margin:0; color:var(--muted); max-width:75ch }
+button { font:inherit; color:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent }
+:focus-visible { outline:3px solid var(--primary); outline-offset:2px }
+svg { display:block }
+.controls { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin:14px 0 20px }
+.controls label { display:flex; gap:6px; align-items:center; min-height:32px }
+.controls > button, .switch { border:1px solid var(--muted); background:var(--bg); border-radius:18px }
+.controls > button { padding:5px 16px }
+.switch { display:flex; overflow:hidden } .switch button { border:0; background:none; padding:5px 16px }
+.switch [aria-pressed=true] { background:var(--on); color:var(--bg) }
+.phones { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:24px 18px }
+.option > p { font-size:14px; min-height:80px; margin:2px 0 8px }
+
+.phone { background:var(--bg); border-radius:24px; overflow:hidden; position:relative; display:grid }
+.view { grid-area:1/1; min-width:0; padding-bottom:20px } .view[hidden] { display:block; visibility:hidden }
+.head { padding:18px 20px 12px } .head b { font-size:26px; font-weight:400; display:block; line-height:1.2 } .head span { font-size:14px; color:var(--muted) }
+.week { display:flex; gap:5px; padding:0 20px 14px; text-align:center; font-size:12px }
+.week div { flex:1 } .week .col { height:44px; border-radius:8px; background:var(--line); display:flex; align-items:end; overflow:hidden; margin:2px 0 }
+.week i { display:block; width:100%; transition:height .3s, background .3s }
+
+/* What each option adds to Today */
+.game { display:flex; align-items:center; gap:14px; width:100%; text-align:start; border:0; border-block:1px solid var(--line); background:none; padding:10px 14px 10px 20px; min-height:92px; line-height:1.3 }
+.game > span:not(.level,.more) { flex:1; min-width:0 } .game small { display:block; font-size:14px; color:var(--muted) }
+.more { color:var(--muted); flex:none }
+.bar { display:block; height:8px; border-radius:4px; background:var(--line); overflow:hidden; margin:7px 0 5px }
+.bar i { display:block; height:100%; border-radius:4px; background:var(--c,var(--primary)); transition:width .5s }
+.level { width:52px; height:52px; border-radius:16px; background:var(--box); color:var(--onbox); display:grid; place-items:center; font-size:24px; font-weight:500; flex:none }
+
+.row { --c:var(--green); position:relative; display:flex; align-items:center; padding:9px 14px 9px 20px; min-height:70px; border-bottom:1px solid var(--line); transition:background .35s }
+.row > div { flex:1 } .row small { display:block; font-size:14px; color:var(--muted); margin-top:2px }
+.row .near { color:var(--on); font-weight:500 }
+.btn { width:52px; height:52px; border-radius:50%; border:2px solid var(--muted); background:none; padding:0; font-weight:700; display:grid; place-items:center }
+.count .btn { border-color:transparent; background:radial-gradient(closest-side,var(--bg) 84%,transparent 86%),conic-gradient(var(--c) var(--deg),var(--line) 0) }
+.row.done { background:color-mix(in srgb,var(--c) 17%,var(--bg)) } .row.done small { color:var(--on) }
+.row.done .btn { background:var(--c); border-color:var(--c); color:var(--onprimary) }
+.avoid .btn { border-radius:16px } .sign { color:var(--error) }
+.row.bad { background:var(--errorbox); color:var(--onerrorbox); box-shadow:inset 6px 0 var(--error) } .row.bad small { color:inherit }
+.row.bad .btn { background:var(--error); border-color:var(--error); color:var(--onerror) }
+.plus { position:absolute; right:24px; top:4px; font-weight:700; color:var(--primary); pointer-events:none; opacity:0 }
+
+/* Card for something reached */
+.card { position:absolute; inset:auto 12px 12px; background:var(--on); color:var(--bg); border:0; border-radius:16px; padding:12px 16px; display:flex; gap:14px; align-items:center; text-align:start; visibility:hidden; line-height:1.3 }
+.card.show { visibility:visible } .card small { display:block; font-size:14px; opacity:.85 }
+
+/* The page behind it */
+.bartop { display:flex; align-items:center; gap:6px; padding:10px 12px 0 } .back { width:44px; height:44px; border:0; background:none; display:grid; place-items:center; border-radius:50% }
+.body { padding:0 20px } .body .big { font-size:26px; line-height:1.2 }
+.body p { font-size:14px } .body h3:first-child { margin-top:10px }
+.next { display:grid; grid-template-columns:auto 1fr; gap:0 14px; align-items:center; padding:7px 0 } .next small { color:var(--muted); font-size:14px }
+.badges { display:grid; grid-template-columns:repeat(3,1fr); gap:14px 8px; text-align:center; font-size:14px; line-height:1.25 }
+.badges svg { margin:0 auto 5px } .badges small { display:block; color:var(--muted); font-size:13px }
+.list { font-size:15px } .list div { display:flex; justify-content:space-between; gap:12px; padding:7px 0; border-bottom:1px solid var(--line) } .list span:last-child { color:var(--muted); text-align:end }
+.chart { display:flex; gap:6px; align-items:end; height:92px; font-size:12px; text-align:center } .chart div { flex:1 } .chart i { display:block; background:var(--primary); border-radius:6px 6px 0 0; margin-top:2px; min-height:2px }
+.months { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; font-size:13px; text-align:center; color:var(--muted) } .months svg { width:100%; height:auto; margin-bottom:4px }
+.panel svg { width:100%; height:auto }
+
+.tablebox { overflow-x:auto; background:var(--bg); border-radius:20px; margin-top:26px; padding:6px 20px }
+table { border-collapse:collapse; width:100%; min-width:760px; font-size:15px } th,td { text-align:start; vertical-align:top; padding:11px 16px 11px 0; border-top:1px solid var(--line); width:28% }
+tr:first-child > * { border-top:0 } th { font-weight:500 } th:first-child { width:16%; color:var(--muted); font-weight:400 }
+.after { display:grid; gap:8px; margin:22px 0 10px } .after p { color:var(--on) }
+@media (max-width:660px) { .option > p { min-height:0 } body { padding:16px 12px } }
+</style>
+</head>
+<body>
+<main>
+<h1>Three kinds of gamification</h1>
+<p>Tick the habits, and tap the strip below the week chart to open its page. A second tap takes a tick back. All habits and numbers are made up.</p>
+<div class="controls">
+  <div class="switch" role="group" aria-label="Example"><button data-case="good" aria-pressed="true">A good week</button><button data-case="miss" aria-pressed="false">After a missed day</button></div>
+  <button id="play">Play all</button><button id="reset">Reset</button>
+  <label><input type="checkbox" id="mirror" checked> Same tap in all three</label>
+  <label><input type="checkbox" id="dark"> Dark</label>
+  <label><input type="checkbox" id="still"> Animations removed on the phone</label>
+</div>
+<div class="phones" id="phones"></div>
+
+<div class="tablebox"><table>
+  <tr><th></th><th scope="col">A. Milestones</th><th scope="col">B. Points and levels</th><th scope="col">C. Mosaic (proposed)</th></tr>
+  <tr><th scope="row">Each tick</th><td>Brings the next milestone closer. Most ticks show nothing new.</td><td>10 points, and 10 more when the whole day is done.</td><td>Colours a part of today’s tile. A whole day completes it and joins it to its neighbours.</td></tr>
+  <tr><th scope="row">After a missed day</th><td>Reached ones stay. A streak towards the next one starts again, and the first tick earns “Back again”.</td><td>No points are lost. The next level only comes later.</td><td>That tile stays open, and the rest of the month goes on. Skipped days and pauses get a plain tile.</td></tr>
+  <tr><th scope="row">Habits to avoid</th><td>Milestones for 7, 30, 100 days without, or within the limit.</td><td>No points, so that nobody is paid for not recording.</td><td>One piece of the frame for each day without, once that day is over.</td></tr>
+  <tr><th scope="row">Weak point</th><td>Long gaps between rewards: 7, 30, then 100 days.</td><td>Many easy habits earn more than one hard habit, and numbers invite collecting for their own sake.</td><td>Shows the whole day, not how one habit is doing.</td></tr>
+  <tr><th scope="row">Work to build</th><td>Smallest</td><td>Medium</td><td>Largest, because of the drawing</td></tr>
+</table></div>
+
+<div class="after">
+  <h2>My proposal: C, with A’s milestones later if you miss them</h2>
+  <p>In C every tick changes something you can see, nothing is taken away, and each month ends as a picture of its own. It is also the only one of the three that rewards a whole day without a score. I would not combine B with the others.</p>
+  <p>In all three, everything is calculated from the history, so a corrected day also corrects it and the database stays as it is. One switch in Settings hides it.</p>
+</div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const TODAY = 26, DAYS = 31, OFFSET = 3; // December 2026, weeks from Saturday
+const HABITS = [
+  { name:'Morning walk', color:'green', target:1, missed:[3,9,13,22] },
+  { name:'Drink water', color:'blue', target:8, start:6, missed:[2,5,9,14,15,19,24] },
+  { name:'Read', color:'indigo', target:1, missed:[5,12,19] },
+  { name:'Write', color:'saffron', target:1, missed:[6,13] },
+];
+const SLIPS = [4,16], BEFORE = 3490; // points until the end of November
+const OPTIONS = [
+  { id:'a', name:'A. Milestones', about:'Badges for what lasts: days in a row, a number of times, days without, and coming back after a miss. No score.' },
+  { id:'b', name:'B. Points and levels', about:'Every finished habit gives points, and points give levels. Each level takes 100 points more than the one before.' },
+  { id:'c', name:'C. Mosaic (proposed)', about:'Every finished habit colours a part of today’s tile, in its category’s colour. The tiles of a month join into a pattern, as in Persian tilework.' },
+];
+let example = 'good';
+const still = () => $('still').checked;
+const move = (el, frames, ms, more = {}) => still() || !el ? null : el.animate(frames, { duration:ms, easing:'ease-out', ...more });
+const number = n => n.toLocaleString('en');
+const levelStart = level => 50 * level * (level - 1);
+const levelOf = points => { let l = 1; while (points >= levelStart(l + 1)) l++; return l };
+const icon = (path, size = 24) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+const TICK = 'M5 12.5l5 5L19 7', NEXT = 'M9 5l7 7-7 7', BACK = 'M20 12H5M11 6l-6 6 6 6', RETURN = 'M5 9h9a5 5 0 0 1 0 10H8M9 5L5 9l4 4';
+
+/* A badge has the shape of its habit: round for habits to do, square for habits to avoid. */
+function badge(text, color, { size = 64, square = false, reached = true } = {}) {
+  const points = Array.from({ length:48 }, (_, i) => {
+    const r = i % 2 ? 44 : 49, a = i / 48 * 2 * Math.PI;
+    return `${50 + r * Math.sin(a)},${50 - r * Math.cos(a)}`;
+  }).join(' ');
+  const fill = reached ? `fill:var(--${color})` : 'fill:none;stroke:var(--muted);stroke-width:3;stroke-dasharray:5 5';
+  const inner = reached ? 'fill:none;stroke:var(--onprimary);stroke-width:2;opacity:.7' : 'display:none';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+    ${square ? `<rect x="5" y="5" width="90" height="90" rx="22" style="${fill}"/><rect x="13" y="13" width="74" height="74" rx="15" style="${inner}"/>`
+      : reached ? `<polygon points="${points}" style="${fill}"/><circle cx="50" cy="50" r="37" style="${inner}"/>` : `<circle cx="50" cy="50" r="46" style="${fill}"/>`}
+    ${text === 'back' ? `<path d="${RETURN}" transform="translate(26 26) scale(2)" fill="none" stroke="var(--${reached ? 'onprimary' : 'muted'})" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+      : `<text x="50" y="${text.length > 2 ? 60 : 62}" text-anchor="middle" font-size="${text.length > 2 ? 30 : 36}" font-weight="600" style="fill:var(--${reached ? 'onprimary' : 'muted'})">${text}</text>`}</svg>`;
+}
+
+/* A star of eight kites. Next to each other, the stars leave crosses between them, which the corners of whole days fill. */
+const at = (r, deg) => `${(50 + r * Math.sin(deg * Math.PI / 180)).toFixed(2)},${(50 - r * Math.cos(deg * Math.PI / 180)).toFixed(2)}`;
+const INNER = 50 * Math.cos(Math.PI / 4) / Math.cos(Math.PI / 8);
+const kite = k => `50,50 ${at(INNER, k * 45 - 22.5)} ${at(50, k * 45)} ${at(INNER, k * 45 + 22.5)}`;
+const corner = k => [`${k === 0 || k === 1 ? 100 : 0},${k === 0 || k === 3 ? 0 : 100}`, at(50, k * 90), at(INNER, k * 90 + 22.5), at(50, k * 90 + 45), at(INNER, k * 90 + 67.5), at(50, k * 90 + 90)].join(' ');
+const small = Array.from({ length:16 }, (_, i) => at(i % 2 ? 11.5 : 15, i * 22.5)).join(' ');
+/** [kites]: eight colours, null where nothing is done yet. */
+function tile(kites, { faint = false } = {}) {
+  const whole = kites.every(Boolean);
+  return `<g class="tile">${whole ? [0,1,2,3].map(k => `<polygon class="corner" points="${corner(k)}" style="fill:var(--box);stroke:var(--box);stroke-width:1"/>`).join('') : ''}${
+    kites.map((c, k) => `<polygon class="kite" points="${kite(k)}" style="fill:var(--${c || 'line'});${faint ? 'opacity:.45;' : ''}stroke:var(--bg);stroke-width:2"/>`).join('')}${
+    whole ? `<polygon class="heart" points="${small}" style="fill:var(--box);stroke:var(--bg);stroke-width:2"/>` : ''}</g>`;
+}
+/** The habits due take turns around the star, so that it stays symmetrical, and a count colours its parts one by one. */
+const kitesOf = parts => Array.from({ length:8 }, (_, k) => {
+  const i = k % parts.length, each = Math.ceil((8 - i) / parts.length);
+  return parts[i] >= (Math.floor(k / parts.length) + 1) / each ? HABITS[i].color : null;
+});
+function mosaic(days, clean, offset, label) {
+  const rows = Math.ceil((offset + days.length) / 7), w = 760, h = rows * 100 + 60;
+  const frame = `M30 13H${w - 30}Q${w - 13} 13 ${w - 13} 30V${h - 30}Q${w - 13} ${h - 13} ${w - 30} ${h - 13}H30Q13 ${h - 13} 13 ${h - 30}V30Q13 13 30 13Z`;
+  return `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">
+    ${clean.map((ok, i) => `<path d="${frame}" pathLength="${days.length}" fill="none" stroke-width="12" stroke-dasharray=".84 ${days.length}" stroke-dashoffset="${-i}" style="stroke:var(--${ok ? 'primary' : 'line'})"/>`).join('')}
+    ${days.map((kites, i) => `<g transform="translate(${30 + (offset + i) % 7 * 100} ${30 + Math.floor((offset + i) / 7) * 100})">${tile(kites || Array(8).fill(null), { faint:!kites })}</g>`).join('')}</svg>`;
+}
+/** Months before this one, always the same. */
+function oldMonth(name, days, offset, chance, seed) {
+  const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  const all = Array.from({ length:days }, () => { const good = random() < .45; return kitesOf(HABITS.map(() => good || random() < chance ? 1 : 0)) });
+  const whole = all.filter(k => k.every(Boolean)).length;
+  return `<div>${mosaic(all, all.map(() => random() < .9), offset, `${name}: ${whole} whole days`)}${name}<br>${whole} whole</div>`;
+}
+const OLD = oldMonth('November', 30, 1, .75, 77) + oldMonth('October', 31, 5, .6, 41) + oldMonth('September', 30, 3, .45, 19);
+
+class Phone {
+  constructor(option) {
+    this.o = option;
+    this.el = document.createElement('section'); this.el.className = 'option';
+    this.el.innerHTML = `<h2>${option.name}</h2><p>${option.about}</p><div class="phone"><div class="view today">
+      <div class="head"><b>Today</b><span class="sum"></span></div><div class="week"></div><button class="game"></button>
+      ${HABITS.map(h => `<div class="row ${h.target > 1 ? 'count' : ''}" style="--c:var(--${h.color})"><div>${h.name}<small></small></div><span class="plus" aria-hidden="true">+10</span><button class="btn" aria-label="${h.name}"></button></div>`).join('')}
+      <div class="row avoid" style="--c:var(--grey)"><div><span class="sign" aria-hidden="true">⊘ </span>Sweets<small></small></div><button class="btn" aria-label="Sweets: it happened"></button></div>
+      </div><div class="view page" hidden><div class="bartop"><button class="back" aria-label="Back to Today">${icon(BACK)}</button></div><div class="body"></div></div>
+      <button class="card" aria-live="polite"></button></div>`;
+    $('phones').append(this.el);
+    this.rows = [...this.el.querySelectorAll('.row')];
+    this.rows.forEach((row, i) => row.querySelector('.btn').onclick = () => ($('mirror').checked ? phones : [this]).forEach(p => p.tap(i)));
+    this.find('.game').onclick = () => { this.open(true); this.find('.back').focus({ preventScroll:true }) };
+    this.find('.back').onclick = () => { this.open(false); this.find('.game').focus({ preventScroll:true }) };
+    this.find('.card').onclick = () => this.find('.card').classList.remove('show');
+    this.reset();
+  }
+  find(s) { return this.el.querySelector(s) }
+  open(page) { this.find('.page').hidden = !page; this.find('.today').hidden = page; this.find('.card').classList.remove('show') }
+  reset() { clearTimeout(this.timer); this.n = HABITS.map(h => h.start || 0); this.slips = 0; this.open(false); this.draw() }
+
+  /* Everything below is calculated from the history, as it would be in the app. */
+  did(i, day) { return day === TODAY ? this.n[i] >= HABITS[i].target : !HABITS[i].missed.includes(day) && !(example === 'miss' && day === 25) }
+  parts(day) { return HABITS.map((h, i) => day === TODAY ? this.n[i] / h.target : +this.did(i, day)) }
+  done(day) { return HABITS.filter((_, i) => this.did(i, day)).length }
+  clean(day) { return day < TODAY && !SLIPS.includes(day) && !(example === 'miss' && day === 25) }
+  streak(i) { let day = this.did(i, TODAY) ? TODAY : TODAY - 1, n = 0; while (day > 0 && this.did(i, day)) { day--; n++ } return n }
+  without() { if (this.slips) return 0; let day = TODAY - 1, n = 0; while (this.clean(day)) { day--; n++ } return n }
+  dayPoints(day) { const n = this.done(day); return n * 10 + (n === HABITS.length ? 10 : 0) }
+  points(until = TODAY) { let sum = BEFORE; for (let d = 1; d <= until; d++) sum += this.dayPoints(d); return sum }
+  back() { return example === 'miss' && this.done(TODAY) > 0 }
+  goals() {
+    const water = 71 + Array.from({ length:TODAY }, (_, d) => +this.did(1, d + 1)).reduce((a, b) => a + b);
+    return [
+      { text:'7', color:'indigo', habit:'Read', what:'7 days in a row', now:Math.min(7, this.streak(2)), of:7 },
+      { text:'100', color:'blue', habit:'Drink water', what:'100 times', now:water, of:100 },
+      { text:'30', color:'saffron', habit:'Write', what:'30 days in a row', now:this.streak(3), of:30 },
+      { text:'30', color:'grey', habit:'Sweets', what:'30 days without', now:this.without(), of:30, square:true },
+    ].sort((a, b) => (a.of - a.now) - (b.of - b.now));
+  }
+  state() { return { all:this.done(TODAY) === HABITS.length, level:levelOf(this.points()), reached:this.goals().filter(g => g.now >= g.of).length, back:this.back() } }
+
+  draw() {
+    HABITS.forEach((h, i) => {
+      const row = this.rows[i], done = this.did(i, TODAY), streak = this.streak(i);
+      row.classList.toggle('done', done); row.style.setProperty('--deg', this.n[i] / h.target * 360 + 'deg');
+      row.querySelector('.btn').innerHTML = done ? icon(TICK, 26) : h.target > 1 ? this.n[i] : '';
+      row.querySelector('.btn').setAttribute('aria-pressed', done);
+      const near = this.o.id === 'a' && h.name === 'Read' && !done && streak >= 4 && streak < 7;
+      row.querySelector('small').innerHTML = (h.target > 1 ? `${this.n[i]} of ${h.target} glasses · ` : '') + (streak ? `${streak}-day streak` : 'No streak yet') + (near ? ` · <span class="near">${7 - streak} to go</span>` : '');
+    });
+    const avoid = this.rows.at(-1), w = this.without(); avoid.classList.toggle('bad', this.slips > 0);
+    avoid.querySelector('.btn').textContent = this.slips ? '1×' : '+';
+    avoid.querySelector('small').textContent = this.slips ? 'Happened once' : w === 0 ? 'Happened yesterday' : `${w} days without`;
+    const done = this.done(TODAY);
+    this.find('.sum').textContent = `Sat, Dec 26 · ${done === HABITS.length ? 'all done' : `${done} of ${HABITS.length} done`}`;
+    this.find('.week').innerHTML = 'SMTWTFS'.split('').map((name, i) => {
+      const day = TODAY - 6 + i, n = this.done(day), part = this.parts(day).reduce((a, b) => a + b) / HABITS.length;
+      return `<div>${n}/${HABITS.length}<div class="col"><i style="height:${Math.max(6, part * 100)}%;background:var(--d${n === HABITS.length ? 4 : part < .25 ? 0 : part < .5 ? 1 : part < .75 ? 2 : 3})"></i></div>${name}</div>`;
+    }).join('');
+    const strip = this['strip_' + this.o.id]();
+    this.find('.game').innerHTML = `${strip}<span class="more">${icon(NEXT, 20)}</span>`;
+    this.find('.body').innerHTML = this['page_' + this.o.id]();
+  }
+  strip_a() {
+    const goals = this.goals(), next = goals.find(g => g.now < g.of);
+    return `${badge(next.text, next.color, { size:56, square:next.square, reached:false })}<span>${next.habit}: ${next.what}<small>${next.of - next.now} to go</small>
+      <span class="bar" style="--c:var(--${next.color})"><i style="width:${next.now / next.of * 100}%"></i></span></span>`;
+  }
+  strip_b() {
+    const p = this.points(), l = levelOf(p), from = levelStart(l), to = levelStart(l + 1);
+    return `<span class="level">${l}</span><span>Level ${l}<span class="bar"><i style="width:${(p - from) / (to - from) * 100}%"></i></span><small>${number(to - p)} points to level ${l + 1}</small></span>`;
+  }
+  whole() { return Array.from({ length:TODAY }, (_, d) => this.done(d + 1)).filter(n => n === HABITS.length).length }
+  strip_c() {
+    const done = this.done(TODAY);
+    return `<svg class="big" width="72" height="72" viewBox="-1 -1 102 102" aria-hidden="true">${tile(kitesOf(this.parts(TODAY)))}</svg><span>${done === HABITS.length ? 'Today’s tile is whole' : 'Today’s tile'}
+      <small>${done === HABITS.length ? '' : `${HABITS.length - done} more to complete it<br>`}December: ${this.whole()} whole</small></span>`;
+  }
+  page_a() {
+    const goals = this.goals(), next = goals.filter(g => g.now < g.of), reached = goals.filter(g => g.now >= g.of);
+    const b = (text, color, habit, what, when, square) => `<div>${badge(text, color, { square })}${habit}<br>${what}<small>${when}</small></div>`;
+    return `<div class="big">Milestones</div><h3>Closest</h3>${next.slice(0, 3).map(g => `<div class="next">${badge(g.text, g.color, { size:52, square:g.square, reached:false })}<div>${g.habit}: ${g.what}
+      <span class="bar" style="--c:var(--${g.color})"><i style="width:${g.now / g.of * 100}%"></i></span><small>${g.now} of ${g.of}</small></div></div>`).join('')}
+      <h3>Reached</h3><div class="badges">${reached.map(g => b(g.text, g.color, g.habit, g.what, 'Today', g.square)).join('')}
+      ${b('back', 'primary', 'Back again', this.back() ? '5 times' : '4 times', this.back() ? 'Today' : 'Dec 20')}${b('7', 'saffron', 'Write', '7 in a row', 'Dec 20')}${b('7', 'grey', 'Sweets', '7 days without', 'Dec 11', true)}
+      ${b('50', 'indigo', 'Read', '50 times', 'Nov 8')}${b('30', 'green', 'Morning walk', '30 in a row', 'Aug 30')}${b('7', 'green', 'Morning walk', '7 in a row', 'Aug 7')}</div>`;
+  }
+  page_b() {
+    const p = this.points(), l = levelOf(p), from = levelStart(l), to = levelStart(l + 1);
+    const when = level => { for (let d = 1; d <= TODAY; d++) if (this.points(d) >= levelStart(level)) return d === TODAY ? 'Today' : `Dec ${d}` };
+    const days = Array.from({ length:7 }, (_, i) => this.dayPoints(TODAY - 6 + i));
+    return `<div style="display:flex;gap:14px;align-items:center"><span class="level" style="width:72px;height:72px;font-size:34px;border-radius:22px">${l}</span><div><div class="big">Level ${l}</div><p>${number(p)} points</p></div></div>
+      <span class="bar" style="margin-top:16px"><i style="width:${(p - from) / (to - from) * 100}%"></i></span><p>${number(to - p)} points to level ${l + 1}</p>
+      <h3>Last 7 days: ${days.reduce((a, b) => a + b)} points</h3><div class="chart">${days.map((n, i) => `<div>${n}<i style="height:${n}px"></i>${'SMTWTFS'[i]}</div>`).join('')}</div>
+      <h3>How points are earned</h3><div class="list"><div><span>A finished habit</span><span>10</span></div><div><span>Every habit of the day</span><span>10 more</span></div><div><span>A missed or skipped day</span><span>nothing is lost</span></div></div>
+      <h3>Levels reached</h3><div class="list">${l > 9 ? `<div><span>Level 10</span><span>${when(10)}</span></div>` : ''}<div><span>Level 9</span><span>${when(9)}</span></div><div><span>Level 8</span><span>Nov 13</span></div><div><span>Level 7</span><span>Oct 27</span></div></div>`;
+  }
+  page_c() {
+    const days = Array.from({ length:DAYS }, (_, d) => d < TODAY ? kitesOf(this.parts(d + 1)) : null), clean = Array.from({ length:DAYS }, (_, d) => this.clean(d + 1));
+    return `<div class="big">December</div><p style="margin-bottom:12px">${this.whole()} whole days so far</p>
+      <div class="panel">${mosaic(days, clean, OFFSET, `December: ${this.whole()} whole days of ${TODAY}`)}</div>
+      <p style="margin-top:12px">Each star is a day, and each colour a category. A whole day also fills the corners. The frame has a piece for every day without sweets.</p>
+      <h3>Months before</h3><div class="months">${OLD}</div>`;
+  }
+
+  tap(i) {
+    const before = this.state(), row = this.rows[i], btn = row.querySelector('.btn');
+    if (i === HABITS.length) { this.slips = 1 - this.slips; this.draw(); if (this.slips) move(row, [0, -9, 9, -6, 6, -3, 0].map(x => ({ translate:x + 'px' })), 340); return }
+    const h = HABITS[i], oldKites = this.o.id === 'c' && kitesOf(this.parts(TODAY));
+    if (this.did(i, TODAY)) { this.n[i] = h.start || 0; this.find('.card').classList.remove('show'); return this.draw() }
+    this.n[i]++; this.draw();
+    const after = this.state(), finished = this.did(i, TODAY);
+    move(btn, [{ scale:.85 }, { scale:finished ? 1.25 : 1.1 }, { scale:1 }], 320);
+    if (this.o.id === 'a') {
+      if (after.reached > before.reached) this.show(badge('7', 'indigo', { size:60 }), 'Read: 7 days in a row', 'Your first whole week of it');
+      else if (after.back && !before.back) this.show(badge('back', 'primary', { size:60 }), 'Back again', 'One missed day did not stop you');
+    }
+    if (this.o.id === 'b' && finished) {
+      const plus = row.querySelector('.plus'); plus.textContent = after.all ? '+20' : '+10';
+      move(plus, [{ opacity:0, translate:'0 14px' }, { opacity:1, translate:'0 0', offset:.25 }, { opacity:1, translate:'0 -10px', offset:.7 }, { opacity:0, translate:'0 -26px' }], 1100);
+      const level = this.find('.game .level');
+      if (after.level > before.level) { move(level, [{ scale:1 }, { scale:1.35, rotate:'-6deg' }, { scale:1 }], 600); this.show(`<span class="level">${after.level}</span>`, `Level ${after.level}`, `Reached with ${number(this.points())} points`) }
+    }
+    if (this.o.id === 'c') {
+      const svg = this.find('.game .big'), now = kitesOf(this.parts(TODAY));
+      svg.querySelectorAll('.kite').forEach((el, k) => { if (now[k] && !oldKites[k]) { el.style.transformOrigin = '50px 50px'; move(el, [{ scale:0 }, { scale:1.12, offset:.7 }, { scale:1 }], 450, { fill:'backwards', delay:k % 2 * 90 }) } });
+      if (after.all && !before.all) {
+        svg.querySelectorAll('.corner,.heart').forEach(el => { el.style.transformOrigin = '50px 50px'; move(el, [{ scale:0, opacity:0 }, { scale:1, opacity:1 }], 500, { fill:'backwards', delay:450 }) });
+        move(svg, [{ rotate:'0deg', scale:1 }, { rotate:'45deg', scale:1.15 }, { rotate:'90deg', scale:1 }], 800, { delay:500, easing:'ease-in-out' });
+      }
+    }
+  }
+  show(picture, title, text) {
+    const card = this.find('.card'); card.innerHTML = `${picture}<span>${title}<small>${text}</small></span>`; card.classList.add('show');
+    move(card, [{ translate:'0 120%' }, { translate:'0 0' }], 280);
+    move(card.firstElementChild, [{ scale:1.7, opacity:0 }, { scale:.92, opacity:1, offset:.7 }, { scale:1 }], 420, { delay:200, fill:'backwards' });
+    clearTimeout(this.timer); this.timer = setTimeout(() => card.classList.remove('show'), 5000);
+  }
+}
+const phones = [];
+for (const o of OPTIONS) phones.push(new Phone(o));
+let playing = 0;
+const reset = () => { playing++; phones.forEach(p => p.reset()) };
+$('reset').onclick = reset;
+$('play').onclick = async () => {
+  reset(); const mine = playing;
+  for (const i of [0, 1, 1, 2, 3]) {
+    await new Promise(r => setTimeout(r, 1100));
+    if (mine !== playing) return;
+    phones.forEach(p => p.tap(i));
+  }
+};
+for (const b of document.querySelectorAll('[data-case]')) b.onclick = () => {
+  example = b.dataset.case;
+  document.querySelectorAll('[data-case]').forEach(x => x.setAttribute('aria-pressed', x === b));
+  reset();
+};
+$('dark').onchange = e => document.documentElement.dataset.theme = e.target.checked ? 'dark' : 'light';
+$('still').checked = matchMedia('(prefers-reduced-motion: reduce)').matches;
+</script>
+</body>
+</html>
