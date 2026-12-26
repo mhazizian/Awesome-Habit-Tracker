@@ -43,7 +43,19 @@ Version 1.2 (2026-12-24): released on GitHub, after a check on the S9 (Android 1
 
 ## Next
 
-No new batch is planned. These parts were built but not seen working on a phone:
+Batch 11, week chart and updates:
+
+- The week chart on Today scrolls sideways to earlier days **[asked]**. Defaults: it opens at the last 7 days and goes back to the first day of the oldest habit. The heading shows the dates in view and their total, and a tap on a day opens it, as now.
+- The app checks for a new version by itself once a week, on from the start, and can be turned off in Settings **[asked]**. Until now it is off at first, and checks at most once a day. Defaults: whoever turned it off keeps it off, and "Check now" stays. The help text in Settings, the README and `design.md` must then say that it is on.
+
+Batch 12, gamification **[asked]**: more incentive to keep up habits. What it consists of is still open, so a mockup with a few options comes first, as for the tick reaction. Defaults to start from:
+
+- Badges for milestones, such as a streak of 7, 30 or 100 days, a whole week with everything done, or a return after a miss. Points for finished habits add up to a level.
+- Everything is calculated from the history, so correcting a past day also corrects the points, and nothing new has to be stored.
+- Habits to avoid give no points for single days, only badges for days without or within the limit. Skipped and paused days cost nothing, and points are never taken away as a punishment.
+- A switch in Settings hides all of it.
+
+These parts were built but not seen working on a phone:
 
 - A reminder that comes back an hour after "In 1 hour", and that button in Persian. The alarm was planned for the right time, but nobody waited for it.
 - The automatic update check on the next day, and the line on Today about a new version. A phone that still has 1.1 can show both now that 1.2 is out.
