@@ -125,6 +125,7 @@ fun TodayScreen(
     onOptions: (HomeOptions) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
     onOpenStatistics: () -> Unit,
+    onOpenMosaic: () -> Unit,
     onOpenSettings: () -> Unit,
     onAdd: () -> Unit,
     timer: HabitTimer? = null,
@@ -272,6 +273,7 @@ fun TodayScreen(
                 item(key = "copy") { CopyBanner(backup, copyActions) }
             }
             if (!state.isEmpty && options.showSquares) item { Week(state, bounces, onOpenDay, onOpenStatistics) }
+            if (!state.isEmpty && options.showMosaic) item { MosaicStrip(state, bounces, onOpenMosaic) }
             if (categories.isNotEmpty()) {
                 item { CategoryFilter(categories, options.category) { onOptions(options.copy(category = it)) } }
             }
@@ -1114,6 +1116,8 @@ private fun TodayScreenPreview() {
                 squares = listOf(0, 1, 2, 3, 4, 2, 1).mapIndexed { i, n ->
                     DatedShare(LocalDate.of(2026, 12, 17 + i), Share(n, 4))
                 },
+                star = listOf(StarPiece(HabitColor.SAFFRON, 0.0), StarPiece(HabitColor.BLUE, 0.6), StarPiece(HabitColor.GREEN, 0.3), StarPiece(HabitColor.SAFFRON, 1.0), StarPiece(HabitColor.GREEN, 1.0)),
+                wholeDays = 13,
             ),
             listState = rememberLazyListState(),
             options = HomeOptions(),
@@ -1122,6 +1126,7 @@ private fun TodayScreenPreview() {
             onOptions = {},
             onOpenDay = {},
             onOpenStatistics = {},
+            onOpenMosaic = {},
             onOpenSettings = {},
             onAdd = {},
         )

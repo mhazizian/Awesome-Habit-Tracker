@@ -51,6 +51,7 @@ fun StatisticsScreen(
     onBack: () -> Unit,
     onOpen: (habitId: Long) -> Unit,
     onOpenDay: (LocalDate) -> Unit,
+    onOpenMosaic: () -> Unit,
     categories: Map<String, HabitColor>,
     category: String?,
     onCategory: (String?) -> Unit,
@@ -95,6 +96,17 @@ fun StatisticsScreen(
                     AvoidHeading(Modifier.padding(start = 24.dp, end = 24.dp, top = 14.dp, bottom = 4.dp))
                 }
                 items(toAvoid, key = { it.habit.id }) { AvoidLine(it, period, today, onOpen = { onOpen(it.habit.id) }) }
+            }
+            item(key = "mosaic") {
+                HorizontalDivider(Modifier.padding(top = 10.dp))
+                // The only way to it when it is hidden on the Today screen.
+                Row(
+                    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpenMosaic).padding(horizontal = 24.dp, vertical = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.mosaic), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Icon(painterResource(R.drawable.ic_next), stringResource(R.string.open_mosaic), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     } }
@@ -191,6 +203,7 @@ private fun StatisticsScreenPreview() {
             onBack = {},
             onOpen = {},
             onOpenDay = {},
+            onOpenMosaic = {},
             categories = mapOf("Health" to HabitColor.GREEN),
             category = null,
             onCategory = {},

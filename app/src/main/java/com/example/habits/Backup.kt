@@ -25,7 +25,7 @@ data class Backup(
 class BackupException(val newer: Boolean, cause: Throwable? = null) : Exception(cause)
 
 /** Raise it whenever a file of the new form would be misread by an older app, and keep reading all older ones. */
-const val BACKUP_FORMAT = 6
+const val BACKUP_FORMAT = 7
 
 private const val PHONE_WEEK_START = "PHONE"
 
@@ -84,7 +84,7 @@ fun Backup.toJson(exportedOn: LocalDate): String = JSONObject()
             put(
                 "home",
                 JSONObject().put("order", it.order.name).put("finishedLast", it.finishedLast).put("byTime", it.byTime).put("hideFinished", it.hideFinished).put("onlyDue", it.onlyDue)
-                    .put("compact", it.compact).put("showSquares", it.showSquares),
+                    .put("compact", it.compact).put("showSquares", it.showSquares).put("showMosaic", it.showMosaic),
             )
         }
     }
@@ -157,6 +157,8 @@ fun parseBackup(text: String): Backup = try {
                 onlyDue = getBoolean("onlyDue"),
                 compact = getBoolean("compact"),
                 showSquares = getBoolean("showSquares"),
+                // New in format 7.
+                showMosaic = if (format < 7) true else getBoolean("showMosaic"),
             )
         },
     ).also(::check)

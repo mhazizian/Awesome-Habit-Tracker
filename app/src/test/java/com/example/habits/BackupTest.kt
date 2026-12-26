@@ -27,7 +27,7 @@ class BackupTest {
         notes = listOf(Note(7, day.minusDays(1), "a \"note\",\nin two lines")),
         pauses = listOf(Pause(day.minusDays(30), day.minusDays(20)), Pause(day.plusDays(3))),
         settings = AppSettings(weekStart = null, calendar = HabitCalendar.JALALI, summaryAt = LocalTime.of(20, 15)),
-        homeOptions = HomeOptions(HabitOrder.NAME, finishedLast = false, byTime = false, hideFinished = true, compact = true, showSquares = false),
+        homeOptions = HomeOptions(HabitOrder.NAME, finishedLast = false, byTime = false, hideFinished = true, compact = true, showSquares = false, showMosaic = false),
     )
 
     @Test
@@ -167,6 +167,30 @@ class BackupTest {
                 emptyList(),
                 emptyList(),
                 homeOptions = HomeOptions(onlyDue = true),
+            ),
+            parseBackup(file),
+        )
+    }
+
+    /** Never change this text either. */
+    @Test
+    fun `files of format 6 can still be read`() {
+        val file = """{"app":"habits","format":6,"exportedOn":"2026-12-26",
+            "habits":[{"id":7,"name":"Read","weekdays":["MONDAY"],"start":"2026-12-01","archived":false,"position":0,
+            "type":"ONCE","target":1,"unit":"","category":"",
+            "schedule":{"rhythm":"WEEKDAYS","times":1,"monthDays":[],"calendar":"GREGORIAN"},
+            "steps":[],"goal":0,"goalPeriod":"MONTH","maxTimes":0,"limitPeriod":"WEEK","description":"In bed","dayPart":"EVENING"}],
+            "completions":[{"habit":7,"date":"2026-12-21","amount":1,"target":1}],"skips":[],"pastSchedules":[],"categories":[],
+            "reminders":[],"notes":[],"pauses":[],
+            "home":{"order":"NAME","finishedLast":false,"byTime":false,"hideFinished":false,"onlyDue":true,"compact":false,"showSquares":false}}"""
+        assertEquals(
+            Backup(
+                listOf(Habit(7, "Read", setOf(DayOfWeek.MONDAY), LocalDate.of(2026, 12, 1), description = "In bed", dayPart = DayPart.EVENING)),
+                listOf(Completion(7, LocalDate.of(2026, 12, 21))),
+                emptyList(),
+                emptyList(),
+                emptyList(),
+                homeOptions = HomeOptions(HabitOrder.NAME, finishedLast = false, byTime = false, onlyDue = true, showSquares = false),
             ),
             parseBackup(file),
         )

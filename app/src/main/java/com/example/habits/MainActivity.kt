@@ -112,6 +112,8 @@ private fun HabitsApp(
     val updates by updateStore.state.collectAsStateWithLifecycle()
     var showStatistics by rememberSaveable { mutableStateOf(false) }
     var statisticsCategory by rememberSaveable { mutableStateOf<String?>(null) }
+    var showMosaic by rememberSaveable { mutableStateOf(false) }
+    var mosaicCategory by rememberSaveable { mutableStateOf<String?>(null) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     val timer by timerStore.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -239,6 +241,21 @@ private fun HabitsApp(
             onLanguage = onLanguage,
             onBack = { showSettings = false },
         )
+    } else if (showMosaic) {
+        BackHandler { showMosaic = false }
+        MosaicScreen(
+            histories = remember(loaded, mosaicCategory) { loaded.of(mosaicCategory).histories },
+            today = loaded.date,
+            categories = loaded.categoryColors,
+            category = mosaicCategory?.takeIf { it in loaded.categories },
+            onCategory = { mosaicCategory = it },
+            onOpenDay = { day ->
+                earlierDay = day.takeIf { it < loaded.date }
+                showMosaic = false
+                showStatistics = false
+            },
+            onBack = { showMosaic = false },
+        )
     } else if (showStatistics) {
         BackHandler { showStatistics = false }
         StatisticsScreen(
@@ -251,6 +268,10 @@ private fun HabitsApp(
             onOpenDay = { day ->
                 earlierDay = day.takeIf { it < loaded.date }
                 showStatistics = false
+            },
+            onOpenMosaic = {
+                mosaicCategory = statisticsCategory
+                showMosaic = true
             },
             categories = loaded.categoryColors,
             category = statisticsCategory?.takeIf { it in loaded.categories },
@@ -291,6 +312,10 @@ private fun HabitsApp(
                 statisticsCategory = options.category
                 statisticsListState = LazyListState()
                 showStatistics = true
+            },
+            onOpenMosaic = {
+                mosaicCategory = options.category
+                showMosaic = true
             },
             onOpenSettings = {
                 updateStore.forgetResult()

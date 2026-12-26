@@ -13,6 +13,7 @@ Mockup: [today-mockup.html](today-mockup.html), column 2 (Saffron). It is a pict
 - Shorter statistics with more charts and less text (see "Shorter statistics").
 - Trends both on each habit's details and on a statistics page for all habits, opened from the heading above the week chart, or the options menu.
 - Five habit types, with checklists added later, and categories with a colour each.
+- Gamification: a mosaic, option C of three, with one piece per habit of the day, and an option to hide it on the Today screen (see "Mosaic").
 - Settings: the first day of the week, with Saturday as a choice, and the Jalali calendar.
 
 ## Defaults the user has not objected to
@@ -93,6 +94,19 @@ One column per day, filled from the bottom as far as the day went, with "8/11" a
 The colour comes in five steps, in `DayLevel`: red below a quarter, orange below half, yellow below three quarters, light green, and green with a tick only when everything was done. A hollow column had nothing scheduled.
 Number, height and colour say the same, so the chart also works for colour-blind people. It is only on the Today screen; the grid of days in the statistics keeps the shades of one colour.
 
+## Mosaic
+
+In `Mosaic.kt`, `MosaicStar.kt` and `MosaicScreen.kt`. Mockup: [gamification-mockup.html](gamification-mockup.html), option C. There every star has eight points; in the app the number follows the habits of the day.
+
+- A day is a star with one piece for each habit that counts that day, the same ones as in the week chart, in the colour of its category. From five habits on, the star has as many points. With fewer, each piece has several points: eight in all, or six for three habits.
+- A piece fills from the middle as far as the target was reached. When everything is done, the corners and the middle fill too, so that whole days join.
+- A day with nothing scheduled is only an outline. Days to come are dots, and days before the first habit are blank.
+- The frame of a month has a piece for each day on which nothing to avoid happened, or only within its limit, once that day is over. Without such habits there is no frame.
+- Nothing is stored. A corrected day also changes the picture, and nothing is taken away after a miss.
+- On the Today screen it is one strip below the week chart, with the star of the day on screen and the whole stars of its month. The star turns once when the last habit of the day is done.
+- "Mosaic" in "Sort and show" hides the strip. The page can then still be opened at the end of the statistics.
+- The page shows one month in large, with all other months below. The category chips filter it. Tapping a day offers "Open this day".
+
 ## Habits to avoid
 
 They are no task to do, so they share no shape with the others: squares instead of circles.
@@ -163,7 +177,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 
 ## Screens
 
-Today (home), Habit details (streak, calendar for correcting past days, trend, pattern, notes), Statistics, Add/edit habit, Settings (first day of the week, calendar, grouping by time of day, language, pauses, evening summary, export, import, weekly copy and updates), opened from the options menu, Timer, opened from the number dialog or the menu of a habit measured in time. No bottom menu.
+Today (home), Habit details (streak, calendar for correcting past days, trend, pattern, notes), Statistics, Mosaic, Add/edit habit, Settings (first day of the week, calendar, grouping by time of day, language, pauses, evening summary, export, import, weekly copy and updates), opened from the options menu, Timer, opened from the number dialog or the menu of a habit measured in time. No bottom menu.
 
 ## What comes next
 

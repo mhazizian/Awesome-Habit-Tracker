@@ -467,6 +467,21 @@
     <string name="part_any">Any time</string>
     <string name="group_by_time">Group by time of day</string>
     <string name="group_by_time_help">Shows morning, afternoon and evening habits apart on Today, once you set a time in a habit.</string>
+    <string name="mosaic">Mosaic</string>
+    <string name="open_mosaic">Open the mosaic</string>
+    <plurals name="star_left">
+        <item quantity="one">%d habit left for a whole star</item>
+        <item quantity="other">%d habits left for a whole star</item>
+    </plurals>
+    <string name="star_whole">The star of this day is whole</string>
+    <string name="star_none">No star, because nothing is scheduled</string>
+    <plurals name="whole_stars">
+        <item quantity="one">%d whole star</item>
+        <item quantity="other">%d whole stars</item>
+    </plurals>
+    <string name="mosaic_help">Each day is a star with one piece for every habit, in the colour of its category. When everything is done, the corners fill too.</string>
+    <string name="mosaic_help_frame">The frame has a piece for each day without something to avoid, or within its limit.</string>
+    <string name="other_months">Other months</string>
     <string name="no_copy">Your habits are only on this phone. If you lose it, they are gone.</string>
     <string name="copy_every_week">Save a weekly copy</string>
     <string name="weekly_started">A copy was saved, and a new one follows every week</string>

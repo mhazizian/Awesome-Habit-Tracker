@@ -62,7 +62,7 @@ private fun periodName(period: Period) = stringResource(
 
 /** Null until worked out for the first time. After that the old ones stay until the new ones are ready. */
 @Composable
-private fun <T : Any> rememberInBackground(vararg keys: Any?, calculate: () -> T): T? =
+fun <T : Any> rememberInBackground(vararg keys: Any?, calculate: () -> T): T? =
     produceState<T?>(null, *keys) { value = withContext(Dispatchers.Default) { calculate() } }.value
 
 /** What a statistics page draws. Only for one habit are there [amounts] or [steps]. */

@@ -41,6 +41,8 @@ Order and descriptions (2026-12-24) **[asked]**, for version 1.2: finished habit
 
 Version 1.2 (2026-12-24): released on GitHub, after a check on the S9 (Android 10) and the emulator (Android 17), including an update from 1.1 that kept its habits. Both widgets were also seen with a limit and in Persian, where the order of their texts was fixed. The widget fix itself was seen only on the emulator. The MIT license was added just after the tag.
 
+Batch 12, mosaic (2026-12-26) **[asked]**, built before batch 11 and not released yet: each day is a star with one piece per habit, and each month a picture, on a page of its own and as a strip on Today that can be hidden. The user chose it from three options; badges for milestones could be added beside it later. Backup format 7, no database change. Tried in Habits Demo on the emulator only, because no phone was connected.
+
 ## Next
 
 Batch 11, week chart and updates:
@@ -48,20 +50,12 @@ Batch 11, week chart and updates:
 - The week chart on Today scrolls sideways to earlier days **[asked]**. Defaults: it opens at the last 7 days and goes back to the first day of the oldest habit. The heading shows the dates in view and their total, and a tap on a day opens it, as now.
 - The app checks for a new version by itself once a week, on from the start, and can be turned off in Settings **[asked]**. Until now it is off at first, and checks at most once a day. Defaults: whoever turned it off keeps it off, and "Check now" stays. The help text in Settings, the README and `design.md` must then say that it is on.
 
-Batch 12, gamification **[asked]**: more incentive to keep up habits. The user chooses one of three options in the mockup, [gamification-mockup.html](gamification-mockup.html): A, milestones; B, points and levels; C, a mosaic with a tile per day (proposed). Nothing is built before that. Defaults to start from:
-
-- A: badges for a streak of 7, 30 or 100 days, a number of times, days without, or a return after a miss.
-- B: 10 points for a finished habit and 10 more for a whole day. Each level takes 100 points more than the one before.
-- C: every finished habit colours a part of the day's star, in its category's colour, and a whole day also fills the corners. A month is one picture, and its frame has a piece for each day without something to avoid.
-- Everything is calculated from the history, so correcting a past day also corrects the result, and nothing new has to be stored.
-- Habits to avoid never give points. Skipped and paused days cost nothing, and nothing earned is taken away as a punishment.
-- A switch in Settings hides all of it.
-
 These parts were built but not seen working on a phone:
 
 - A reminder that comes back an hour after "In 1 hour", and that button in Persian. The alarm was planned for the right time, but nobody waited for it.
 - The automatic update check on the next day, and the line on Today about a new version. A phone that still has 1.1 can show both now that 1.2 is out.
 - How the vibration feels, which only the user can judge.
+- The mosaic on a real phone, above all how smoothly its page opens and scrolls on the S9.
 
 ## Later, if wanted
 

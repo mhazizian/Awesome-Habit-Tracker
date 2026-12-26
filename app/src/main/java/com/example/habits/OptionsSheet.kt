@@ -52,6 +52,7 @@ fun OptionsSheet(options: HomeOptions, onOptions: (HomeOptions) -> Unit, onReord
             Option(R.string.only_due, options.onlyDue) { onOptions(options.copy(onlyDue = it)) }
             Option(R.string.compact_rows, options.compact) { onOptions(options.copy(compact = it)) }
             Option(R.string.show_week, options.showSquares) { onOptions(options.copy(showSquares = it)) }
+            Option(R.string.mosaic, options.showMosaic) { onOptions(options.copy(showMosaic = it)) }
         }
     }
 }

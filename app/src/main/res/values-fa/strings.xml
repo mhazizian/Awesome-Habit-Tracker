@@ -457,6 +457,21 @@
     <string name="part_any">هر زمان</string>
     <string name="group_by_time">گروه‌بندی بر اساس زمان روز</string>
     <string name="group_by_time_help">وقتی برای عادتی زمان تعیین کنید، عادت‌های صبح، بعدازظهر و شب در صفحهٔ امروز جدا نشان داده می‌شوند.</string>
+    <string name="mosaic">کاشی‌کاری</string>
+    <string name="open_mosaic">باز کردن کاشی‌کاری</string>
+    <plurals name="star_left">
+        <item quantity="one">%d عادت تا ستارهٔ کامل</item>
+        <item quantity="other">%d عادت تا ستارهٔ کامل</item>
+    </plurals>
+    <string name="star_whole">ستارهٔ این روز کامل است</string>
+    <string name="star_none">برنامه‌ای نیست، پس ستاره‌ای هم نیست</string>
+    <plurals name="whole_stars">
+        <item quantity="one">%d ستارهٔ کامل</item>
+        <item quantity="other">%d ستارهٔ کامل</item>
+    </plurals>
+    <string name="mosaic_help">هر روز یک ستاره است و هر عادت یک تکه از آن، به رنگ دسته‌اش. وقتی همه چیز انجام شود، گوشه‌ها هم پر می‌شوند.</string>
+    <string name="mosaic_help_frame">قاب برای هر روزِ بدون موارد پرهیز، یا در حد مجاز، یک تکه دارد.</string>
+    <string name="other_months">ماه‌های دیگر</string>
     <string name="no_copy">عادت‌های شما فقط روی این گوشی است. اگر آن را گم کنید، از دست می‌روند.</string>
     <string name="copy_every_week">ذخیرهٔ هفتگی یک نسخه</string>
     <string name="weekly_started">یک نسخه ذخیره شد و هر هفته نسخه‌ای تازه ذخیره می‌شود</string>

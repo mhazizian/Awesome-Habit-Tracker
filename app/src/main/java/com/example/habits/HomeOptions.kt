@@ -29,6 +29,7 @@ data class HomeOptions(
     val compact: Boolean = false,
     /** The week chart, which was seven squares once. The name is stored, also in exported files. */
     val showSquares: Boolean = true,
+    val showMosaic: Boolean = true,
     /** Only this category, or null for all habits. */
     val category: String? = null,
 ) {
@@ -77,6 +78,7 @@ class HomeOptionsStore(context: Context) {
             onlyDue = preferences.getBoolean("onlyDue", default.onlyDue),
             compact = preferences.getBoolean("compact", default.compact),
             showSquares = preferences.getBoolean("showSquares", default.showSquares),
+            showMosaic = preferences.getBoolean("showMosaic", default.showMosaic),
             category = preferences.getString("category", default.category),
         )
     }
@@ -94,6 +96,7 @@ class HomeOptionsStore(context: Context) {
         putBoolean("onlyDue", options.onlyDue)
         putBoolean("compact", options.compact)
         putBoolean("showSquares", options.showSquares)
+        putBoolean("showMosaic", options.showMosaic)
         putString("category", options.category)
     }
 }
