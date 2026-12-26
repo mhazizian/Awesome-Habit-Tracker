@@ -43,7 +43,7 @@ Version 1.2 (2026-12-24): released on GitHub, after a check on the S9 (Android 1
 
 Batch 12, mosaic (2026-12-26) **[asked]**, built before batch 11: each day is a star with one piece per habit, and each month a picture, on a page of its own and as a strip on Today that can be hidden. The user chose it from three options; badges for milestones could be added beside it later. Backup format 7, no database change. On the S9 its page was far too slow at first; months are now drawn once into a picture.
 
-Batch 11, week chart and updates (2026-12-26) **[asked]**: the week chart on Today scrolls back to the first habit, and the app checks for a new version once a week, on from the start. Tried on the S9 and the emulator. Batches 11 and 12 are version 1.3, not released yet.
+Batch 11, week chart and updates (2026-12-26) **[asked]**: the week chart on Today scrolls back to the first habit, and the app checks for a new version once a week, on from the start. Tried on the S9 and the emulator. Batches 11 and 12 were released as version 1.3 on GitHub on 2026-12-26, and installed on the A54 over 1.2 the same day.
 
 ## Next
 
