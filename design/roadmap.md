@@ -53,6 +53,29 @@ These parts were built but not seen working on a phone:
 - The automatic update check a week later, and the line on Today about a new version. A phone that still has 1.2 with the check turned on can show the line once 1.3 is out.
 - How the vibration feels, which only the user can judge.
 
+## Batch 13, steps **[asked]**
+
+Planned 2026-12-27, not built. An amount habit can fill itself from the phone's step count. Low battery use comes before fresh numbers **[asked]**.
+
+First, a trial in Habits Demo on the A54, for a few days:
+
+- Check that Health Connect counts steps there by itself (Android 14 or later with SDK extension 20 or later), and compare its totals with Samsung Health.
+- Compare the battery use that Android shows for Habits Demo and Health Connect with and without a linked habit.
+- Stop and report if the totals are unreliable or the battery use is noticeable.
+
+Then the batch:
+
+- "Fill from: by hand or steps" for an amount habit. Reaching the target completes the day.
+- Steps are read from Health Connect as daily totals (`aggregate`, so that two sources are not counted twice). Habits never counts steps itself: no sensor, no service that keeps running, no permanent notification.
+- Steps are read only when Habits opens, and just before a reminder or the evening summary of a linked habit. There is no repeating background job. Without a linked habit nothing is read.
+- Widgets show the last total that was read, with its time, and a tap reads it again.
+- Each reading also covers the days since the last one, so that late steps can complete an earlier day. A day corrected by hand is not overwritten.
+- Daily totals are saved in Habits, because Health Connect gives only the 30 days before permission was granted. This needs a new database version with a migration and a test, and a new backup format.
+- Permission to read steps is asked only when a habit is linked, and permission to read in the background only if that habit has a reminder or the evening summary is on. If it is refused, the habit can still be filled by hand. The text says that steps stay on the phone.
+- The choice is hidden where Health Connect cannot count steps, such as on the S9. That leaves the emulator and Habits Demo on the A54 for testing.
+
+Left out: exercise minutes, workouts, GPS, distance and calories.
+
 ## Later, if wanted
 
 - A weekly review: what went well, what slipped, and the notes of the week.
