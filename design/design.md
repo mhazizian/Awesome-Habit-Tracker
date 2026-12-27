@@ -170,6 +170,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 
 - Header: "Today", the date, and "2 of 4 done" ("all done" when finished).
 - Row: habit name, its description on one line, seven dots, streak, goal, the note of the day, and a 52 dp button: a check, or a counter with a progress ring. Long names wrap; a long description is cut off here and shown in full on the habit's page. Compact rows leave it out.
+- In a row, the name (16 sp, semi-bold), the dots, today's amount (14 sp) and the button come first. The description, streak, goals and note are details: 12 sp and grey.
 - Dots, oldest first: filled = done, ring = missed, dash = not scheduled, or not done when any day will do, small dot = skipped, outlined = the day on screen.
 - Streak counts scheduled days only, or weeks or months, with "2 of 3 this week" beside it. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.

@@ -72,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
@@ -672,13 +673,14 @@ private fun HabitListRow(
                             habit.name.isolated(),
                             color = if (happened) text.onErrorContainer else text.onBackground,
                             style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
                         )
                     }
                     if (!compact && habit.description.isNotEmpty()) {
                         Text(
                             habit.description.isolated(),
                             color = if (happened) text.onErrorContainer else text.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -688,7 +690,7 @@ private fun HabitListRow(
                         Text(
                             habit.note.isolated(),
                             color = if (happened) text.onErrorContainer else text.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = MaterialTheme.typography.bodySmall,
                             fontStyle = FontStyle.Italic,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -861,6 +863,7 @@ private fun SwipeHint(toEnd: Boolean, label: String, avoid: Boolean) {
     }
 }
 
+/** What was reached today stands beside the dots. The goals and the streak are smaller and grey. */
 @Composable
 private fun DotsAndStreak(habit: HabitRow) {
     FlowRow(
@@ -881,10 +884,10 @@ private fun DotsAndStreak(habit: HabitRow) {
         }
         habit.goal?.let {
             val text = if (it.unit == StreakUnit.MONTHS) R.string.goal_month else R.string.goal_week
-            Text(stringResource(text, it.done, it.target), style = MaterialTheme.typography.bodyMedium)
+            Detail(stringResource(text, it.done, it.target))
         }
-        habit.progress?.let { Text(goalText(it, habit.type, habit.unit), style = MaterialTheme.typography.bodyMedium) }
-        Text(
+        habit.progress?.let { Detail(goalText(it, habit.type, habit.unit)) }
+        Detail(
             if (habit.streak == 0) {
                 stringResource(R.string.streak_none)
             } else {
@@ -895,11 +898,13 @@ private fun DotsAndStreak(habit: HabitRow) {
                 }
                 pluralStringResource(text, habit.streak, habit.streak)
             },
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium,
         )
     }
 }
+
+@Composable
+private fun Detail(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) =
+    Text(text, color = color, style = MaterialTheme.typography.bodySmall)
 
 /** The days without are what counts here. When it happened today, only that does. With a limit, how much of it is used. */
 @Composable
@@ -919,10 +924,9 @@ private fun AvoidStatus(habit: HabitRow) {
                 StreakUnit.WEEKS -> R.plurals.weeks
                 StreakUnit.MONTHS -> R.plurals.months_long
             }
-            Text(
+            Detail(
                 stringResource(R.string.within_limit, pluralStringResource(length, habit.streak, habit.streak)),
-                color = if (happened) colors.onErrorContainer else colors.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
+                if (happened) colors.onErrorContainer else colors.onSurfaceVariant,
             )
         }
         return
