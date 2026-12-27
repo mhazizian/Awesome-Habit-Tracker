@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home page mockup</title>
+<style>
+:root {
+  --bg:#FFF9F1; --on:#231A10; --muted:#6B5D4D; --line:#EEE1D1; --primary:#8F5200; --ondone:#fff; --box:#FFDDB5; --onbox:#432500; --page:#E4D9CA; --error:#B3261E;
+  --green:#2E6B2F; --blue:#1B5FA8; --indigo:#4A50B0; --saffron:#8F5200;
+  --d0:#C4352B; --d1:#C75B00; --d2:#947600; --d3:#568A00; --d4:#00734C;
+}
+[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#17130D; --on:#EDE1D4; --muted:#B3A491; --line:#342C22; --primary:#FFB95F; --ondone:#17130D; --box:#5C3C08; --onbox:#FFDDB5; --page:#050403; --error:#FF7566;
+  --green:#7FCF7A; --blue:#7FB5FF; --indigo:#A5A9FF; --saffron:#FFB95F;
+  --d0:#FF7A6E; --d1:#FFA04D; --d2:#F5D547; --d3:#B2DB5A; --d4:#2FC98A;
+}
+* { box-sizing:border-box }
+body { margin:0; padding:20px; background:var(--page); color:var(--on); font:16px/1.4 Roboto,"Segoe UI",system-ui,sans-serif }
+button { font:inherit; color:inherit; cursor:pointer; background:none; border:0; padding:0; text-align:start }
+:focus-visible { outline:3px solid var(--primary); outline-offset:-3px }
+main { max-width:820px; margin:auto }
+h1 { font-size:22px; font-weight:500; margin:0 0 12px } h2 { font-size:17px; font-weight:500; margin:0 }
+.controls { display:flex; flex-wrap:wrap; gap:8px 20px; margin-bottom:20px }
+.controls label { display:flex; gap:8px; align-items:center; min-height:32px }
+.phones { display:flex; flex-wrap:wrap; gap:28px; justify-content:center }
+.phones p { margin:2px 0 10px; color:var(--muted); font-size:14px }
+/* The size of the S9, in dp. */
+.phone { width:360px; height:692px; overflow-y:auto; background:var(--bg); border-radius:24px; scrollbar-width:thin; padding-bottom:20px }
+
+.head { display:flex; align-items:center; padding:18px 16px 10px 24px } .head div { flex:1 }
+.head b { font-size:28px; font-weight:400; display:block; line-height:1.25 } .head small { font-size:15px; color:var(--muted) }
+.more { width:40px; text-align:center; font-size:22px } .add { width:52px; height:52px; border-radius:16px; background:var(--box); color:var(--onbox); font-size:28px; text-align:center }
+.now .head { padding-bottom:26px }
+.title { display:flex; justify-content:space-between; padding:8px 24px 10px; font-size:14px; color:var(--muted) }
+.chart { display:flex; gap:6px; padding:0 20px 18px; text-align:center; font-size:12px } .chart div { flex:1 }
+.chart .col { height:72px; border-radius:7px; background:var(--line); display:flex; align-items:end; overflow:hidden; margin:3px 0 6px } .chart i { width:100% }
+.today { background:var(--on); color:var(--bg); border-radius:12px }
+.mosaic { display:flex; align-items:center; gap:16px; border-block:1px solid var(--line); padding:12px 24px } .mosaic small { display:block; color:var(--muted); font-size:14px }
+.chips { display:flex; gap:8px; padding:18px 24px } .chips span { border:1px solid var(--muted); border-radius:9px; padding:4px 14px; font-size:14px } .chips .on { background:var(--box); color:var(--onbox); border-color:var(--box) }
+
+.strip { display:flex; padding:2px 16px 12px; text-align:center; font-size:12px; color:var(--muted) } .strip div { flex:1 }
+.strip i { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; margin:3px auto 0; font-style:normal; color:var(--on); background:radial-gradient(closest-side,var(--bg) 80%,transparent 84%),conic-gradient(var(--c) var(--deg),var(--line) 0) }
+.strip .all { background:var(--c); color:var(--ondone); font-weight:700 } .strip .sel { color:var(--on); font-weight:700 }
+
+.part { border-top:1px solid var(--line); padding:16px 24px 8px; font-size:14px; font-weight:500; color:var(--muted) }
+.new .part { padding:10px 24px 4px }
+.row { display:flex; align-items:center; gap:12px; border-top:1px solid var(--line); padding:12px 16px 12px 24px } .row > div { flex:1; min-width:0 }
+.new .row { padding-block:7px } .new .part + .row { border-top:0 }
+.row.done { background:color-mix(in srgb,var(--c) 17%,var(--bg)) }
+.row small { display:block; font-size:14px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis } .row em { color:var(--on); font-style:normal; margin-right:10px }
+.now .row small { margin-top:5px }
+.sign { color:var(--error); margin-right:6px }
+.dots { display:inline-flex; gap:6px; margin-right:12px; vertical-align:middle } .dots i { width:10px; height:10px; border-radius:50%; border:1.5px solid var(--muted) } .dots .x { background:var(--c); border-color:var(--c) } .dots .off { height:2px; border:0; background:var(--muted); align-self:center }
+.btn { flex:none; width:52px; height:52px; border-radius:50%; border:2px solid var(--muted); text-align:center; font-weight:700 } .new .btn { width:44px; height:44px }
+.avoid .btn { border-radius:14px } .done .btn { background:var(--c); border-color:var(--c); color:var(--ondone) }
+.divider { margin-top:40px; border-top:4px solid var(--muted); padding:14px 24px 12px; font-weight:500 }
+.fold { display:flex; width:100%; justify-content:space-between; border-top:1px solid var(--line); padding:14px 24px; color:var(--muted); font-weight:500; font-size:15px } .fold.first { margin-top:14px; border-top:2px solid var(--muted) }
+</style>
+</head>
+<body>
+<main>
+<h1>Home page: today's version and a simpler one</h1>
+<div class="controls">
+  <label><input type="checkbox" id="light"> Light</label>
+  <label><input type="checkbox" id="dots"> Keep the seven dots</label>
+  <label><input type="checkbox" id="chips"> Keep the category chips</label>
+</div>
+<div class="phones">
+  <section><h2>Now</h2><p>Scroll it, or tick a habit.</p><div class="phone now" id="now"></div></section>
+  <section><h2>Simpler</h2><p>Tap "Finished" or "Not scheduled" to open it.</p><div class="phone new" id="new"></div></section>
+</div>
+</main>
+<script>
+// x = done, o = missed, - = not scheduled; six days, then today
+const habits = [
+  {name:'Morning walk', about:'Around the park', part:'Morning', c:'green', week:'xxxxox', streak:1, done:true},
+  {name:'Meditate', about:'Ten slow breaths are enough', part:'Morning', c:'indigo', week:'xoxxxx', streak:4},
+  {name:'Morning routine', about:'Before looking at the phone', part:'Morning', c:'green', week:'xxxoox', streak:1, amount:'1 of 4 steps', full:'4 of 4 steps', button:'1'},
+  {name:'Practise piano', about:'Scales first', part:'Evening', c:'indigo', week:'oxoxoo', streak:0, amount:'0 of 25 minutes', full:'25 of 25 minutes', button:'+', goal:'370 of 600 minutes this month'},
+  {name:'Read 20 minutes', about:'In bed, before the light goes out', part:'Evening', c:'saffron', week:'xxxxox', streak:1, goal:'22 of 25 days this month'},
+  {name:'Drink water', about:'', part:'Any time', c:'blue', week:'xxoxxx', streak:3, amount:'5 of 8 glasses', full:'8 of 8 glasses', button:'5'},
+  {name:'Coffee after noon', about:'It keeps me awake', part:'Any time', c:'green', week:'xxxxxx', avoid:true, status:'1 of 3 this week', button:'+'},
+  {name:'Water the plants', about:'', part:'Any time', c:'saffron', week:'--x--o', streak:0},
+  {name:'Swim', about:'', part:'Any time', c:'green', week:'x--x-x', streak:3, unit:'week', status:'3 of 3 this week', done:true},
+  {name:'Call family', about:'', c:'saffron', week:'-----x', streak:5, unit:'week', off:true},
+  {name:'Check the budget', about:'', c:'indigo', week:'------', streak:2, off:true},
+]
+const days = [['M',.55],['T',1],['W',.8],['T',.3],['F',1],['S',.7],['S',0]]
+const open = {finished:false, off:false}
+const $ = id => document.getElementById(id)
+const level = f => `var(--d${f === 1 ? 4 : f >= .75 ? 3 : f >= .5 ? 2 : f >= .25 ? 1 : 0})`
+const streak = h => h.streak ? `${h.streak}-${h.unit ?? 'day'} streak` : ''
+const dots = h => `<span class="dots">${[...h.week, h.off ? '-' : h.done ? 'x' : 'o'].map(d => `<i class="${d === 'x' ? 'x' : d === '-' ? 'off' : ''}"></i>`).join('')}</span>`
+
+function row(h, simple) {
+  const progress = h.done && h.full || h.amount || h.status
+  const parts = simple
+    ? [($('dots').checked ? dots(h) : '') + (progress ? `<em>${progress}</em>` : streak(h))]
+    : [h.about, dots(h) + (progress ? `<em>${progress}</em>` : '') + (h.avoid ? '' : streak(h) || 'No streak yet'), h.goal && `<em>${h.goal}</em>`]
+  const button = h.off ? '' : `<button class="btn" data-i="${habits.indexOf(h)}" aria-label="${h.name}">${h.done ? '✓' : h.button ?? ''}</button>`
+  return `<div class="row ${h.done ? 'done' : ''} ${h.avoid ? 'avoid' : ''}" style="--c:var(--${h.c})"><div>${h.avoid ? '<span class="sign">⊘</span>' : ''}${h.name}${parts.filter(Boolean).map(p => `<small>${p}</small>`).join('')}</div>${button}</div>`
+}
+
+function draw() {
+  const due = habits.filter(h => !h.off && !h.avoid), done = due.filter(h => h.done), off = habits.filter(h => h.off)
+  days[6][1] = done.length / due.length
+  const head = `<div class="head"><div><b>Today</b><small>Sun, Dec 27 · ${done.length} of ${due.length} done</small></div><span class="more">⋮</span><span class="add">+</span></div>`
+  const chips = '<div class="chips"><span class="on">All</span><span>Health</span><span>Mind</span><span>Work</span></div>'
+  const list = simple => ['Morning', 'Evening', 'Any time'].map(part => {
+    const rows = habits.filter(h => h.part === part && !h.done)
+    return rows.length ? `<div class="part">${part}</div>` + rows.map(h => row(h, simple)).join('') : ''
+  }).join('')
+  $('now').innerHTML = head +
+    `<div class="title"><span>Last 7 days</span><span>31 of 45 done ›</span></div><div class="chart">${days.map(([d, f], i) => `<div>${Math.round(f * 8)}/8<div class="col"><i style="height:${Math.max(8, f * 100)}%;background:${level(f)}"></i></div>${d}<div class="${i === 6 ? 'today' : ''}">${21 + i}</div></div>`).join('')}</div>` +
+    `<div class="mosaic"><svg width="56" height="56" viewBox="-10 -10 20 20" fill="var(--line)"><path d="M-7-7H7V7H-7z"/><path d="M-7-7H7V7H-7z" transform="rotate(45)"/></svg><div>${due.length - done.length} habits left for a whole star<small>December: 17 whole stars</small></div></div>` +
+    chips + list(false) + (done.length ? '<div class="divider">Finished</div>' + done.map(h => row(h)).join('') : '') +
+    '<div class="part">Not scheduled today</div>' + off.map(h => row(h)).join('')
+  const fold = (key, label, rows, first) => rows.length ? `<button class="fold ${first ? 'first' : ''}" data-fold="${key}" aria-expanded="${open[key]}"><span>${label} (${rows.length})</span><span>${open[key] ? '▴' : '▾'}</span></button>` + (open[key] ? rows.map(h => row(h, true)).join('') : '') : ''
+  $('new').innerHTML = head +
+    `<div class="strip">${days.map(([d, f], i) => `<div class="${i === 6 ? 'sel' : ''}">${d}<i class="${f === 1 ? 'all' : ''}" style="--c:${level(f)};--deg:${f * 360}deg">${21 + i}</i></div>`).join('')}</div>` +
+    ($('chips').checked ? chips.replace('class="chips"', 'class="chips" style="padding-block:4px 14px"') : '') +
+    list(true) + fold('finished', 'Finished', done, true) + fold('off', 'Not scheduled today', off, !done.length)
+}
+document.addEventListener('click', e => {
+  const tick = e.target.closest('[data-i]'), fold = e.target.closest('[data-fold]')
+  if (tick && !habits[tick.dataset.i].avoid) habits[tick.dataset.i].done ^= true
+  else if (fold) open[fold.dataset.fold] ^= true
+  else return
+  draw()
+})
+$('light').onchange = e => document.documentElement.dataset.theme = e.target.checked ? 'light' : 'dark'
+$('dots').onchange = $('chips').onchange = draw
+draw()
+</script>
+</body>
+</html>
