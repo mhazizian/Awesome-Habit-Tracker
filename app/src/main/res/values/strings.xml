@@ -13,6 +13,7 @@
     <string name="today_empty">No habits yet. Tap + to add your first one.</string>
     <string name="not_scheduled_today">Not scheduled today</string>
     <string name="not_scheduled_then">Not scheduled on this day</string>
+    <string name="finished">Finished</string>
     <plurals name="show_finished">
         <item quantity="one">Show %d finished habit</item>
         <item quantity="other">Show %d finished habits</item>

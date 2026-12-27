@@ -305,7 +305,7 @@ fun TodayScreen(
             }
             groups.forEachIndexed { index, (part, rows) ->
                 // The finished ones, with others above them.
-                if (part == null && index > 0) item(key = "divider") { TodoDivider(Modifier.animateItem()) }
+                if (part == null && index > 0) item(key = "divider") { TodoDivider(stringResource(R.string.finished), Modifier.animateItem()) }
                 if (part != null) item(key = part.name) { PartHeading(part, Modifier.animateItem()) }
                 items(rows, key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
             }
@@ -323,11 +323,11 @@ fun TodayScreen(
             if (state.notScheduled.isNotEmpty() && !options.onlyDue) {
                 item {
                     // Unless finished habits are in between, which have the divider above them.
-                    if (scheduled.isNotEmpty() && (!options.finishedLast || !ticks.isFinished(scheduled.last()))) TodoDivider() else HorizontalDivider()
+                    val label = stringResource(if (state.date == state.today) R.string.not_scheduled_today else R.string.not_scheduled_then)
+                    if (scheduled.isNotEmpty() && (!options.finishedLast || !ticks.isFinished(scheduled.last()))) return@item TodoDivider(label)
+                    HorizontalDivider()
                     Text(
-                        stringResource(
-                            if (state.date == state.today) R.string.not_scheduled_today else R.string.not_scheduled_then,
-                        ),
+                        label,
                         modifier = Modifier
                             .padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 12.dp)
                             .semantics { heading() },
@@ -760,9 +760,16 @@ private fun Modifier.holdOrDrag(
     }
 }
 
-/** Stronger than the lines between habits: what is left to do is above it. */
+/** Apart from the habits above it, which are left to do, and stronger than the lines between them. [label] is for those below. */
 @Composable
-private fun TodoDivider(modifier: Modifier = Modifier) = HorizontalDivider(modifier, thickness = 3.dp, color = MaterialTheme.colorScheme.outline)
+private fun TodoDivider(label: String, modifier: Modifier = Modifier) = Column(modifier.padding(top = 40.dp)) {
+    HorizontalDivider(thickness = 4.dp, color = MaterialTheme.colorScheme.outline)
+    Text(
+        label,
+        Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 12.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleMedium,
+    )
+}
 
 @Composable
 private fun PartHeading(part: DayPart, modifier: Modifier) = Column(modifier) {

@@ -11,6 +11,7 @@
     <string name="today_empty">هنوز عادتی ندارید. برای افزودن اولین عادت، + را بزنید.</string>
     <string name="not_scheduled_today">بیرون از برنامهٔ امروز</string>
     <string name="not_scheduled_then">بیرون از برنامهٔ این روز</string>
+    <string name="finished">تمام‌شده‌ها</string>
     <plurals name="show_finished">
         <item quantity="one">نمایش %d عادت تمام‌شده</item>
         <item quantity="other">نمایش %d عادت تمام‌شده</item>
