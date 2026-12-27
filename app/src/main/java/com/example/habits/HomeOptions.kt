@@ -35,40 +35,24 @@ data class HomeOptions(
 ) {
     /**
      * [rows] in their order, in groups with their time of day, or in a single one with null.
-     * With [finishedLast], a group with nothing left to do goes below the others.
+     * With [finishedLast], the finished ones of every time of day come last, together in a group with null.
      */
     fun groups(rows: List<HabitRow>, finished: (HabitRow) -> Boolean = HabitRow::finished): List<Pair<DayPart?, List<HabitRow>>> {
-        val ordered = ordered(rows, finished)
-        if (!byTime || rows.all { it.dayPart == DayPart.ANY }) return listOf(null to ordered)
-        val groups = DayPart.entries.map { part -> part to ordered.filter { it.dayPart == part } }.filter { it.second.isNotEmpty() }
-        // Habits to avoid are never finished, and would hold a group up all day.
-        return if (finishedLast) groups.sortedBy { (_, habits) -> habits.all { finished(it) || it.type == HabitType.AVOID } } else groups
-    }
-
-    /**
-     * The habits of [groups] with a divider above them, or above the heading of their group: where those with
-     * something left to do end. Without [finishedLast] they are mixed, so there is no such place.
-     */
-    fun dividers(groups: List<Pair<DayPart?, List<HabitRow>>>, finished: (HabitRow) -> Boolean = HabitRow::finished): Set<Long> = buildSet {
-        if (!finishedLast) return@buildSet
-        var open = false
-        for ((_, rows) in groups) {
-            val first = if (rows.all { finished(it) || it.type == HabitType.AVOID }) rows.first().takeIf { open } else rows.find(finished)
-            if (first != null) add(first.id)
-            open = !rows.all { finished(it) || it.type == HabitType.AVOID } && first == null
-        }
+        val (done, open) = ordered(rows).partition { finishedLast && finished(it) }
+        val parts = if (!byTime || rows.all { it.dayPart == DayPart.ANY }) listOf(null to open)
+        else DayPart.entries.map { part -> part to open.filter { it.dayPart == part } }
+            // Habits to avoid are never finished, and would hold a group up all day.
+            .sortedBy { (_, habits) -> finishedLast && habits.all { it.type == HabitType.AVOID } }
+        return (parts + (null to done)).filter { it.second.isNotEmpty() }
     }
 
     /** The same without the groups. */
     fun sort(rows: List<HabitRow>, finished: (HabitRow) -> Boolean = HabitRow::finished): List<HabitRow> = groups(rows, finished).flatMap { it.second }
 
     /** [rows] come in the user's own order. */
-    private fun ordered(rows: List<HabitRow>, finished: (HabitRow) -> Boolean): List<HabitRow> {
-        val ordered = when (order) {
-            HabitOrder.OWN -> rows
-            HabitOrder.NAME -> rows.sortedWith(compareBy(Collator.getInstance()) { it.name })
-        }
-        return if (finishedLast) ordered.sortedBy(finished) else ordered
+    private fun ordered(rows: List<HabitRow>): List<HabitRow> = when (order) {
+        HabitOrder.OWN -> rows
+        HabitOrder.NAME -> rows.sortedWith(compareBy(Collator.getInstance()) { it.name })
     }
 
     /** Skipped habits are finished too: there is nothing left to do for them. */

@@ -208,7 +208,6 @@ fun TodayScreen(
     LaunchedEffect(state, options) { drag.forget() }
     val groups = options.groups(state.scheduled, ticks::isFinished)
         .map { (part, rows) -> part to drag.arrange(rows.filter { options.shows(it, ticks::isFinished) }) { it.id } }.filter { it.second.isNotEmpty() }
-    val dividers = options.dividers(groups, ticks::isFinished)
     val scheduled = groups.flatMap { it.second }
     val hidden = state.scheduled.size - scheduled.size
 
@@ -238,8 +237,7 @@ fun TodayScreen(
         compact = options.compact,
         modifier = Modifier.movedBy(drag, habit.id, this),
         drag = drag,
-        // Finished habits would go back to the others at once.
-        among = among.filter { !scheduled || !options.finishedLast || ticks.isFinished(it) == ticks.isFinished(habit) }.map { it.id },
+        among = among.map { it.id },
         onMove = actions.move,
         onOpen = { actions.open(habit.id) },
         entry = EntryActions(
@@ -305,15 +303,11 @@ fun TodayScreen(
                     )
                 }
             }
-            for ((part, rows) in groups) {
-                val divided = rows.indexOfFirst { it.id in dividers }
-                if (divided == 0) item(key = "divider $part") { TodoDivider(Modifier.animateItem()) }
+            groups.forEachIndexed { index, (part, rows) ->
+                // The finished ones, with others above them.
+                if (part == null && index > 0) item(key = "divider") { TodoDivider(Modifier.animateItem()) }
                 if (part != null) item(key = part.name) { PartHeading(part, Modifier.animateItem()) }
-                items(if (divided > 0) rows.take(divided) else rows, key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
-                if (divided > 0) {
-                    item(key = "divider $part") { TodoDivider(Modifier.animateItem()) }
-                    items(rows.drop(divided), key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
-                }
+                items(rows, key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
             }
             if (hidden > 0) {
                 item(key = "hidden") {

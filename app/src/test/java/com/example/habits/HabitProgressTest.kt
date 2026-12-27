@@ -197,27 +197,14 @@ class HabitProgressTest {
         )
         fun names(options: HomeOptions, of: List<HabitRow> = rows) =
             options.groups(of).joinToString("; ") { (part, habits) -> "$part: " + habits.joinToString { it.name } }
-        // Nothing is left for the morning, so it goes down.
-        assertEquals("EVENING: late, tea; ANY: any; MORNING: snack, walk", names(HomeOptions()))
+        // Nothing is left for the morning, so it goes down. What is finished comes last, without its time.
+        assertEquals("EVENING: late, tea; ANY: any; MORNING: snack; null: walk", names(HomeOptions()))
         assertEquals("MORNING: walk, snack; EVENING: late, tea; ANY: any", names(HomeOptions(finishedLast = false)))
-        assertEquals("null: any, late, tea, snack, walk", names(HomeOptions(byTime = false)))
+        assertEquals("null: any, late, tea, snack; null: walk", names(HomeOptions(byTime = false)))
         assertEquals("null: any", names(HomeOptions(), rows.take(1))) // no headings before a time was chosen
+        val walked = rows.map { if (it.name == "late") it.copy(week = listOf(SKIPPED)) else it }
+        assertEquals("EVENING: tea; ANY: any; MORNING: snack; null: late, walk", names(HomeOptions(), walked)) // in the user's own order
         assertEquals(listOf("late", "tea", "any", "snack", "walk"), HomeOptions().sort(rows).map { it.name })
-    }
-
-    @Test
-    fun `a divider stands where what is left to do ends`() {
-        fun row(id: Long, mark: DayMark, part: DayPart = DayPart.ANY, type: HabitType = HabitType.ONCE) = HabitRow(id, "", listOf(mark), 0, type, dayPart = part)
-        fun dividers(vararg rows: HabitRow, options: HomeOptions = HomeOptions()) = options.dividers(options.groups(rows.toList()))
-        val avoid = row(9, DayMark.CLEAN, type = HabitType.AVOID)
-        assertEquals(setOf(1L), dividers(row(1, DONE), row(2, OPEN), avoid, row(3, SKIPPED)))
-        assertEquals(emptySet<Long>(), dividers(row(1, DONE), row(2, OPEN), options = HomeOptions(finishedLast = false)))
-        assertEquals(emptySet<Long>(), dividers(row(1, OPEN), avoid))
-        assertEquals(emptySet<Long>(), dividers(avoid, row(1, DONE))) // nothing is left
-        // One in the evening, which is not over, and none above the morning, which follows what is finished.
-        val evening = arrayOf(row(1, OPEN, DayPart.EVENING), row(2, DONE, DayPart.EVENING))
-        assertEquals(setOf(2L), dividers(row(3, DONE, DayPart.MORNING), *evening))
-        assertEquals(setOf(3L), dividers(row(3, DONE, DayPart.MORNING), evening[0]))
     }
 
     @Test
