@@ -2,7 +2,6 @@ package com.example.habits
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,15 +22,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,57 +36,25 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
-import kotlinx.coroutines.launch
 
 /** Every change is saved at once, so there is no save button. */
 @Composable
 fun ReorderScreen(habits: List<Habit>, onReorder: (habitIds: List<Long>) -> Unit, onBack: () -> Unit) {
-    val order = remember { habits.toMutableStateList() }
+    var order by remember { mutableStateOf(habits) }
     val list = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    var draggedId by remember { mutableStateOf<Long?>(null) }
-    /** How far the dragged habit is from its place in the list. */
-    var offset by remember { mutableFloatStateOf(0f) }
+    val drag = rememberDragToReorder(list)
 
-    fun move(from: Int, to: Int) {
-        // Without this the list would scroll along with its first visible habit.
-        if (minOf(from, to) <= list.firstVisibleItemIndex) {
-            list.requestScrollToItem(list.firstVisibleItemIndex, list.firstVisibleItemScrollOffset)
-        }
-        order.add(to, order.removeAt(from))
+    fun save(habits: List<Habit>) {
+        order = habits
+        onReorder(habits.map { it.id })
     }
 
-    fun save() = onReorder(order.map { it.id })
-
-    fun drag(delta: Float) {
-        offset += delta
-        val from = order.indexOfFirst { it.id == draggedId }
-        val layout = list.layoutInfo
-        // The layout is one frame behind after a move: wait for it.
-        val item = layout.visibleItemsInfo.find { it.key == draggedId && it.index == from } ?: return
-        val top = item.offset + offset
-        val middle = top + item.size / 2
-        val target = layout.visibleItemsInfo.find {
-            it.key != draggedId && middle >= it.offset && middle < it.offset + it.size
-        }
-        if (target != null) {
-            val newPlace = if (target.index > from) target.offset + target.size - item.size else target.offset
-            offset += item.offset - newPlace
-            move(from, target.index)
-        }
-        val beyond = when {
-            top < layout.viewportStartOffset -> top - layout.viewportStartOffset
-            top + item.size > layout.viewportEndOffset -> top + item.size - layout.viewportEndOffset
-            else -> return
-        }
-        scope.launch { offset += list.scrollBy(beyond) }
-    }
+    fun move(from: Int, to: Int) = save(order.toMutableList().apply { add(to, removeAt(from)) })
 
     fun endDrag() {
-        draggedId = null
-        offset = 0f
-        save()
+        val shown = drag.arrange(order) { it.id }
+        if (drag.end() != null) save(shown)
+        drag.forget()
     }
 
     Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
@@ -112,28 +75,20 @@ fun ReorderScreen(habits: List<Habit>, onReorder: (habitIds: List<Long>) -> Unit
                 )
             }
             LazyColumn(Modifier.weight(1f), state = list) {
-                itemsIndexed(order, key = { _, habit -> habit.id }) { index, habit ->
-                    val place = if (habit.id == draggedId) {
-                        Modifier.zIndex(1f).graphicsLayer {
-                            translationY = offset
-                            shadowElevation = 6.dp.toPx()
-                        }
-                    } else {
-                        Modifier.animateItem()
-                    }
+                itemsIndexed(drag.arrange(order) { it.id }, key = { _, habit -> habit.id }) { index, habit ->
                     ReorderRow(
                         name = habit.name,
-                        onMoveUp = { move(index, index - 1); save() }.takeIf { index > 0 },
-                        onMoveDown = { move(index, index + 1); save() }.takeIf { index < order.lastIndex },
-                        modifier = place,
+                        onMoveUp = { move(index, index - 1) }.takeIf { index > 0 },
+                        onMoveDown = { move(index, index + 1) }.takeIf { index < order.lastIndex },
+                        modifier = Modifier.movedBy(drag, habit.id, this),
                         handle = Modifier.pointerInput(habit.id) {
                             detectVerticalDragGestures(
-                                onDragStart = { draggedId = habit.id; offset = 0f },
+                                onDragStart = { drag.start(habit.id, order.map { it.id }) },
                                 onDragEnd = ::endDrag,
                                 onDragCancel = ::endDrag,
                             ) { change, delta ->
                                 change.consume()
-                                drag(delta)
+                                drag.drag(delta)
                             }
                         },
                     )

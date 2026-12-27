@@ -297,6 +297,10 @@ private fun HabitsApp(
                     optionsStore.save(options.copy(order = HabitOrder.OWN))
                     showReorder = true
                 },
+                move = { ids ->
+                    optionsStore.save(options.copy(order = HabitOrder.OWN))
+                    viewModel.reorder(loaded.histories.map { it.habit.id }.rearranged(ids) { it })
+                },
                 toggleStep = viewModel::toggleStep,
                 setNote = viewModel::setNote,
                 openTimer = { id, date ->

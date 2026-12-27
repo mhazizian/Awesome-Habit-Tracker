@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +75,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -84,6 +89,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -97,6 +103,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.time.LocalDate
 import java.time.format.TextStyle
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
 /** What the Today screen can do to a habit. */
@@ -107,6 +114,8 @@ class HabitActions(
     val addOne: (habitId: Long, date: LocalDate, target: Double) -> Unit,
     val setArchived: (habitId: Long, archived: Boolean) -> Unit,
     val reorder: () -> Unit,
+    /** Puts these habits into this order, and leaves all others where they are. */
+    val move: (habitIds: List<Long>) -> Unit,
     val toggleStep: (habitId: Long, date: LocalDate, step: Long, all: Set<Long>) -> Unit,
     val setNote: (habitId: Long, date: LocalDate, text: String) -> Unit,
     /** For the habit and day, or null to return to the running one. */
@@ -194,8 +203,12 @@ fun TodayScreen(
         showUndo(resources.getString(message, habit.name.isolated())) { actions.setArchived(habit.id, !archived) }
     }
 
+    val drag = rememberDragToReorder(listState)
+    // By then the order that was dragged is the one of the list.
+    LaunchedEffect(state, options) { drag.forget() }
     val groups = options.groups(state.scheduled, ticks::isFinished)
-        .map { (part, rows) -> part to rows.filter { options.shows(it, ticks::isFinished) } }.filter { it.second.isNotEmpty() }
+        .map { (part, rows) -> part to drag.arrange(rows.filter { options.shows(it, ticks::isFinished) }) { it.id } }.filter { it.second.isNotEmpty() }
+    val dividers = options.dividers(groups, ticks::isFinished)
     val scheduled = groups.flatMap { it.second }
     val hidden = state.scheduled.size - scheduled.size
 
@@ -203,7 +216,7 @@ fun TodayScreen(
     val shownIds = scheduled.map { it.id }
     val lastIds = remember { arrayOf(shownIds) }
     SideEffect {
-        if (shownIds != lastIds[0] && shownIds.toSet() == lastIds[0].toSet()) {
+        if (drag.draggedId == null && shownIds != lastIds[0] && shownIds.toSet() == lastIds[0].toSet()) {
             listState.requestScrollToItem(listState.firstVisibleItemIndex, listState.firstVisibleItemScrollOffset)
         }
         lastIds[0] = shownIds
@@ -219,11 +232,15 @@ fun TodayScreen(
     }
 
     @Composable
-    fun LazyItemScope.HabitItem(habit: HabitRow, scheduled: Boolean, archived: Boolean = false) = HabitListRow(
+    fun LazyItemScope.HabitItem(habit: HabitRow, scheduled: Boolean, archived: Boolean = false, among: List<HabitRow> = emptyList()) = HabitListRow(
         habit = habit,
         motion = rememberRowMotion(habit, state.date, ticks),
         compact = options.compact,
-        modifier = Modifier.animateItem(),
+        modifier = Modifier.movedBy(drag, habit.id, this),
+        drag = drag,
+        // Finished habits would go back to the others at once.
+        among = among.filter { !scheduled || !options.finishedLast || ticks.isFinished(it) == ticks.isFinished(habit) }.map { it.id },
+        onMove = actions.move,
         onOpen = { actions.open(habit.id) },
         entry = EntryActions(
             setQuietly = { ticks.expect(habit); actions.setEntry(habit.id, state.date, it) },
@@ -289,8 +306,14 @@ fun TodayScreen(
                 }
             }
             for ((part, rows) in groups) {
+                val divided = rows.indexOfFirst { it.id in dividers }
+                if (divided == 0) item(key = "divider $part") { TodoDivider(Modifier.animateItem()) }
                 if (part != null) item(key = part.name) { PartHeading(part, Modifier.animateItem()) }
-                items(rows, key = { it.id }) { HabitItem(it, scheduled = true) }
+                items(if (divided > 0) rows.take(divided) else rows, key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
+                if (divided > 0) {
+                    item(key = "divider $part") { TodoDivider(Modifier.animateItem()) }
+                    items(rows.drop(divided), key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
+                }
             }
             if (hidden > 0) {
                 item(key = "hidden") {
@@ -305,7 +328,8 @@ fun TodayScreen(
             }
             if (state.notScheduled.isNotEmpty() && !options.onlyDue) {
                 item {
-                    HorizontalDivider()
+                    // Unless finished habits are in between, which have the divider above them.
+                    if (scheduled.isNotEmpty() && (!options.finishedLast || !ticks.isFinished(scheduled.last()))) TodoDivider() else HorizontalDivider()
                     Text(
                         stringResource(
                             if (state.date == state.today) R.string.not_scheduled_today else R.string.not_scheduled_then,
@@ -319,7 +343,8 @@ fun TodayScreen(
                 }
                 // Nothing is finished or unfinished here.
                 val order = options.copy(finishedLast = false, byTime = false)
-                items(order.sort(state.notScheduled), key = { it.id }) { HabitItem(it, scheduled = false) }
+                val rows = drag.arrange(order.sort(state.notScheduled)) { it.id }
+                items(rows, key = { it.id }) { HabitItem(it, scheduled = false, among = rows) }
             }
             if (state.archived.isNotEmpty()) {
                 item {
@@ -566,7 +591,8 @@ private fun Week(state: DayState, chart: WeekChartState, bounces: Int, onOpenDay
 }
 
 /**
- * A long press opens a menu with everything that swiping does, and [menu] below it.
+ * Holding a row and letting go opens a menu with everything that swiping does, and [menu] below it. Holding and dragging it moves it
+ * [among] others.
  * Habits that are not scheduled have no [entry], and cannot be swiped.
  */
 @Composable
@@ -574,6 +600,9 @@ private fun HabitListRow(
     habit: HabitRow,
     motion: RowMotion,
     compact: Boolean,
+    drag: DragToReorder,
+    among: List<Long>,
+    onMove: (habitIds: List<Long>) -> Unit,
     onOpen: () -> Unit,
     entry: EntryActions?,
     modifier: Modifier = Modifier,
@@ -627,15 +656,13 @@ private fun HabitListRow(
                 // Not those of the row itself, while it is red.
                 val text = MaterialTheme.colorScheme
                 val vertical = if (compact) 4.dp else 12.dp
+                val moreActions = stringResource(R.string.more_actions)
                 Column(
                     Modifier
                         .weight(1f)
-                        .combinedClickable(
-                            onClickLabel = stringResource(R.string.open_details),
-                            onLongClickLabel = stringResource(R.string.more_actions),
-                            onLongClick = { menuOpen = true },
-                            onClick = onOpen,
-                        )
+                        .clickable(onClickLabel = stringResource(R.string.open_details), onClick = onOpen)
+                        .semantics { onLongClick(moreActions) { menuOpen = true; true } }
+                        .holdOrDrag(habit.id, drag, among, onMove, onHold = { menuOpen = true })
                         .heightIn(min = 48.dp)
                         .padding(start = 24.dp, end = 12.dp, top = vertical, bottom = vertical),
                     verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
@@ -701,6 +728,47 @@ private fun HabitListRow(
         }
     } }
 }
+
+/** Holding a row lifts it. [onHold] is for letting go of it without having moved it. */
+@Composable
+private fun Modifier.holdOrDrag(
+    habitId: Long,
+    drag: DragToReorder,
+    among: List<Long>,
+    onMove: (habitIds: List<Long>) -> Unit,
+    onHold: () -> Unit,
+): Modifier {
+    val haptics = LocalHapticFeedback.current
+    val currentAmong by rememberUpdatedState(among)
+    val currentOnMove by rememberUpdatedState(onMove)
+    return pointerInput(habitId, drag) {
+        var moved = false
+        var distance = 0f
+        detectDragGesturesAfterLongPress(
+            onDragStart = {
+                moved = false
+                distance = 0f
+                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                drag.start(habitId, currentAmong)
+            },
+            onDragEnd = {
+                drag.end()?.let(currentOnMove)
+                if (!moved) onHold()
+            },
+            onDragCancel = { drag.end()?.let(currentOnMove) },
+        ) { change, delta ->
+            change.consume()
+            distance += delta.y
+            // A finger never holds quite still.
+            if (abs(distance) > viewConfiguration.touchSlop) moved = true
+            if (moved) drag.drag(delta.y)
+        }
+    }
+}
+
+/** Stronger than the lines between habits: what is left to do is above it. */
+@Composable
+private fun TodoDivider(modifier: Modifier = Modifier) = HorizontalDivider(modifier, thickness = 3.dp, color = MaterialTheme.colorScheme.outline)
 
 @Composable
 private fun PartHeading(part: DayPart, modifier: Modifier) = Column(modifier) {
@@ -1121,7 +1189,7 @@ private fun TodayScreenPreview() {
             listState = rememberLazyListState(),
             options = HomeOptions(),
             categories = mapOf("Health" to HabitColor.GREEN, "Work" to HabitColor.BLUE),
-            actions = HabitActions({}, {}, { _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}, { _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}),
+            actions = HabitActions({}, {}, { _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}, {}, { _, _, _, _ -> }, { _, _, _ -> }, { _, _ -> }, {}),
             onOptions = {},
             onOpenDay = {},
             onOpenStatistics = {},

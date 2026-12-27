@@ -45,6 +45,20 @@ data class HomeOptions(
         return if (finishedLast) groups.sortedBy { (_, habits) -> habits.all { finished(it) || it.type == HabitType.AVOID } } else groups
     }
 
+    /**
+     * The habits of [groups] with a divider above them, or above the heading of their group: where those with
+     * something left to do end. Without [finishedLast] they are mixed, so there is no such place.
+     */
+    fun dividers(groups: List<Pair<DayPart?, List<HabitRow>>>, finished: (HabitRow) -> Boolean = HabitRow::finished): Set<Long> = buildSet {
+        if (!finishedLast) return@buildSet
+        var open = false
+        for ((_, rows) in groups) {
+            val first = if (rows.all { finished(it) || it.type == HabitType.AVOID }) rows.first().takeIf { open } else rows.find(finished)
+            if (first != null) add(first.id)
+            open = !rows.all { finished(it) || it.type == HabitType.AVOID } && first == null
+        }
+    }
+
     /** The same without the groups. */
     fun sort(rows: List<HabitRow>, finished: (HabitRow) -> Boolean = HabitRow::finished): List<HabitRow> = groups(rows, finished).flatMap { it.second }
 

@@ -64,7 +64,8 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - Time of day: a habit can be for the morning, afternoon or evening, or for any time, which it is at first. Once one of the habits on Today has a time, they stand under headings in that order, with "Any time" last. A group with nothing left to do goes below the others, unless "Finished at the bottom" is off; habits to avoid do not hold it up. "Group by time of day" in Settings turns the headings off. The clock plays no part. The widget keeps the order, without headings.
 - "Hide finished" also hides skipped habits: nothing is left to do for them.
 - On an earlier day, dots and streaks are shown as they stood on that day. Archived habits stay hidden there.
-- Choosing "Reorder" switches the sorting to the user's own order.
+- Choosing "Reorder", or dragging a habit on Today, switches the sorting to the user's own order. A habit is dragged only among those under the same heading that are as finished as it is, because it would go back at once. The habits elsewhere, or hidden by a filter, keep their places.
+- A stronger line stands where the habits that are left to do end: above the finished ones of a time of day, above the first time of day with nothing left to do, or above the ones not scheduled. There is none when nothing is left, nor between finished and open ones while "Finished at the bottom" is off.
 - Deleting asks first and erases the habit's history.
 
 ## Colours
@@ -172,7 +173,7 @@ Today's habits (4 × 3 cells) and the last 7 days (4 × 2), both resizable, in t
 - Dots, oldest first: filled = done, ring = missed, dash = not scheduled, or not done when any day will do, small dot = skipped, outlined = the day on screen.
 - Streak counts scheduled days only, or weeks or months, with "2 of 3 this week" beside it. Today adds to it when done and does not break it while still open.
 - Tapping the name opens the habit's details. The check button checks it off.
-- Swiping a row towards the end toggles done, towards the start toggles skipped. A long press opens a menu with both, and edit, archive and reorder.
+- Swiping a row towards the end toggles done, towards the start toggles skipped. Holding a row and letting go opens a menu with both, and edit, archive and reorder. Holding and dragging moves the habit.
 - After two weeks without an export, an import or a weekly copy, one line says that the habits are only on this phone, and offers the weekly copy. It never comes back once closed or once there is a copy, and waits while there is news about a version.
 - "Sort and show" opens a sheet from the bottom with the order and what to show.
 - Tapping a day in the week chart, or swiping the header, opens an earlier day. "Back to today" and the back button return.

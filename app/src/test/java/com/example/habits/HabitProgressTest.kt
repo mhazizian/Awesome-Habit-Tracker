@@ -205,6 +205,27 @@ class HabitProgressTest {
         assertEquals(listOf("late", "tea", "any", "snack", "walk"), HomeOptions().sort(rows).map { it.name })
     }
 
+    @Test
+    fun `a divider stands where what is left to do ends`() {
+        fun row(id: Long, mark: DayMark, part: DayPart = DayPart.ANY, type: HabitType = HabitType.ONCE) = HabitRow(id, "", listOf(mark), 0, type, dayPart = part)
+        fun dividers(vararg rows: HabitRow, options: HomeOptions = HomeOptions()) = options.dividers(options.groups(rows.toList()))
+        val avoid = row(9, DayMark.CLEAN, type = HabitType.AVOID)
+        assertEquals(setOf(1L), dividers(row(1, DONE), row(2, OPEN), avoid, row(3, SKIPPED)))
+        assertEquals(emptySet<Long>(), dividers(row(1, DONE), row(2, OPEN), options = HomeOptions(finishedLast = false)))
+        assertEquals(emptySet<Long>(), dividers(row(1, OPEN), avoid))
+        assertEquals(emptySet<Long>(), dividers(avoid, row(1, DONE))) // nothing is left
+        // One in the evening, which is not over, and none above the morning, which follows what is finished.
+        val evening = arrayOf(row(1, OPEN, DayPart.EVENING), row(2, DONE, DayPart.EVENING))
+        assertEquals(setOf(2L), dividers(row(3, DONE, DayPart.MORNING), *evening))
+        assertEquals(setOf(3L), dividers(row(3, DONE, DayPart.MORNING), evening[0]))
+    }
+
+    @Test
+    fun `dragged habits only change places among themselves`() {
+        assertEquals(listOf(5L, 2L, 1L, 4L, 3L), listOf(1L, 2L, 3L, 4L, 5L).rearranged(listOf(5, 1, 3)) { it })
+        assertEquals(listOf(2L, 1L), listOf(1L, 2L).rearranged(listOf(2, 7, 1)) { it }) // one is gone
+    }
+
     private fun typed(type: HabitType, amounts: Map<Long, DayEntry.Amount>, target: Double = 8.0, createdOn: LocalDate = wednesday.minusDays(30)) =
         habitsState(
             listOf(habit(createdOn = createdOn).copy(type = type, target = target)),
