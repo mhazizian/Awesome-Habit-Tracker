@@ -887,18 +887,14 @@ private fun DotsAndStreak(habit: HabitRow) {
             Detail(stringResource(text, it.done, it.target))
         }
         habit.progress?.let { Detail(goalText(it, habit.type, habit.unit)) }
-        Detail(
-            if (habit.streak == 0) {
-                stringResource(R.string.streak_none)
-            } else {
-                val text = when (habit.streakUnit) {
-                    StreakUnit.DAYS -> R.plurals.streak_days
-                    StreakUnit.WEEKS -> R.plurals.streak_weeks
-                    StreakUnit.MONTHS -> R.plurals.streak_months
-                }
-                pluralStringResource(text, habit.streak, habit.streak)
-            },
-        )
+        if (habit.streak > 0) {
+            val text = when (habit.streakUnit) {
+                StreakUnit.DAYS -> R.plurals.streak_days
+                StreakUnit.WEEKS -> R.plurals.streak_weeks
+                StreakUnit.MONTHS -> R.plurals.streak_months
+            }
+            Detail(pluralStringResource(text, habit.streak, habit.streak))
+        }
     }
 }
 
