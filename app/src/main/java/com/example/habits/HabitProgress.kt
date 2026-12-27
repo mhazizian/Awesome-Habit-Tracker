@@ -5,13 +5,14 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.time.temporal.TemporalAdjusters
+import java.util.TreeSet
 
 /**
  * [OPEN] is a scheduled day on which the target was not reached: missed, or still to do if it is today.
  * [SKIPPED] days count as neither. Habits to avoid only have [CLEAN] days, days on which it [OCCURRED],
  * and [NOT_SCHEDULED] ones before their start or while archived. With a limit, it only [OCCURRED] when that was more
  * than the limit, and was [ALLOWED] otherwise. [FREE] is a day on which a habit with a number
- * of times a week or month was not done, which is neither missed nor left to do.
+ * of times a week or month was not done, or one with an interval is late, which is neither missed nor left to do.
  */
 enum class DayMark { DONE, OPEN, SKIPPED, NOT_SCHEDULED, CLEAN, ALLOWED, OCCURRED, FREE }
 
@@ -48,6 +49,8 @@ data class HabitHistory(
     val pauses: List<Pause> = emptyList(),
 ) {
     private val past = pastSchedules.sortedBy { it.until }
+
+    private val doneInOrder by lazy { TreeSet(done) }
 
     val avoid get() = habit.type == HabitType.AVOID
 
@@ -87,11 +90,24 @@ data class HabitHistory(
     /** Nothing is expected then. Something to avoid needs no time, so it goes on. */
     private fun isPaused(date: LocalDate): Boolean = !avoid && pauses.any { date in it }
 
-    private fun isScheduled(date: LocalDate): Boolean = scheduleOn(date).includes(date, habit.createdOn) && !isPaused(date)
+    private fun isIncluded(date: LocalDate): Boolean = scheduleOn(date).includes(date, habit.createdOn, doneInOrder.lower(date))
+
+    private fun isScheduled(date: LocalDate): Boolean = isIncluded(date) && !isPaused(date)
+
+    /** Whether it has an interval on [date], due or not. */
+    private fun hasInterval(date: LocalDate): Boolean = !isPaused(date) &&
+        scheduleOn(date).pattern.let { it.rhythm == Rhythm.INTERVAL && (it.endsOn == null || date <= it.endsOn) }
+
+    /** Whether the last due day of an interval was missed, so that it can still be done on [date], from which it is then counted. */
+    fun isLate(date: LocalDate): Boolean {
+        if (avoid || date < habit.createdOn || !hasInterval(date)) return false
+        val days = scheduleOn(date).daysInto(date, habit.createdOn, doneInOrder.lower(date))
+        return days > 0 && mark(date.minusDays(days)) == DayMark.OPEN
+    }
 
     /** Whether only a pause keeps the habit from being due. */
     fun isDueButPaused(date: LocalDate): Boolean =
-        date >= habit.createdOn && isPaused(date) && scheduleOn(date).includes(date, habit.createdOn)
+        date >= habit.createdOn && isPaused(date) && isIncluded(date)
 
     private fun periodStart(date: LocalDate, rhythm: Rhythm): LocalDate =
         if (rhythm == Rhythm.PER_MONTH) calendar.monthStart(date) else date.with(TemporalAdjusters.previousOrSame(weekStart))
@@ -147,6 +163,7 @@ data class HabitHistory(
     fun mark(date: LocalDate): DayMark = when {
         avoid -> if (amount(date) > 0) (if (limit(date)?.over == false) DayMark.ALLOWED else DayMark.OCCURRED) else if (isDue(date)) DayMark.CLEAN else DayMark.NOT_SCHEDULED
         date in done -> DayMark.DONE
+        isLate(date) -> DayMark.FREE
         !isDue(date) -> DayMark.NOT_SCHEDULED
         scheduleOn(date).flexible -> DayMark.FREE
         date in skipped -> DayMark.SKIPPED
@@ -155,7 +172,7 @@ data class HabitHistory(
 
     /**
      * Scheduled days done in a row, as they stood on [until]. Skipped days neither break nor add to a streak,
-     * and today does not break the current one while it is still open. For habits to avoid: finished days without one,
+     * and today does not break the current one while it is still open. With an interval, every day done counts. For habits to avoid: finished days without one,
      * or days, weeks or months that stayed within the limit.
      * With a number of times a week or month: weeks or months that reached it, see [streakUnit].
      */
@@ -173,6 +190,7 @@ data class HabitHistory(
         return runs(
             dates(first, until).map { date ->
                 date to when {
+                    date in done && hasInterval(date) -> true
                     !isScheduled(date) || scheduleOn(date).flexible -> null
                     date in done -> true
                     date == today || date in skipped -> null
@@ -280,6 +298,9 @@ data class HabitRow(
     val stepIds: Set<Long> get() = steps.map { it.id }.toSet()
     val checkedSteps: Set<Long> get() = (entry as? DayEntry.Amount)?.steps.orEmpty()
     val done get() = mark == DayMark.DONE
+
+    /** Without a day on which it is due there is nothing to skip. */
+    val canSkip get() = type != HabitType.AVOID && mark != DayMark.FREE && goal == null
     val skipped get() = mark == DayMark.SKIPPED
 
     /** Nothing is left to do. A habit to avoid never is. */
@@ -358,7 +379,7 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>, v
             dayPart = history.habit.dayPart,
         )
         val (archived, active) = histories.partition { it.habit.archived }
-        val (scheduled, notScheduled) = active.partition { it.isDue(day) }
+        val (scheduled, notScheduled) = active.partition { it.isDue(day) || it.isLate(day) }
         return DayState(
             date = day,
             today = date,

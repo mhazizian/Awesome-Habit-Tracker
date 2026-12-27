@@ -242,7 +242,7 @@
     <string name="rhythm_per_week">Times a week</string>
     <string name="rhythm_per_month">Times a month</string>
     <string name="interval_days">Every how many days</string>
-    <string name="interval_help">Counted from the start date. For a changed number, from today.</string>
+    <string name="interval_help">Counted from the last time you did it. The first time is on the start date, or today if you change the number.</string>
     <string name="per_week_help">On any day. The streak counts weeks that reached this number.</string>
     <string name="per_month_help">On any day. The streak counts months that reached this number.</string>
     <plurals name="number_up_to">

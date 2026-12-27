@@ -104,7 +104,7 @@ class ReminderScheduler(private val context: Context) {
         val notification = builder(REMINDERS, date).setContentTitle(row.name.isolated()).setContentText(texts.statusText(row))
         if (row.type != HabitType.AVOID) {
             notification.addAction(0, texts.getString(R.string.mark_done), broadcast(ReminderReceiver.DONE, row.id, date))
-            if (row.goal == null) {
+            if (row.canSkip) {
                 notification.addAction(0, texts.getString(R.string.skip), broadcast(ReminderReceiver.SKIP, row.id, date))
             }
         }

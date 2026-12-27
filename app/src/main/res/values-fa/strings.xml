@@ -238,7 +238,7 @@
     <string name="rhythm_per_week">چند بار در هفته</string>
     <string name="rhythm_per_month">چند بار در ماه</string>
     <string name="interval_days">هر چند روز یک بار</string>
-    <string name="interval_help">از تاریخ شروع شمرده می‌شود. اگر عدد را تغییر دهید، از امروز.</string>
+    <string name="interval_help">از آخرین باری که انجامش دادید شمرده می‌شود. بار اول در تاریخ شروع است، یا اگر عدد را تغییر دهید، امروز.</string>
     <string name="per_week_help">در هر روزی. زنجیره، هفته‌هایی را می‌شمارد که به این تعداد رسیده‌اند.</string>
     <string name="per_month_help">در هر روزی. زنجیره، ماه‌هایی را می‌شمارد که به این تعداد رسیده‌اند.</string>
     <plurals name="number_up_to">

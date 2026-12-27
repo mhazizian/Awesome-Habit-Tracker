@@ -44,6 +44,39 @@ class ScheduleTest {
     }
 
     @Test
+    fun `an interval is counted from the last time it was done`() {
+        val start = LocalDate.of(2026, 12, 10)
+        fun day(day: Int) = LocalDate.of(2026, 12, day)
+        fun marks(history: HabitHistory, from: Int, to: Int) = (from..to).map { history.mark(day(it)) }
+        val everyOther = Pattern(Rhythm.INTERVAL, 2)
+        // Missed on the 14th, and done a day late.
+        val late = history(everyOther, december(10, 12, 15, 17), start)
+        assertEquals(listOf(OPEN, DONE, NOT_SCHEDULED, DONE, NOT_SCHEDULED, OPEN, FREE, OPEN), marks(late, 14, 21))
+        assertEquals(Streaks(2, 2), late.streaks(day(18)))
+        assertEquals(Share(4, 5), share(listOf(late), start, day(18), day(18)))
+        // On the late day it is listed with its button, but is neither left to do nor reminded of.
+        val then = HabitsState(day(15), listOf(history(everyOther, december(10, 12), start)))
+        assertEquals(FREE, then.today.scheduled.single().mark)
+        assertEquals(false, then.today.scheduled.single().canSkip)
+        assertEquals(0, then.today.dueCount)
+        assertEquals(false, then.histories.single().needsReminder(day(15)))
+        assertEquals(true, then.histories.single().needsReminder(day(16)))
+        // Early, or every day, also counts.
+        val early = history(everyOther, december(10, 11, 13), start)
+        assertEquals(listOf(NOT_SCHEDULED, DONE, NOT_SCHEDULED, OPEN), marks(early, 12, 15))
+        assertEquals(Streaks(3, 3), early.streaks(day(14)))
+        // A skipped or paused day was not missed, so nothing is late after it.
+        val open = history(everyOther, december(10), start)
+        assertEquals(listOf(NOT_SCHEDULED, OPEN), marks(open.copy(skipped = setOf(day(12))), 13, 14))
+        assertEquals(listOf(NOT_SCHEDULED, OPEN), marks(open.copy(pauses = listOf(Pause(day(12), day(12)))), 13, 14))
+        // After the end, and while archived, nothing is late either.
+        assertEquals(NOT_SCHEDULED, history(everyOther.copy(endsOn = day(12)), december(10), start).mark(day(13)))
+        assertEquals(NOT_SCHEDULED, open.copy(habit = open.habit.copy(archived = true)).mark(day(13)))
+        // What was done before the first day does not move it.
+        assertEquals(OPEN, history(everyOther, december(9), start).mark(start))
+    }
+
+    @Test
     fun `days of the month fall on the last one of a shorter month`() {
         val history = history(Pattern(Rhythm.MONTH_DAYS, monthDays = setOf(1, 30, 31)))
         assertEquals(listOf(1, 28), dueDays(history, LocalDate.of(2027, 2, 1), LocalDate.of(2027, 2, 28)))

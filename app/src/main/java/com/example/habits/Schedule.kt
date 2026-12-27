@@ -31,7 +31,7 @@ data class Pattern(
     @ColumnInfo(defaultValue = "0") val monthDays: Set<Int> = emptySet(),
     /** The one that [monthDays] were chosen in. It stays, so that changing the setting does not move them. */
     @ColumnInfo(defaultValue = "GREGORIAN") val calendar: HabitCalendar = HabitCalendar.GREGORIAN,
-    /** A day from which an interval is counted, or null for the start date of the habit. */
+    /** The first day of an interval, or null for the start date of the habit. Later ones are counted from the last time it was done. */
     val anchor: LocalDate? = null,
     /** The last day, or null when the habit goes on. */
     val endsOn: LocalDate? = null,
@@ -42,12 +42,15 @@ data class Schedule(val weekdays: Set<DayOfWeek>, val pattern: Pattern = Pattern
     /** Any day will do, so that no single day can be missed. */
     val flexible get() = pattern.rhythm == Rhythm.PER_WEEK || pattern.rhythm == Rhythm.PER_MONTH
 
-    /** @param start the start date of the habit */
-    fun includes(date: LocalDate, start: LocalDate): Boolean = with(pattern) {
+    /**
+     * @param start the start date of the habit
+     * @param lastDone the last day before [date] on which it was done
+     */
+    fun includes(date: LocalDate, start: LocalDate, lastDone: LocalDate?): Boolean = with(pattern) {
         if (endsOn != null && date > endsOn) return false
         when (rhythm) {
             Rhythm.WEEKDAYS -> date.dayOfWeek in weekdays
-            Rhythm.INTERVAL -> Math.floorMod(ChronoUnit.DAYS.between(anchor ?: start, date), times.toLong()) == 0L
+            Rhythm.INTERVAL -> daysInto(date, start, lastDone) == 0L
             Rhythm.MONTH_DAYS -> {
                 val day = calendar.dayOfMonth(date)
                 day in monthDays || calendar.dayOfMonth(date.plusDays(1)) == 1 && monthDays.any { it > day }
@@ -55,6 +58,17 @@ data class Schedule(val weekdays: Set<DayOfWeek>, val pattern: Pattern = Pattern
             Rhythm.PER_WEEK, Rhythm.PER_MONTH -> true
         }
     }
+
+    /** Days since the interval was last due, if nothing was done since. What was done before its first day does not move it. */
+    fun daysInto(date: LocalDate, start: LocalDate, lastDone: LocalDate?): Long {
+        val first = pattern.anchor ?: start
+        val from = lastDone?.takeIf { it >= first || date < first } ?: first
+        return Math.floorMod(ChronoUnit.DAYS.between(from, date), pattern.times.toLong())
+    }
+
+    /** With the first day of an interval written down, so that a new start date does not move it. */
+    fun fixed(start: LocalDate) =
+        if (pattern.rhythm == Rhythm.INTERVAL && pattern.anchor == null) copy(pattern = pattern.copy(anchor = start)) else this
 
     /** Whether nothing but the end differs. */
     fun sameDays(other: Schedule) =

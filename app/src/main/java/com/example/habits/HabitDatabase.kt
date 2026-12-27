@@ -284,9 +284,15 @@ interface HabitDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addPastSchedule(schedule: PastSchedule)
 
+    /** For intervals counted from the start date, so that a new one does not move them. */
+    @Query("UPDATE past_schedules SET anchor = :start WHERE habitId = :habitId AND rhythm = 'INTERVAL' AND anchor IS NULL")
+    suspend fun fixPastIntervals(habitId: Long, start: LocalDate)
+
+    /** @param replaced null when the days up to now need no schedule of their own */
     @Transaction
-    suspend fun changeSchedule(habit: Habit, replaced: PastSchedule) {
-        addPastSchedule(replaced)
+    suspend fun changeSchedule(habit: Habit, replaced: PastSchedule?, oldStart: LocalDate) {
+        if (replaced != null) addPastSchedule(replaced)
+        if (habit.createdOn != oldStart) fixPastIntervals(habit.id, oldStart)
         update(habit)
     }
 

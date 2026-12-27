@@ -266,6 +266,35 @@ class TodayViewModelTest {
     }
 
     @Test
+    fun `a new start date moves an interval only from today on`() {
+        val start = LocalDate.of(2026, 12, 10)
+        fun marks(from: Int, to: Int) = (from..to).map { history.mark(LocalDate.of(2026, 12, it)) }
+        fun move(to: Int) {
+            viewModel.editHabit(history.habit, history.habit.copy(createdOn = LocalDate.of(2026, 12, to)))
+            dispatcher.scheduler.runCurrent()
+        }
+        start("2026-12-10T12:00")
+        viewModel.editHabit(history.habit, history.habit.copy(pattern = Pattern(Rhythm.INTERVAL, 3)))
+        dispatcher.scheduler.runCurrent()
+        now = at("2026-12-20T12:00")
+        refresh()
+        val before = marks(10, 19)
+        assertEquals(DayMark.OPEN, before[3])
+        move(9)
+        assertEquals(before, marks(10, 19))
+        assertEquals(listOf(DayMark.OPEN), marks(21, 21)) // the 9th and four times three days
+        now = at("2026-12-25T12:00")
+        refresh()
+        val later = marks(13, 24)
+        move(11) // the day missed before it no longer makes the next two late
+        assertEquals(listOf(DayMark.NOT_SCHEDULED, DayMark.NOT_SCHEDULED), marks(11, 12))
+        assertEquals(later, marks(13, 24))
+        assertEquals(DayMark.OPEN, marks(26, 26).single())
+        assertTrue(dao.past.value.filter { it.pattern.rhythm == Rhythm.INTERVAL }.all { it.pattern.anchor != null })
+        assertEquals(start, dao.past.value.first { it.pattern.rhythm == Rhythm.INTERVAL }.pattern.anchor)
+    }
+
+    @Test
     fun `extending an end date does not turn the days since into missed ones`() {
         start("2026-12-20T12:00")
         fun end(on: String?) {
@@ -350,6 +379,10 @@ class TodayViewModelTest {
 
         override suspend fun addPastSchedule(schedule: PastSchedule) = past.update { all ->
             if (all.any { it.habitId == schedule.habitId && it.until == schedule.until }) all else all + schedule
+        }
+
+        override suspend fun fixPastIntervals(habitId: Long, start: LocalDate) = past.update { all ->
+            all.map { if (it.habitId == habitId && it.pattern.rhythm == Rhythm.INTERVAL && it.pattern.anchor == null) it.copy(pattern = it.pattern.copy(anchor = start)) else it }
         }
 
         override suspend fun delete(habitId: Long) = habits.update { all -> all.filter { it.id != habitId } }

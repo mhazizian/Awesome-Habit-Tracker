@@ -57,8 +57,8 @@ class HabitDatabaseTest {
         dao.setEntry(otherId, date.minusDays(1), null)
         val changed = habit.copy(id = id, name = "Read more", weekdays = setOf(DayOfWeek.FRIDAY), archived = true)
         val past = PastSchedule(id, date.minusDays(1), habit.weekdays)
-        dao.changeSchedule(changed, past)
-        dao.changeSchedule(changed, past.copy(weekdays = emptySet())) // the first one of the day is kept
+        dao.changeSchedule(changed, past, date)
+        dao.changeSchedule(changed, past.copy(weekdays = emptySet()), date) // the first one of the day is kept
         dao.addOne(otherId, date.minusDays(5), 3.0)
         dao.addOne(otherId, date.minusDays(5), 3.0)
         dao.changeTarget(otherId, date.minusDays(5), 4.0)
@@ -85,6 +85,26 @@ class HabitDatabaseTest {
             assertEquals(emptyList<Skip>(), skips().first())
         }
         second.close()
+    }
+
+    @Test
+    fun aNewStartDateDoesNotMovePastIntervals() = runTest {
+        val database = HabitDatabase.open(context, name)
+        val dao = database.habitDao()
+        val habit = Habit(name = "Water", weekdays = emptySet(), createdOn = date)
+        val id = dao.add(habit)
+        val anchored = Pattern(Rhythm.INTERVAL, 2, anchor = date.minusDays(1))
+        fun past(daysAgo: Long, pattern: Pattern) = PastSchedule(id, date.minusDays(daysAgo), emptySet(), pattern)
+        dao.addPastSchedule(past(3, Pattern()))
+        dao.addPastSchedule(past(2, Pattern(Rhythm.INTERVAL, 2)))
+        dao.changeSchedule(habit.copy(id = id), null, date)
+        assertEquals(null, dao.pastSchedules().first().single { it.until == date.minusDays(2) }.pattern.anchor)
+        dao.changeSchedule(habit.copy(id = id, createdOn = date.minusDays(4)), past(1, anchored), date)
+        assertEquals(
+            setOf(past(3, Pattern()), past(2, Pattern(Rhythm.INTERVAL, 2, anchor = date)), past(1, anchored)),
+            dao.pastSchedules().first().toSet(),
+        )
+        database.close()
     }
 
     @Test

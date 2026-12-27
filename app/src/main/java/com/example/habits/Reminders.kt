@@ -27,7 +27,7 @@ private fun lastDay(time: LocalTime, weekdays: Set<DayOfWeek>, from: LocalDateTi
 /** Whether there is something left to do on [date]. Habits to avoid are always worth a reminder, but not in a pause. */
 fun HabitHistory.needsReminder(date: LocalDate): Boolean = pauses.none { date in it } && when (mark(date)) {
     DayMark.OPEN -> true
-    DayMark.FREE -> goal(date)?.reached != true
+    DayMark.FREE -> goal(date)?.reached == false // null when an interval is late, which was reminded of on its day
     DayMark.CLEAN, DayMark.ALLOWED, DayMark.OCCURRED -> true
     DayMark.DONE, DayMark.SKIPPED, DayMark.NOT_SCHEDULED -> false
 }

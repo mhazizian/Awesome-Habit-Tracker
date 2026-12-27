@@ -129,13 +129,14 @@ class TodayViewModel(
     }
 
     /** A new schedule or target applies from today; earlier days keep the old one. */
-    private suspend fun change(old: Habit, new: Habit) {
-        val replaced = old.activeSchedule
-        if (replaced == new.activeSchedule) {
-            dao.update(new)
-        } else {
-            dao.changeSchedule(new, PastSchedule(old.id, currentDate().minusDays(1), replaced.weekdays, replaced.pattern))
-        }
+    private suspend fun change(old: Habit, edited: Habit) {
+        val yesterday = currentDate().minusDays(1)
+        // An interval is counted from a new start date, but only from today on.
+        val moved = old.createdOn != edited.createdOn && old.pattern.rhythm == Rhythm.INTERVAL && old.schedule.sameDays(edited.schedule)
+        val new = if (moved) edited.copy(pattern = edited.pattern.copy(anchor = null)) else edited
+        val replaced = old.activeSchedule.fixed(old.createdOn)
+        val same = old.activeSchedule == new.activeSchedule && !(moved && !old.archived && old.createdOn <= yesterday)
+        dao.changeSchedule(new, if (same) null else PastSchedule(old.id, yesterday, replaced.weekdays, replaced.pattern), old.createdOn)
         if (new.type == HabitType.CHECKLIST) {
             val ids = new.steps.map { it.id }.toSet()
             if (ids != old.steps.map { it.id }.toSet()) dao.changeSteps(old.id, currentDate(), ids)

@@ -582,11 +582,9 @@ private fun HabitListRow(
     var menuOpen by remember { mutableStateOf(false) }
     val avoid = habit.type == HabitType.AVOID
     val happened = habit.mark == DayMark.OCCURRED
-    // Without a fixed day there is nothing to skip.
-    val canSkip = !avoid && habit.goal == null
     val full = habit.full
     val toEnd: (() -> Unit)? = entry?.let { if (avoid) it.add else ({ it.set(if (habit.done) null else full) }) }
-    val toStart: (() -> Unit)? = entry?.takeIf { canSkip }?.let { { it.set(if (habit.skipped) null else DayEntry.Skipped) } }
+    val toStart: (() -> Unit)? = entry?.takeIf { habit.canSkip }?.let { { it.set(if (habit.skipped) null else DayEntry.Skipped) } }
     val endLabel = if (avoid) R.string.add_occurrence else if (habit.done) R.string.mark_open else R.string.mark_done
     val startLabel = if (habit.skipped) R.string.unskip else R.string.skip
 
