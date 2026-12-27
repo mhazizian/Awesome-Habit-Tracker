@@ -62,6 +62,7 @@ h1 { font-size:22px; font-weight:500; margin:0 0 12px } h2 { font-size:17px; fon
 .mosaic svg { width:64px; height:64px; flex:none } .star path, .mosaic path { stroke:var(--bg); stroke-width:.4; transition:transform .45s; transform:scale(var(--f)) } .star .e, .mosaic .e { fill:var(--line); transform:none }
 .turn { animation:turn .9s .4s } @keyframes turn { to { transform:rotate(360deg) } } @media (prefers-reduced-motion:reduce) { .turn { animation:none } }
 .controls button { border:1px solid var(--muted); border-radius:18px; padding:5px 16px }
+.star .corners { display:none }
 </style>
 </head>
 <body>

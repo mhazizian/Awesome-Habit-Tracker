@@ -107,8 +107,8 @@ In `Mosaic.kt`, `MosaicStar.kt` and `MosaicScreen.kt`. Mockup: [gamification-moc
 - The frame of a month has a piece for each day on which nothing to avoid happened, or only within its limit, once that day is over. Without such habits there is no frame.
 - A month is drawn once, in the background, into a picture. Drawn as shapes in every frame, the page took 150 ms a frame on the S9; now 5.
 - Nothing is stored. A corrected day also changes the picture, and nothing is taken away after a miss.
-- On the Today screen it is one strip below the week chart, with the star of the day on screen and the whole stars of its month. The star turns once when the last habit of the day is done.
-- "Mosaic" in "Sort and show" hides the strip. The page can then still be opened at the end of the statistics.
+- On the Today screen it is only the star of the day on screen, after the title (mockup: [star-mockup.html](star-mockup.html)). It has no filled corners there, because a square does not fit the round shapes of the header. It turns once when the last habit of the day is done, and a tap opens the mosaic.
+- "Mosaic" in "Sort and show" hides this star. The page can then still be opened at the end of the statistics.
 - The page shows one month in large, with all other months below. The category chips filter it. Tapping a day offers "Open this day".
 
 ## Habits to avoid

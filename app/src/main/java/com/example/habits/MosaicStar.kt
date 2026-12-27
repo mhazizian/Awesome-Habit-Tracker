@@ -35,12 +35,14 @@ fun starColors(): StarColors = with(MaterialTheme.colorScheme) {
     StarColors(empty = outlineVariant, gap = background, corner = primaryContainer, frame = primary, dark = isSystemInDarkTheme())
 }
 
-/** The star of the day on screen. Its pieces fill slowly, and it turns once whenever [turns] grows. */
+/**
+ * The star of the day on screen. Its pieces fill slowly, and it turns once whenever [turns] grows.
+ * It has no filled corners, which only make sense where stars stand side by side.
+ */
 @Composable
 fun GrowingStar(pieces: List<StarPiece>, turns: Int, modifier: Modifier = Modifier) {
     val colors = starColors()
     val filled = pieces.map { animateFloatAsState(it.fraction.toFloat(), tween(450), label = "piece") }
-    val corners = animateFloatAsState(if (pieces.isWhole) 1f else 0f, tween(400, delayMillis = if (pieces.isWhole) 350 else 0), label = "corners")
     val angle = remember { Animatable(0f) }
     // Not again when it comes back on screen.
     val seen = remember { intArrayOf(turns) }
@@ -51,7 +53,7 @@ fun GrowingStar(pieces: List<StarPiece>, turns: Int, modifier: Modifier = Modifi
         angle.snapTo(0f)
         angle.animateTo(360f, tween(900))
     }
-    Canvas(modifier) { drawStar(pieces, colors, Offset.Zero, size.minDimension, { filled[it].value }, corners.value, angle.value) }
+    Canvas(modifier) { drawStar(pieces, colors, Offset.Zero, size.minDimension, { filled[it].value }, corners = 0f, angle.value) }
 }
 
 /** Points up, and touches the sides of its square, so that the filled corners of whole days join. */

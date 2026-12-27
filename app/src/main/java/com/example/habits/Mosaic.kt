@@ -37,10 +37,6 @@ data class MosaicMonth(val start: LocalDate, val days: List<MosaicDay>) {
     val hasFrame: Boolean = days.any { it.kept != null }
 }
 
-/** How many days had everything done in the month of [date], up to [today]. */
-fun wholeDays(histories: List<HabitHistory>, date: LocalDate, today: LocalDate, calendar: HabitCalendar): Int =
-    dates(calendar.monthStart(date), minOf(calendar.nextMonth(date).minusDays(1), today)).count { starPieces(histories, it).isWhole }
-
 /** Every month since the first habit, the newest first. */
 fun mosaicMonths(histories: List<HabitHistory>, today: LocalDate, calendar: HabitCalendar): List<MosaicMonth> {
     val first = firstDay(histories, today)

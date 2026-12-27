@@ -70,12 +70,10 @@ class MosaicTest {
     }
 
     @Test
-    fun `whole days are counted in the month of the day on screen`() {
+    fun `whole days are counted in the months of the chosen calendar`() {
         val histories = listOf(history(0L..30L))
-        assertEquals(26, wholeDays(histories, today, today, HabitCalendar.GREGORIAN))
-        assertEquals(5, wholeDays(histories, LocalDate.of(2026, 11, 3), today, HabitCalendar.GREGORIAN))
-        assertEquals(5, wholeDays(histories, today, today, HabitCalendar.JALALI))
-        assertEquals(26, HabitsState(today, histories).today.wholeDays)
+        assertEquals(listOf(26, 5), mosaicMonths(histories, today, HabitCalendar.GREGORIAN).map { it.whole })
+        assertEquals(5, mosaicMonths(histories, today, HabitCalendar.JALALI).first().whole)
     }
 
     @Test

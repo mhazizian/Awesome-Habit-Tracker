@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -23,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -57,6 +59,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.IntSize
@@ -67,35 +70,33 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import kotlinx.coroutines.launch
 
-/** The star of the day on the Today screen, which opens the mosaic. */
+/** The star of the day beside the title of the Today screen. Opens the mosaic. */
 @Composable
-fun MosaicStrip(state: DayState, turns: Int, onOpen: () -> Unit) {
+fun HeaderStar(state: DayState, turns: Int, onOpen: () -> Unit) {
     val left = state.star.count { it.fraction < 1 }
-    HorizontalDivider()
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onOpen)
-            .padding(start = 24.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        // Another day has another star, instead of this one changing into it.
-        key(state.date) { GrowingStar(state.star, turns, Modifier.size(64.dp)) }
-        Column(Modifier.weight(1f)) {
-            Text(
-                when {
-                    state.star.isEmpty() -> stringResource(R.string.star_none)
-                    left == 0 -> stringResource(R.string.star_whole)
-                    else -> pluralStringResource(R.plurals.star_left, left, left)
-                },
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Help(stringResource(R.string.labelled, rememberFormatter("LLLL").format(state.date), wholeStars(state.wholeDays)))
-        }
-        Icon(painterResource(R.drawable.ic_next), stringResource(R.string.open_mosaic), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    val label = stringResource(R.string.open_mosaic)
+    val progress = when {
+        state.star.isEmpty() -> stringResource(R.string.star_none)
+        left == 0 -> stringResource(R.string.star_whole)
+        else -> pluralStringResource(R.plurals.star_left, left, left)
     }
-    HorizontalDivider(Modifier.padding(bottom = 14.dp))
+    // Large enough for a finger, without making the line of the title higher.
+    Box(Modifier.size(48.dp, 36.dp), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .requiredSize(48.dp)
+                .clip(CircleShape)
+                .clickable(role = Role.Button, onClick = onOpen)
+                .semantics {
+                    contentDescription = label
+                    stateDescription = progress
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            // Another day has another star, instead of this one changing into it.
+            key(state.date) { GrowingStar(state.star, turns, Modifier.size(40.dp)) }
+        }
+    }
 }
 
 @Composable

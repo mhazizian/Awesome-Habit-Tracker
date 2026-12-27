@@ -272,6 +272,7 @@ fun TodayScreen(
             item {
                 Header(
                     state = state,
+                    star = if (state.isEmpty || !options.showMosaic) null else ({ HeaderStar(state, bounces, onOpenMosaic) }),
                     onOpenDay = onOpenDay,
                     onAdd = onAdd,
                     menu = { close ->
@@ -293,7 +294,6 @@ fun TodayScreen(
                 item(key = "copy") { CopyBanner(backup, copyActions) }
             }
             if (!state.isEmpty && options.showSquares) item { Week(state, chart, bounces, onOpenDay, onOpenStatistics) }
-            if (!state.isEmpty && options.showMosaic) item { MosaicStrip(state, bounces, onOpenMosaic) }
             if (categories.isNotEmpty()) {
                 item { CategoryFilter(categories, options.category) { onOptions(options.copy(category = it)) } }
             }
@@ -435,6 +435,7 @@ fun CategoryFilter(categories: Map<String, HabitColor>, selected: String?, onSel
 @Composable
 private fun Header(
     state: DayState,
+    star: (@Composable () -> Unit)?,
     onOpenDay: (LocalDate) -> Unit,
     onAdd: () -> Unit,
     menu: @Composable (close: () -> Unit) -> Unit,
@@ -471,17 +472,20 @@ private fun Header(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        modifier = Modifier.semantics {
-                            heading()
-                            customActions = listOfNotNull(
-                                CustomAccessibilityAction(previous) { onOpenDay(state.date.minusDays(1)); true }.takeIf { !state.isEmpty },
-                                CustomAccessibilityAction(next) { onOpenDay(state.date.plusDays(1)); true }.takeIf { !isToday },
-                            )
-                        },
-                        style = MaterialTheme.typography.headlineMedium,
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            title,
+                            modifier = Modifier.weight(1f, fill = false).semantics {
+                                heading()
+                                customActions = listOfNotNull(
+                                    CustomAccessibilityAction(previous) { onOpenDay(state.date.minusDays(1)); true }.takeIf { !state.isEmpty },
+                                    CustomAccessibilityAction(next) { onOpenDay(state.date.plusDays(1)); true }.takeIf { !isToday },
+                                )
+                            },
+                            style = MaterialTheme.typography.headlineMedium,
+                        )
+                        star?.invoke()
+                    }
                     Text(
                         if (state.isEmpty) date else stringResource(R.string.today_subtitle, date, progress),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1198,7 +1202,6 @@ private fun TodayScreenPreview() {
                 archived = emptyList(),
                 shares = DayShares(LocalDate.of(2026, 12, 1)) { Share(listOf(3, 4, 2, 1, 0, 1, 2)[it.dayOfMonth % 7], 4) },
                 star = listOf(StarPiece(HabitColor.SAFFRON, 0.0), StarPiece(HabitColor.BLUE, 0.6), StarPiece(HabitColor.GREEN, 0.3), StarPiece(HabitColor.SAFFRON, 1.0), StarPiece(HabitColor.GREEN, 1.0)),
-                wholeDays = 13,
             ),
             listState = rememberLazyListState(),
             options = HomeOptions(),

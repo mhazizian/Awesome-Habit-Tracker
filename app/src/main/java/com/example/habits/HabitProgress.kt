@@ -321,8 +321,6 @@ data class DayState(
     val pause: Pause? = null,
     /** The star of [date] in the mosaic. */
     val star: List<StarPiece> = emptyList(),
-    /** Days with a whole star in the month of [date]. */
-    val wholeDays: Int = 0,
 ) {
     val doneCount get() = scheduled.count { it.done }
 
@@ -389,7 +387,6 @@ data class HabitsState(val date: LocalDate, val histories: List<HabitHistory>, v
             shares = shares,
             pause = pauses.find { day in it },
             star = starPieces(histories, day),
-            wholeDays = wholeDays(histories, day, date, histories.firstOrNull()?.calendar ?: HabitCalendar.GREGORIAN),
         )
     }
 }
