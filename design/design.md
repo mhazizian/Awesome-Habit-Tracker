@@ -37,7 +37,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - The colour is chosen in the habit form, below the category, and applies to every habit in it. A new category is offered a colour that no other one has. Habits without a category have the app's own colour.
 - The week starts on Saturday unless Sunday, Monday or the phone's region is chosen in Settings.
 - The Jalali calendar is off at first. It changes how dates are shown and where months begin and end, also in statistics, but never what is stored. The app has its own date picker, because the one of the Material library is Gregorian only.
-- Habits not scheduled today are listed below the others, without a check button, and do not count in "2 of 4 done".
+- Habits not scheduled today are folded below the others, without a check button, and do not count in "2 of 4 done".
 - Each habit has a start date: today by default, never in the future, and editable. Days before it show as not scheduled and can still be marked done; unmarked days after it count as missed.
 - How often: days of the week, every few days, days of the month, or a number of times a week or month. Habits to avoid only have an end date.
 - An interval is counted from the last time the habit was done, early or late, and at first from the start date; a changed interval from the day of the change. After a miss it is due again one interval later, and until then it is late: listed with its button, but not counted, not skippable and without reminders. Every day it is done counts for the streak. A new start date moves its days only from today on. Days of the month keep the calendar they were chosen in, and in a shorter month later ones fall on its last day.
@@ -65,7 +65,7 @@ Proposed in the mockup review and not discussed. Change them freely if asked.
 - "Hide finished" also hides skipped habits: nothing is left to do for them.
 - On an earlier day, dots and streaks are shown as they stood on that day. Archived habits stay hidden there.
 - Choosing "Reorder", or dragging a habit on Today, switches the sorting to the user's own order. A habit is dragged only among those under the same heading, or among the finished ones, because it would go back at once. The habits elsewhere, or hidden by a filter, keep their places.
-- A stronger line with space above it and a label below it stands above the finished habits ("Finished"), or above the ones not scheduled when nothing is finished. There is none above finished habits when they are all there is, or while "Finished at the bottom" is off.
+- Finished habits, and those not scheduled, are each folded into one line with their number, "Finished (3)". A tap opens it until the app is closed. The first of these lines is a stronger one with space above it, to be apart from what is left to do. With "Finished at the bottom" off, only those not scheduled are folded.
 - Deleting asks first and erases the habit's history.
 
 ## Colours

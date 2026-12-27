@@ -12,6 +12,8 @@
     <string name="not_scheduled_today">بیرون از برنامهٔ امروز</string>
     <string name="not_scheduled_then">بیرون از برنامهٔ این روز</string>
     <string name="finished">تمام‌شده‌ها</string>
+    <!-- Such as "Finished (3)" -->
+    <string name="with_count">%1$s (%2$s)</string>
     <plurals name="show_finished">
         <item quantity="one">نمایش %d عادت تمام‌شده</item>
         <item quantity="other">نمایش %d عادت تمام‌شده</item>

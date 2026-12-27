@@ -86,8 +86,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
@@ -144,6 +146,8 @@ fun TodayScreen(
     copyActions: CopyActions? = null,
 ) {
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    var showFinished by rememberSaveable { mutableStateOf(false) }
+    var showNotScheduled by rememberSaveable { mutableStateOf(false) }
     /** The habit whose amount is being entered, or whose checklist is open. */
     var enteringId by rememberSaveable { mutableStateOf<Long?>(null) }
     var notingId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -304,16 +308,19 @@ fun TodayScreen(
                 }
             }
             groups.forEachIndexed { index, (part, rows) ->
-                // The finished ones, with others above them.
-                if (part == null && index > 0) item(key = "divider") { TodoDivider(stringResource(R.string.finished), Modifier.animateItem()) }
+                // Either all of a group are, or none.
+                val finished = options.finishedLast && ticks.isFinished(rows.first())
+                if (finished) item(key = "finished") {
+                    FoldHeading(stringResource(R.string.finished), rows.size, showFinished, apart = index > 0, Modifier.animateItem()) { showFinished = it }
+                }
                 if (part != null) item(key = part.name) { PartHeading(part, Modifier.animateItem()) }
-                items(rows, key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
+                if (!finished || showFinished) items(rows, key = { it.id }) { HabitItem(it, scheduled = true, among = rows) }
             }
             if (hidden > 0) {
                 item(key = "hidden") {
                     HorizontalDivider()
                     TextButton(
-                        onClick = { onOptions(options.copy(hideFinished = false)) },
+                        onClick = { showFinished = true; onOptions(options.copy(hideFinished = false)) },
                         modifier = Modifier.padding(start = 12.dp, top = 8.dp, bottom = 8.dp),
                     ) {
                         Text(pluralStringResource(R.plurals.show_finished, hidden, hidden))
@@ -321,24 +328,16 @@ fun TodayScreen(
                 }
             }
             if (state.notScheduled.isNotEmpty() && !options.onlyDue) {
-                item {
-                    // Unless finished habits are in between, which have the divider above them.
+                item(key = "not scheduled") {
                     val label = stringResource(if (state.date == state.today) R.string.not_scheduled_today else R.string.not_scheduled_then)
-                    if (scheduled.isNotEmpty() && (!options.finishedLast || !ticks.isFinished(scheduled.last()))) return@item TodoDivider(label)
-                    HorizontalDivider()
-                    Text(
-                        label,
-                        modifier = Modifier
-                            .padding(start = 24.dp, end = 16.dp, top = 24.dp, bottom = 12.dp)
-                            .semantics { heading() },
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.titleSmall,
-                    )
+                    // Finished habits in between are already apart from what is left to do.
+                    val apart = scheduled.isNotEmpty() && (!options.finishedLast || !ticks.isFinished(scheduled.last()))
+                    FoldHeading(label, state.notScheduled.size, showNotScheduled, apart, Modifier.animateItem()) { showNotScheduled = it }
                 }
                 // Nothing is finished or unfinished here.
                 val order = options.copy(finishedLast = false, byTime = false)
                 val rows = drag.arrange(order.sort(state.notScheduled)) { it.id }
-                items(rows, key = { it.id }) { HabitItem(it, scheduled = false, among = rows) }
+                if (showNotScheduled) items(rows, key = { it.id }) { HabitItem(it, scheduled = false, among = rows) }
             }
             if (state.archived.isNotEmpty()) {
                 item {
@@ -760,15 +759,29 @@ private fun Modifier.holdOrDrag(
     }
 }
 
-/** Apart from the habits above it, which are left to do, and stronger than the lines between them. [label] is for those below. */
+/**
+ * Shows or hides the [count] habits below it, with which there is nothing to do.
+ *
+ * @param apart from habits above it that are left to do, with space and a stronger line than between habits
+ */
 @Composable
-private fun TodoDivider(label: String, modifier: Modifier = Modifier) = Column(modifier.padding(top = 40.dp)) {
-    HorizontalDivider(thickness = 4.dp, color = MaterialTheme.colorScheme.outline)
-    Text(
-        label,
-        Modifier.padding(start = 24.dp, end = 16.dp, top = 16.dp, bottom = 12.dp).semantics { heading() },
-        style = MaterialTheme.typography.titleMedium,
-    )
+private fun FoldHeading(label: String, count: Int, open: Boolean, apart: Boolean, modifier: Modifier, onOpen: (Boolean) -> Unit) = Column(modifier) {
+    if (apart) HorizontalDivider(Modifier.padding(top = 40.dp), thickness = 4.dp, color = MaterialTheme.colorScheme.outline) else HorizontalDivider()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button) { onOpen(!open) }
+            .semantics {
+                heading()
+                if (open) collapse { onOpen(false); true } else expand { onOpen(true); true }
+            }
+            .padding(start = 24.dp, end = 30.dp, top = 16.dp, bottom = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(R.string.with_count, label, amountText(count.toDouble())), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+        val turn by animateFloatAsState(if (open) 180f else 0f, label = "turn")
+        Icon(painterResource(R.drawable.ic_expand), null, Modifier.graphicsLayer { rotationZ = turn }, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
 }
 
 @Composable
