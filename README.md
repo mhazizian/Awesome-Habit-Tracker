@@ -34,7 +34,7 @@ A habit tracker for Android that works offline, keeps your data on your phone, a
 - Things to avoid: count the days without, or set a limit per day, week or month.
 - Schedules on chosen weekdays, every few days, on days of the month, or a number of times a week or month.
 - A stopwatch and a countdown for habits measured in time.
-- Morning, afternoon and evening habits in their own groups, with finished ones at the bottom.
+- Morning, afternoon and evening habits in their own groups, with finished ones folded away at the bottom. Hold and drag a habit to move it.
 
 **Stay on track**
 - Reminders with "Done", "Skip" and "In 1 hour", and an optional evening summary.

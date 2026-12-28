@@ -45,12 +45,14 @@ Batch 12, mosaic (2026-12-26) **[asked]**, built before batch 11: each day is a 
 
 Batch 11, week chart and updates (2026-12-26) **[asked]**: the week chart on Today scrolls back to the first habit, and the app checks for a new version once a week, on from the start. Tried on the S9 and the emulator. Batches 11 and 12 were released as version 1.3 on GitHub on 2026-12-26, and installed on the A54 over 1.2 the same day.
 
+Version 1.4 (prepared 2026-12-28) **[asked]**, outside the batches: intervals count from the last tick, and changing the start of a habit no longer changes past days. On Today, habits are dragged into order, finished and not scheduled ones are folded at the bottom, the star of the day moved into the header, and the details in a row are smaller. No database or backup change.
+
 ## Next
 
 These parts were built but not seen working on a phone:
 
 - A reminder that comes back an hour after "In 1 hour", and that button in Persian. The alarm was planned for the right time, but nobody waited for it.
-- The automatic update check a week later, and the line on Today about a new version. A phone that still has 1.2 with the check turned on can show the line once 1.3 is out.
+- The automatic update check a week later, and the line on Today about a new version. A phone that still has 1.3 can show the line once 1.4 is out.
 - How the vibration feels, which only the user can judge.
 
 ## Batch 13, steps **[asked]**
